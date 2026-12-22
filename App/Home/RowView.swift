@@ -1,0 +1,157 @@
+import PortalCastCore
+import UIKit
+
+/// A titled row of cards that scrolls sideways. It goes back to the card that had focus last. Cards
+/// that are still loading take focus too, or Down would jump over their row.
+final class RowView: UIView {
+    enum Kind { case wide, posters, faces }
+
+    /// What a row shows.
+    struct Content: Equatable {
+        var id: String
+        var title: String
+        var kind: Kind
+        var cards: [Card]
+    }
+
+    /// nil: the last card, "See all".
+    private struct Face { let person: PersonHit? }
+
+    private(set) var content: Content
+    var onSelect: ((Card) -> Void)?
+    var onFocus: ((Card) -> Void)?
+    var onNearEnd: (() -> Void)?
+
+    private let server: String?
+    private let title = UILabel()
+    private let list: UICollectionView
+    private var source: UICollectionViewDiffableDataSource<Int, Card>?
+    private var isNear = false
+
+    init(content: Content, posterWidth: Double, server: String?) {
+        self.content = content
+        self.server = server
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .horizontal
+        list = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        super.init(frame: .zero)
+
+        let inset: Double
+        switch content.kind {
+        case .wide:
+            let text = 10 + TextSize.bodyMedium.lineHeight + TextSize.bodySmall.lineHeight
+            layout.itemSize = Self.size(Design.wideCardWidth, Design.wideCardWidth * 9 / 16 + text)
+            layout.minimumLineSpacing = Layout.points(Design.cardSpacing)
+            inset = Design.wideRowInset
+        case .posters:
+            let text = 8 + posterWidth * 1.5 * (Design.posterFocusScale - 1) / 2 + TextSize.bodyMedium.lineHeight
+            layout.itemSize = Self.size(posterWidth, posterWidth * 1.5 + text)
+            layout.minimumLineSpacing = Layout.points(Design.cardSpacing)
+            inset = Design.rowInset
+        case .faces:
+            layout.itemSize = Self.size(Design.faceSize, Design.faceSize + 8 + TextSize.bodySmall.lineHeight)
+            layout.minimumLineSpacing = Layout.points(20)
+            inset = Design.rowInset
+        }
+        let (side, edge) = (Layout.points(Design.sidePadding), Layout.points(inset))
+        layout.sectionInset = UIEdgeInsets(top: edge, left: side, bottom: edge, right: side)
+
+        title.font = .app(.titleMedium, .medium)
+        title.textColor = UIColor(Theme.current.palette.text)
+        list.backgroundColor = .clear
+        list.clipsToBounds = false
+        list.remembersLastFocusedIndexPath = true
+        list.showsHorizontalScrollIndicator = false
+        list.contentInsetAdjustmentBehavior = .never
+        list.delegate = self
+        for v in [title, list] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        let titleHeight = Layout.points(Design.rowTitleHeight)
+        NSLayoutConstraint.activate([
+            title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: side),
+            title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -side),
+            title.bottomAnchor.constraint(equalTo: topAnchor, constant: titleHeight),
+            list.topAnchor.constraint(equalTo: topAnchor, constant: titleHeight),
+            list.leadingAnchor.constraint(equalTo: leadingAnchor),
+            list.trailingAnchor.constraint(equalTo: trailingAnchor),
+            list.bottomAnchor.constraint(equalTo: bottomAnchor),
+            list.heightAnchor.constraint(equalToConstant: layout.itemSize.height + 2 * edge),
+        ])
+        makeSource()
+        show(content)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    private static func size(_ width: Double, _ height: Double) -> CGSize {
+        CGSize(width: Layout.points(width), height: Layout.points(height))
+    }
+
+    /// Where focus goes when it comes to this row.
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { [list] }
+
+    private func makeSource() {
+        let server = server
+        let poster = UICollectionView.CellRegistration<PosterCell, MediaItem> { [weak self] cell, _, item in
+            cell.show(item, server: server)
+            cell.setPictures(shown: self?.isNear ?? false)
+        }
+        let wide = UICollectionView.CellRegistration<WideCell, ContinueEntry> { [weak self] cell, _, entry in
+            cell.show(entry, server: server)
+            cell.setPictures(shown: self?.isNear ?? false)
+        }
+        let face = UICollectionView.CellRegistration<FaceCell, Face> { [weak self] cell, _, face in
+            cell.show(face.person, server: server)
+            cell.setPictures(shown: self?.isNear ?? false)
+        }
+        let end = UICollectionView.CellRegistration<SeeAllCell, Bool> { cell, _, isEmpty in cell.show(isEmpty: isEmpty) }
+        let isFaces = content.kind == .faces
+        source = UICollectionViewDiffableDataSource<Int, Card>(collectionView: list) { list, path, card in
+            switch card {
+            case .watching(let entry): return list.dequeueConfiguredReusableCell(using: wide, for: path, item: entry)
+            case .title(let item): return list.dequeueConfiguredReusableCell(using: poster, for: path, item: item)
+            case .face(let person): return list.dequeueConfiguredReusableCell(using: face, for: path, item: Face(person: person))
+            case .seeAll where isFaces: return list.dequeueConfiguredReusableCell(using: face, for: path, item: Face(person: nil))
+            case .seeAll: return list.dequeueConfiguredReusableCell(using: end, for: path, item: false)
+            case .empty: return list.dequeueConfiguredReusableCell(using: end, for: path, item: true)
+            }
+        }
+    }
+
+    func show(_ content: Content) {
+        self.content = content
+        title.text = content.title
+        var snapshot = NSDiffableDataSourceSnapshot<Int, Card>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(content.cards)
+        source?.apply(snapshot, animatingDifferences: false)
+    }
+
+    /// A row far from the one in use lets go of its pictures.
+    func setNear(_ near: Bool) {
+        guard near != isNear else { return }
+        isNear = near
+        for case let cell as CardCell in list.visibleCells { cell.setPictures(shown: near) }
+    }
+}
+
+extension RowView: UICollectionViewDelegate {
+    private func card(at path: IndexPath) -> Card? { source?.itemIdentifier(for: path) }
+
+    func collectionView(_ list: UICollectionView, didSelectItemAt path: IndexPath) {
+        if let card = card(at: path) { onSelect?(card) }
+    }
+
+    func collectionView(_ list: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt path: IndexPath) {
+        if path.item >= content.cards.count - HomeRules.pageAhead { onNearEnd?() }
+    }
+
+    func collectionView(
+        _ list: UICollectionView, didUpdateFocusIn context: UICollectionViewFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator
+    ) {
+        if let path = context.nextFocusedIndexPath, let card = card(at: path) { onFocus?(card) }
+    }
+}

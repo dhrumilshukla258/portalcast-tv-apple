@@ -1,0 +1,195 @@
+import PortalCastCore
+import UIKit
+
+/// Something that takes focus and does one thing on OK.
+class FocusControl: UIControl {
+    var onSelect: (() -> Void)?
+    var onFocus: (() -> Void)?
+
+    override var canBecomeFocused: Bool { isEnabled }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if !presses.contains(where: { $0.type == .select }) { super.pressesBegan(presses, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.contains(where: { $0.type == .select }) {
+            onSelect?()
+        } else {
+            super.pressesEnded(presses, with: event)
+        }
+    }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        if isFocused { onFocus?() }
+        coordinator.addCoordinatedAnimations({ self.updateLook() })
+    }
+
+    /// Draws the control for `isFocused`.
+    func updateLook() {}
+}
+
+/// A tab: its name or a symbol, with a line under the current one.
+final class TabButton: FocusControl {
+    private let label = UILabel()
+    private let symbol = UIImageView()
+    private let line = UIView()
+
+    var isCurrent = false { didSet { updateLook() } }
+
+    init(title: String, symbolName: String? = nil) {
+        super.init(frame: .zero)
+        accessibilityLabel = title
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        label.text = symbolName == nil ? title : nil
+        if let symbolName {
+            symbol.image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: Layout.points(20)))
+        }
+        let content: UIView = symbolName == nil ? label : symbol
+        layer.cornerRadius = Layout.points(10)
+        for v in [content, line] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(14)),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(14)),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(8)),
+            line.topAnchor.constraint(equalTo: content.bottomAnchor, constant: Layout.points(4)),
+            line.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            line.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            line.heightAnchor.constraint(equalToConstant: Layout.points(2)),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(8)),
+        ])
+        updateLook()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    override func updateLook() {
+        let palette = Theme.current.palette
+        let color = UIColor(isCurrent || isFocused ? palette.text : palette.textMuted)
+        label.font = .app(.titleMedium, isCurrent ? .semibold : .medium)
+        label.textColor = color
+        symbol.tintColor = color
+        line.backgroundColor = isCurrent ? UIColor(palette.primary) : .clear
+        backgroundColor = isFocused ? UIColor(white: 1, alpha: 0.12) : .clear
+        layer.borderColor = UIColor(palette.focus).cgColor
+        layer.borderWidth = isFocused ? Layout.points(2) : 0
+        transform = isFocused ? CGAffineTransform(scaleX: 1.04, y: 1.04) : .identity
+    }
+}
+
+/// A round-ended chip, lightly filled when it is on.
+final class Chip: FocusControl {
+    private let label = UILabel()
+    private let isOn: Bool
+
+    init(title: String, isOn: Bool) {
+        self.isOn = isOn
+        super.init(frame: .zero)
+        accessibilityLabel = title
+        isAccessibilityElement = true
+        accessibilityTraits = isOn ? [.button, .selected] : .button
+        label.text = title
+        label.font = .app(.titleSmall, .semibold)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(18)),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(18)),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(7)),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(7)),
+        ])
+        updateLook()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
+
+    override func updateLook() {
+        let palette = Theme.current.palette
+        label.textColor = UIColor(palette.text)
+        backgroundColor = UIColor(white: 1, alpha: isFocused ? (isOn ? 0.24 : 0.12) : (isOn ? 0.15 : 0))
+        layer.borderColor = (isFocused ? UIColor(palette.focus) : UIColor(white: 1, alpha: isOn ? 0.4 : 0.25)).cgColor
+        layer.borderWidth = Layout.points(isFocused ? 2 : 1)
+        transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity
+    }
+}
+
+/// A plain button in the app's look, for pages made in UIKit.
+final class ActionButton: FocusControl {
+    private let label = UILabel()
+
+    init(title: String, onSelect: @escaping () -> Void) {
+        super.init(frame: .zero)
+        self.onSelect = onSelect
+        accessibilityLabel = title
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        label.text = title
+        label.font = .app(.labelLarge, .medium)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        layer.cornerRadius = Layout.points(8)
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(16)),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(16)),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(10)),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(10)),
+        ])
+        updateLook()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    override func updateLook() {
+        let palette = Theme.current.palette
+        label.textColor = isFocused ? UIColor(palette.onPrimary) : .white
+        backgroundColor = UIColor(isFocused ? palette.primary : palette.primaryIdle)
+        layer.borderColor = UIColor(palette.focus).cgColor
+        layer.borderWidth = isFocused ? Layout.points(2) : 0
+        transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity
+    }
+}
+
+/// Text on a small filled ground.
+final class PillLabel: UILabel {
+    private let insets = UIEdgeInsets(
+        top: Layout.points(3), left: Layout.points(7), bottom: Layout.points(3), right: Layout.points(7)
+    )
+
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)
+    }
+}
+
+/// A strip across the page that leads focus to a place of our choosing.
+@MainActor
+final class FocusStrip {
+    private let guide = UIFocusGuide()
+
+    init(in view: UIView, constraints: (UILayoutGuide) -> [NSLayoutConstraint]) {
+        view.addLayoutGuide(guide)
+        NSLayoutConstraint.activate(constraints(guide))
+        guide.isEnabled = false
+    }
+
+    /// No target, no strip.
+    func lead(to targets: [any UIFocusEnvironment]) {
+        guide.preferredFocusEnvironments = targets
+        guide.isEnabled = !targets.isEmpty
+    }
+}

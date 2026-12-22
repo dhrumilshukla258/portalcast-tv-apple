@@ -1,0 +1,130 @@
+import PortalCastCore
+import UIKit
+import XCTest
+@testable import PortalCast
+
+@MainActor
+final class HomeTests: XCTestCase {
+    /// Answers by path, and counts how many row fetches run at one time.
+    private actor Server: HTTPTransport {
+        private var running = 0
+        private(set) var most = 0
+        private(set) var asked: [String] = []
+        private let answers: [String: String]
+
+        init(_ answers: [String: String]) { self.answers = answers }
+
+        func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+            asked.append(request.url)
+            let isGenre = request.url.contains("genre=")
+            if isGenre {
+                running += 1
+                most = max(most, running)
+                try? await Task.sleep(for: .milliseconds(20))
+                running -= 1
+                return HTTPResponse(status: 200, body: Data(HomeTests.browse(request.url, count: 9).utf8))
+            }
+            guard let body = answers.first(where: { request.url.contains($0.key) })?.value else {
+                return HTTPResponse(status: 404, body: Data(#"{"error":"Not Found"}"#.utf8))
+            }
+            return HTTPResponse(status: 200, body: Data(body.utf8))
+        }
+    }
+
+    /// `count` invented titles, other ones for every address.
+    nonisolated private static func browse(_ seed: String, count: Int) -> String {
+        let genre = seed.components(separatedBy: "genre=").last?.prefix { $0.isLetter } ?? "x"
+        let items = (0..<count).map { #"{"id":"movie_\#(genre)\#($0)","type":"movie","name":"\#(genre) \#($0)","year":"2020","rating_best":"7.\#($0)"}"# }
+        return #"{"data":[\#(items.joined(separator: ","))],"total_items":\#(count)}"#
+    }
+
+    private static let answers = [
+        "/api/v2/home": #"{"rows":[{"key":"top","title":"Top picks for you","data":[{"id":"movie_1","type":"movie","name":"The Film","description":"A film about things.","year":"2019","genres_str":"Drama"},{"id":"movie_2","type":"movie","name":"Other Film"}]}],"genreOrder":["Drama"]}"#,
+        "/api/v2/discover/browse": #"{"data":[{"id":"movie_1","type":"movie","name":"The Film"},{"id":"series_3","type":"series","name":"The Show"}],"total_items":2}"#,
+        "/api/v2/discover/facets": #"{"genres":[{"value":"Action","count":9},{"value":"Drama","count":5},{"value":"Crime","count":3},{"value":"War","count":2}]}"#,
+        "/api/user/progress": #"[{"mediaId":"s1","progress":120,"completed":false,"meta":{"id":"e1","mediaId":"s1","type":"series","title":"The Show","currentTime":120,"duration":2400,"progressPercent":5,"timestamp":5,"episodeTitle":"Pilot","series_number":1,"catalogId":"series_3"}}]"#,
+        "/api/v2/people": #"{"data":[{"id":1,"name":"Ann One"},{"id":2,"name":"Bob Two"},{"id":3,"name":"Cat Three"},{"id":4,"name":"Dan Four"}],"total":4}"#,
+        "/api/user/hidden": #"{"ids":["movie_2"]}"#,
+    ]
+
+    private func makeApp(_ server: Server) -> AppEnvironment {
+        let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
+        storage.writeServer("http://tv.example.com")
+        return AppEnvironment(storage: storage, transport: server)
+    }
+
+    private func wait(until isDone: () -> Bool) async throws {
+        for _ in 0..<300 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isDone(), "it never came to that")
+    }
+
+    func testRowsInOrderAndATitleOnce() async throws {
+        let server = Server(Self.answers)
+        let model = HomeModel(api: makeApp(server).portal, type: nil)
+        model.appear()
+        try await wait { !model.state.isLoading && !model.state.watching.isEmpty && model.state.people.count == 4 }
+        XCTAssertEqual(model.state.rows.map(\.title), ["Top picks for you", "What's new", "Drama", "Action", "Crime", "War"])
+        XCTAssertEqual(model.state.rows[1].items.map(\.id), ["series_3"], "the film is in the row above")
+        XCTAssertEqual(model.state.watching.map(\.detail), ["S1·Pilot · 38 min left"])
+        XCTAssertEqual(model.state.hidden, ["movie_2"])
+    }
+
+    func testGenreRowsLoadTwoAtATimeAndOnce() async throws {
+        let server = Server(Self.answers)
+        let model = HomeModel(api: makeApp(server).portal, type: nil)
+        model.appear()
+        try await wait { !model.state.isLoading }
+        for _ in 0..<2 { model.state.rows.forEach { model.rowCameNear($0.id) } }
+        try await wait { model.state.rows.allSatisfy { $0.isLoaded } }
+        let (most, asked) = (await server.most, await server.asked)
+        XCTAssertEqual(most, 2)
+        XCTAssertEqual(asked.filter { $0.contains("genre=") }.count, 4)
+        XCTAssertEqual(model.state.rows[2].items.count, 9)
+    }
+
+    func testAnOlderServerAndAnUnreachableOne() async throws {
+        var older = Self.answers
+        older["/api/v2/home"] = nil
+        older["/recommendations"] = #"{"data":[{"id":"movie_9","type":"movie","name":"Nine"}],"basedOnTitle":"The Film"}"#
+        let model = HomeModel(api: makeApp(Server(older)).portal, type: nil)
+        model.appear()
+        try await wait { !model.state.isLoading }
+        XCTAssertEqual(model.state.rows.first?.title, "Because you watched The Film")
+
+        let broken = HomeModel(api: makeApp(Server([:])).portal, type: "movie")
+        broken.appear()
+        try await wait { !broken.state.isLoading }
+        XCTAssertEqual(broken.state.error, "Not Found")
+    }
+
+    func testACardThatCannotBeOpenedSaysWhy() async throws {
+        let model = HomeModel(api: makeApp(Server(Self.answers)).portal, type: nil)
+        var opened: [MediaItem] = []
+        model.onOpen = { opened.append($0) }
+        var item = MediaItem(id: "movie_1", name: "The Film")
+        item.type = "movie"
+        model.open(item)
+        XCTAssertTrue(model.state.isOpening)
+        try await wait { !model.state.isOpening }
+        XCTAssertEqual(model.state.openError, "Couldn't open \"The Film\": Not Found")
+        XCTAssertTrue(opened.isEmpty)
+    }
+
+    /// The whole page on screen: rows are there, focus starts on Home's tab, a chip narrows.
+    func testThePageOnScreen() async throws {
+        let app = makeApp(Server(Self.answers))
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
+        let shell = ShellViewController(app: app, server: "http://tv.example.com", defaults: defaults)
+        let window = try makeWindow(showing: UINavigationController(rootViewController: shell))
+        defer { window.isHidden = true }
+        (window.rootViewController as? UINavigationController)?.isNavigationBarHidden = true
+        try await Task.sleep(for: .seconds(1))
+        let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
+        XCTAssertEqual((focused as? TabButton)?.accessibilityLabel, "Home")
+        keepPicture(of: window, "home", in: self)
+        shell.select(.movies)
+        try await Task.sleep(for: .seconds(1))
+        keepPicture(of: window, "movies", in: self)
+        XCTAssertEqual(defaults.string(forKey: "lastTab"), "movies")
+    }
+}

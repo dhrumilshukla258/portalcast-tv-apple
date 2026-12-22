@@ -117,30 +117,19 @@ final class SignInTests: XCTestCase {
         XCTAssertEqual(image.width, image.height)
     }
 
-    /// Each screen is drawn once; the pictures are in the test's result, to look at.
+    /// Each screen is drawn once, to look at.
     func testScreensAreDrawn() async throws {
         let (flow, _) = makeFlow(["/device/code": (200, Self.code), "/device/poll": (200, #"{"status":"pending"}"#)])
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: SignInView(flow: flow))
-        window.makeKeyAndVisible()
+        let window = try makeWindow(showing: UIHostingController(rootView: SignInView(flow: flow)))
         try await wait { if case .showing = flow.pairing.state { return true } else { return false } }
-        try await picture(of: window, "pairing")
-        flow.usePassword()
-        try await picture(of: window, "password")
-        flow.changeServer()
-        try await picture(of: window, "server")
-        window.isHidden = true
-    }
-
-    private func picture(of window: UIWindow, _ name: String) async throws {
         try await Task.sleep(for: .milliseconds(500))
-        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        keepPicture(of: window, "pairing", in: self)
+        flow.usePassword()
+        try await Task.sleep(for: .milliseconds(500))
+        keepPicture(of: window, "password", in: self)
+        flow.changeServer()
+        try await Task.sleep(for: .milliseconds(500))
+        keepPicture(of: window, "server", in: self)
+        window.isHidden = true
     }
 }

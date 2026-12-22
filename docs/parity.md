@@ -21,22 +21,22 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | done |
 | A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | done (tvOS does this itself) |
 | Token renewed 5 min before its end and once after a 401, one request for all callers; a refused one signs out | data/net/AuthInterceptor.kt; TokenRefresher.kt; TokenAuthenticator.kt | core |
-| Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | core (no saved pages yet) |
+| Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | done (nothing else is saved yet) |
 
 ## Tabs, chips, Back
 
 | Behaviour | Android | State |
 |---|---|---|
-| Tabs in order: Home, Live TV, Sports, Search, My List; the logo before them, a Settings icon at the right | ui/home/HomeScreen.kt:101, 332-352 | core (order) |
-| Resting on a tab for 350 ms opens it, OK at once; the last one is remembered on the device | ui/home/HomeScreen.kt:91, 242-260 | core (time) |
-| Resting on Home while Movies, Series or Cast is open does nothing: they are Home's | ui/home/HomeScreen.kt:259 | core |
-| Current tab in `text` with a 2 dp `primary` line, others `textMuted`; focused: white 12 %, ring 2 dp, 1.04 | ui/home/HomeScreen.kt:485-512 | to do |
-| Focus at start is on the current tab; Up from the content always lands on the current tab | ui/home/HomeScreen.kt:219-222, 325, 390 | to do |
-| Left at the first tab, Right at Settings, Up on the tabs, and Left, Right, Down at the content's edges do nothing | ui/home/HomeScreen.kt:303-305, 391 | to do |
-| Chips Movies · Series: both on at Home; one narrows to it; the next press on either brings both back; the chip keeps focus | ui/home/HomeScreen.kt:115-123, 358-373 | core |
-| Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | to do (no program can close itself: the second Back is passed to tvOS) |
+| Tabs in order: Home, Live TV, Sports, Search, My List; the logo before them, a Settings icon at the right | ui/home/HomeScreen.kt:101, 332-352 | done |
+| Resting on a tab for 350 ms opens it, OK at once; the last one is remembered on the device | ui/home/HomeScreen.kt:91, 242-260 | done |
+| Resting on Home while Movies, Series or Cast is open does nothing: they are Home's | ui/home/HomeScreen.kt:259 | done |
+| Current tab in `text` with a 2 dp `primary` line, others `textMuted`; focused: white 12 %, ring 2 dp, 1.04 | ui/home/HomeScreen.kt:485-512 | done |
+| Focus at start is on the current tab; Up from the content always lands on the current tab | ui/home/HomeScreen.kt:219-222, 325, 390 | done |
+| Left at the first tab, Right at Settings, Up on the tabs, and Left, Right, Down at the content's edges do nothing | ui/home/HomeScreen.kt:303-305, 391 | done (nothing is there to take the focus) |
+| Chips Movies · Series: both on at Home; one narrows to it; the next press on either brings both back; the chip keeps focus | ui/home/HomeScreen.kt:115-123, 358-373 | done |
+| Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | done (no program can close itself: the second Back is passed to tvOS) |
 | Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | to do |
-| Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | to do |
+| Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | done for Home; the player and category pages with their steps |
 | Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | to do |
 | "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | core (text) |
 | A title's page grows out of its card (380 ms) and back into it (260 ms) | ui/nav/TitleTransitions.kt:23-50 | to do |
@@ -45,26 +45,26 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 
 | Behaviour | Android | State |
 |---|---|---|
-| Order: Continue Watching, the server's rows, What's new, genres; Cast after the second row | ui/discover/DiscoverViewModel.kt:247-268, 208; DiscoverScreen.kt:474-498 | core |
-| A title shows once on the page, and not when it is in Continue Watching | ui/discover/DiscoverViewModel.kt:255, 278-286 | core |
-| Genres: the viewer's own first, then by size, 10 at most, no "Uncategorized"; two rows load at a time, when they come near | ui/discover/DiscoverViewModel.kt:300, 458, 472-480 | core |
-| Older server without `/home`: "Because you watched X" or "Recommended for you" | ui/discover/DiscoverViewModel.kt:260-263 | core |
-| Hero 42 % of the height: title (32 sp bold, 1 line), meta line, 3 lines of overview; follows focus at once, its picture after 400 ms | ui/discover/DiscoverScreen.kt:110; DiscoverHero.kt:55, 104-221 | core (sizes, meta line) |
-| Hero until something is focused: what was watched last, with bar and "S1·Pilot · 23 min left" | ui/discover/DiscoverScreen.kt:221-228; DiscoverHero.kt:194-208 | core |
-| The focused row moves to the top; Left and Right never move the page; a held Down moves a row per 120 ms | ui/components/Scrolling.kt:78-120 | to do |
-| Poster width from the free height, 96 to 150 dp (118.9 on a TV); ring 3 dp, 1.08, radius 14 | ui/discover/DiscoverScreen.kt:118; DiscoverCards.kt:219, 268-272 | core |
-| On a poster: channel logo top left; "Local" or else "★ 8.4" top right; the title under it, brighter with focus | ui/discover/DiscoverCards.kt:299-333 | core (texts) |
-| Continue Watching card: 300 dp wide 16:9, backdrop, bar, title, detail; ring 3 dp, 1.05 | ui/discover/DiscoverCards.kt:94, 116-188 | core |
-| "See all" as last card from 8 titles on; opens a grid, Back returns to that card | ui/discover/DiscoverScreen.kt:655, 665, 742-761 | core (number) |
-| Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | core (numbers) |
-| Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | core (numbers) |
-| OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | core |
-| OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | to do |
+| Order: Continue Watching, the server's rows, What's new, genres; Cast after the second row | ui/discover/DiscoverViewModel.kt:247-268, 208; DiscoverScreen.kt:474-498 | done |
+| A title shows once on the page, and not when it is in Continue Watching | ui/discover/DiscoverViewModel.kt:255, 278-286 | done |
+| Genres: the viewer's own first, then by size, 10 at most, no "Uncategorized"; two rows load at a time, when they come near | ui/discover/DiscoverViewModel.kt:300, 458, 472-480 | done |
+| Older server without `/home`: "Because you watched X" or "Recommended for you" | ui/discover/DiscoverViewModel.kt:260-263 | done |
+| Hero 42 % of the height: title (32 sp bold, 1 line), meta line, 3 lines of overview; follows focus at once, its picture after 400 ms | ui/discover/DiscoverScreen.kt:110; DiscoverHero.kt:55, 104-221 | done |
+| Hero until something is focused: what was watched last, with bar and "S1·Pilot · 23 min left" | ui/discover/DiscoverScreen.kt:221-228; DiscoverHero.kt:194-208 | done |
+| The focused row moves to the top; Left and Right never move the page; a held Down moves a row per 120 ms | ui/components/Scrolling.kt:78-120 | done, except the 120 ms (tvOS sets its own pace) |
+| Poster width from the free height, 96 to 150 dp (118.9 on a TV); ring 3 dp, 1.08, radius 14 | ui/discover/DiscoverScreen.kt:118; DiscoverCards.kt:219, 268-272 | done |
+| On a poster: channel logo top left; "Local" or else "★ 8.4" top right; the title under it, brighter with focus | ui/discover/DiscoverCards.kt:299-333 | done |
+| Continue Watching card: 300 dp wide 16:9, backdrop, bar, title, detail; ring 3 dp, 1.05 | ui/discover/DiscoverCards.kt:94, 116-188 | done |
+| "See all" as last card from 8 titles on; opens a grid, Back returns to that card | ui/discover/DiscoverScreen.kt:655, 665, 742-761 | done |
+| Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | done (the rows around the one in use load their pictures) |
+| Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | done; its page is to do |
+| OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | done |
+| OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done; the page itself is to do |
 | Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | to do |
-| Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | to do |
+| Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | done |
 | Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | core (choices) |
 | The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | to do |
-| Empty and error texts | ui/discover/DiscoverViewModel.kt:462, 463 | core |
+| Empty and error texts | ui/discover/DiscoverViewModel.kt:462, 463 | done |
 
 ## Title pages
 
@@ -118,7 +118,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | to do |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | to do |
-| Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | core |
+| Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | done, except picking one |
 | Answers kept 10 min per viewer; a 1-year address per catalog version | data/repo/KeyedSessionCache.kt (10 since 2026-12-22); data/net/AnswerVersions.kt | core |
 
 ## Not possible, or different, on tvOS

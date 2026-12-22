@@ -16,6 +16,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        AppEnvironment.shared.useLastTheme()
         let window = UIWindow(windowScene: scene)
         window.rootViewController = RootViewController(app: AppEnvironment.shared)
         window.makeKeyAndVisible()

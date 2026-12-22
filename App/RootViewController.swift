@@ -46,8 +46,19 @@ final class RootViewController: UIViewController {
             replaceChild(with: UIHostingController(rootView: SignInView(flow: flow)))
         case .home:
             signIn = nil
-            replaceChild(with: HomePlaceholder())
+            showHome(server: state.server)
+            // The account's look, picked on any device; Home is drawn again when it is another one.
+            Task { [weak self, app] in
+                if await app.loadTheme(), self?.part == .home { self?.showHome(server: state.server) }
+            }
         }
+    }
+
+    private func showHome(server: String?) {
+        let navigation = UINavigationController(rootViewController: ShellViewController(app: app, server: server))
+        navigation.isNavigationBarHidden = true
+        view.backgroundColor = UIColor(Theme.current.palette.background)
+        replaceChild(with: navigation)
     }
 
     private func replaceChild(with next: UIViewController) {
@@ -62,20 +73,5 @@ final class RootViewController: UIViewController {
         view.addSubview(next.view)
         next.didMove(toParent: self)
         setNeedsFocusUpdate()
-    }
-}
-
-/// Until Home is built.
-private final class HomePlaceholder: UIViewController {
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        let label = UILabel()
-        label.text = HomeTab.discover.title
-        label.font = .app(.headlineLarge)
-        label.textColor = UIColor(Theme.current.palette.text)
-        label.textAlignment = .center
-        label.frame = view.bounds
-        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(label)
     }
 }

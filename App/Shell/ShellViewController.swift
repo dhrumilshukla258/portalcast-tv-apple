@@ -1,0 +1,243 @@
+import PortalCastCore
+import UIKit
+
+/// The tabs across the top and the page under them (Android: ui/home/HomeScreen.kt).
+final class ShellViewController: UIViewController {
+    private static let lastTabKey = "lastTab"
+
+    private let app: AppEnvironment
+    private let server: String?
+    private let defaults: UserDefaults
+    private let bar = UIView()
+    private let content = UIView()
+    private let notice = PillLabel()
+    private var tabs: [HomeTab: TabButton] = [:]
+    private let settings = TabButton(title: "Settings", symbolName: "gearshape.fill")
+    private var pages: [HomeTab: any ShellPage] = [:]
+    private var up: FocusStrip?
+    private var down: FocusStrip?
+    private var pendingSwitch: Task<Void, Never>?
+    private var exitWindow: Task<Void, Never>?
+    private let back = UITapGestureRecognizer()
+    /// Where the next focus update goes; the tabs at the start.
+    private var isTabsWanted = true
+
+    private(set) var current: HomeTab
+
+    init(app: AppEnvironment, server: String?, defaults: UserDefaults = .standard) {
+        self.app = app
+        self.server = server
+        self.defaults = defaults
+        current = defaults.string(forKey: Self.lastTabKey).flatMap(HomeTab.init(rawValue:)) ?? .discover
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    // MARK: Layout
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let palette = Theme.current.palette
+        view.backgroundColor = UIColor(palette.background)
+        let side = Layout.points(Design.sidePadding)
+
+        let logo = UIImageView(image: UIImage(named: "Logo"))
+        logo.contentMode = .scaleAspectFit
+        let row = UIStackView(arrangedSubviews: [logo])
+        row.alignment = .center
+        row.spacing = Layout.points(6)
+        row.setCustomSpacing(Layout.points(28), after: logo)
+        for tab in HomeTab.top {
+            let button = TabButton(title: tab.title)
+            button.onSelect = { [weak self] in self?.select(tab) }
+            button.onFocus = { [weak self] in self?.rest(on: tab) }
+            tabs[tab] = button
+            row.addArrangedSubview(button)
+        }
+        settings.onSelect = { [weak self] in self?.openSettings() }
+        settings.onFocus = { [weak self] in self?.pendingSwitch?.cancel() }
+        notice.font = .app(.bodyLarge)
+        notice.textColor = UIColor(palette.text)
+        notice.backgroundColor = UIColor(palette.surfaceVariant)
+        notice.layer.cornerRadius = Layout.points(16)
+        notice.clipsToBounds = true
+        notice.isHidden = true
+
+        for v in [row, settings] { bar.addSubview(v) }
+        for v in [content, bar, notice] { view.addSubview(v) }
+        for v in [row, settings, bar, content, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
+        let page: UIView = view
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: page.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            bar.heightAnchor.constraint(equalToConstant: Layout.points(Design.tabBarHeight)),
+            logo.heightAnchor.constraint(equalToConstant: Layout.points(26)),
+            logo.widthAnchor.constraint(equalTo: logo.heightAnchor, multiplier: 1592.0 / 384),
+            row.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: side),
+            row.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            settings.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -side),
+            settings.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            content.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            content.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            notice.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            notice.bottomAnchor.constraint(equalTo: page.bottomAnchor, constant: -Layout.points(40)),
+        ])
+        let barView = bar
+        func strip(_ edge: @escaping (UILayoutGuide) -> NSLayoutConstraint) -> FocusStrip {
+            FocusStrip(in: page) { guide in
+                [
+                    guide.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+                    guide.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+                    guide.heightAnchor.constraint(equalToConstant: Layout.points(3)),
+                    edge(guide),
+                ]
+            }
+        }
+        up = strip { $0.bottomAnchor.constraint(equalTo: barView.bottomAnchor) }
+        down = strip { $0.topAnchor.constraint(equalTo: barView.bottomAnchor) }
+
+        back.allowedPressTypes = [NSNumber(value: UIPress.PressType.menu.rawValue)]
+        back.addTarget(self, action: #selector(goBack))
+        view.addGestureRecognizer(back)
+        showPage()
+    }
+
+    // MARK: Tabs
+
+    /// OK on a tab, or a chip.
+    func select(_ tab: HomeTab) {
+        pendingSwitch?.cancel()
+        guard tab != current else { return }
+        current = tab
+        defaults.set(tab.rawValue, forKey: Self.lastTabKey)
+        showPage()
+    }
+
+    /// Focus rests on a tab: its page comes after a moment. Home stays on the section that is
+    /// open, as those are Home's.
+    private func rest(on tab: HomeTab) {
+        pendingSwitch?.cancel()
+        guard tab != current.topTab else { return }
+        pendingSwitch = Task { [weak self] in
+            try? await Task.sleep(for: Design.tabSwitchDelay)
+            if !Task.isCancelled { self?.select(tab) }
+        }
+    }
+
+    private func press(chip: HomeTab) {
+        select(current.section(pressing: chip))
+        guard let home = pages[current] as? HomeViewController else { return }
+        home.focus(chip: chip)
+        isTabsWanted = false
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+    }
+
+    private func showPage() {
+        for tab in HomeTab.top { tabs[tab]?.isCurrent = tab == current.topTab }
+        let page = pages[current] ?? makePage(for: current)
+        pages[current] = page
+        for old in children where old !== page {
+            old.willMove(toParent: nil)
+            old.view.removeFromSuperview()
+            old.removeFromParent()
+        }
+        if page.parent == nil {
+            addChild(page)
+            page.view.frame = content.bounds
+            page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            content.addSubview(page.view)
+            page.didMove(toParent: self)
+        }
+        updateStrips()
+    }
+
+    private func makePage(for tab: HomeTab) -> any ShellPage {
+        switch tab {
+        case .discover, .movies, .series:
+            let page = HomeViewController(app: app, server: server, tab: tab) { [weak self] in self?.open($0.displayTitle, $0.overview) }
+            page.onChip = { [weak self] in self?.press(chip: $0) }
+            page.onOpenPerson = { [weak self] in self?.open($0.name, $0.knownFor) }
+            page.onOpenCast = { [weak self] in self?.open(Copy.Home.cast, nil) }
+            return page
+        case .live, .sports, .search, .mylist, .people:
+            return PagePlaceholder(title: tab.title)
+        }
+    }
+
+    /// Until title and person pages are built.
+    private func open(_ title: String, _ text: String?) {
+        navigationController?.pushViewController(DetailPlaceholder(title: title, text: text), animated: true)
+    }
+
+    private func openSettings() {
+        pendingSwitch?.cancel()
+        navigationController?.pushViewController(SettingsPage(app: app, server: server), animated: true)
+    }
+
+    // MARK: Focus
+
+    private var isFocusInTabs: Bool {
+        guard let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem as? UIView else { return false }
+        return focused.isDescendant(of: bar)
+    }
+
+    private var currentTab: [any UIFocusEnvironment] { tabs[current.topTab].map { [$0] } ?? [] }
+
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        guard !isTabsWanted, let page = pages[current], !page.entrance.isEmpty else { return currentTab }
+        return [page as any UIFocusEnvironment] + currentTab
+    }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        isTabsWanted = isFocusInTabs
+        updateStrips()
+    }
+
+    /// Up from the page lands on the current tab, wherever it came from; Down from any tab goes
+    /// into the page.
+    private func updateStrips() {
+        let inTabs = isFocusInTabs
+        up?.lead(to: inTabs ? [] : currentTab)
+        down?.lead(to: inTabs ? pages[current]?.entrance ?? [] : [])
+        // From outside only the current tab can be reached.
+        for tab in HomeTab.top { tabs[tab]?.isEnabled = inTabs || isTabsWanted || tab == current.topTab }
+        settings.isEnabled = inTabs || isTabsWanted
+    }
+
+    private func focusTabs() {
+        isTabsWanted = true
+        updateStrips()
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+    }
+
+    // MARK: Back
+
+    /// Page, tabs, Home, then out: the second Back within two seconds is left to the system, as
+    /// an app cannot close itself.
+    @objc private func goBack() {
+        if let page = pages[current], !isFocusInTabs, page.handleBack() { return }
+        if current != .discover {
+            if isFocusInTabs { select(.discover) }
+            return focusTabs()
+        }
+        if !isFocusInTabs { focusTabs() }
+        notice.text = Copy.pressBackAgain
+        notice.isHidden = false
+        back.isEnabled = false
+        exitWindow?.cancel()
+        exitWindow = Task { [weak self] in
+            try? await Task.sleep(for: Design.exitBackWindow)
+            guard !Task.isCancelled, let self else { return }
+            self.back.isEnabled = true
+            self.notice.isHidden = true
+        }
+    }
+}

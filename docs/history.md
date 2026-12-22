@@ -30,3 +30,15 @@ Append only: what, why, how it was checked.
   cases `season-number` and `rating-label` came with them.
 - kiln job 1862 (first commit): the app builds; its tests stopped at the `SessionState` initializer.
 - Counts of a stored catalog are in plan.md. They moved the second player behind the App Store.
+
+## 2026-12-22: Home
+
+- Tabs, chips, hero, rows, Cast row, "See all" grid, version picker, Back, the account's look. Title,
+  person and Cast pages, Live TV, Sports, Search and My List are placeholders; Settings only signs out.
+- Rows do not scroll by themselves. The one in use is moved to the top, and strips lead the focus to
+  the next row, which lies outside what is seen. Whether tvOS follows them is the first thing to try.
+- Pictures are loaded for the row in use and two on either side, and let go of elsewhere.
+- Tests: order and uniqueness of rows, two fetches at a time, an older and an unreachable server, a card
+  that cannot be opened, and the page drawn with the focus on Home's tab. Pictures of the screens go to
+  the test result and to `target/screens/`.
+- **Not compiled, no test has run.**

@@ -20,5 +20,23 @@ final class AppEnvironment {
         portal = PortalApi(client: client)
     }
 
+    private static let themeKey = "theme"
+
+    /// The look used here last, before anything is drawn.
+    func useLastTheme() {
+        if let theme = UserDefaults.standard.string(forKey: Self.themeKey).flatMap(ThemeId.init(rawValue:)) {
+            Theme.current.use(theme)
+        }
+    }
+
+    /// The account's look; true when it is another one than now (Android: ui/theme/ThemeSync.kt).
+    func loadTheme() async -> Bool {
+        guard let theme = try? await account.refreshProfile().theme.flatMap(ThemeId.init(rawValue:)) else { return false }
+        UserDefaults.standard.set(theme.rawValue, forKey: Self.themeKey)
+        guard theme != Theme.current.id else { return false }
+        Theme.current.use(theme)
+        return true
+    }
+
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 }
