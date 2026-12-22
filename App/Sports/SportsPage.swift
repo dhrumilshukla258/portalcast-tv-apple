@@ -1,0 +1,353 @@
+import PortalCastCore
+import SwiftUI
+import UIKit
+
+/// Sports: games of the viewer's leagues by day, a chip per sport (Android: ui/sports/SportsScreen.kt).
+final class SportsPage: UIViewController, ShellPage {
+    let model: SportsModel
+    private let app: AppEnvironment
+    private let heading = UILabel()
+    private let count = UILabel()
+    private let credit = UILabel()
+    private let chips = ChipBar(frame: .zero)
+    private let status = UILabel()
+    private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.load() }
+    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: Self.makeLayout())
+    private var source: UICollectionViewDiffableDataSource<Date, SportsGame>?
+    private var days: [SportsRules.Day] = []
+    private var shown: SportsModel.State?
+    private var lastFocused: SportsGame?
+    private var under: FocusStrip?
+    private var picker: UIViewController?
+
+    init(app: AppEnvironment, onFind: @escaping (String) -> Void) {
+        self.app = app
+        model = SportsModel(api: app.portal)
+        super.init(nibName: nil, bundle: nil)
+        model.onFind = onFind
+        model.onPlay = { [weak self] session in self?.navigationController?.pushViewController(app.makePlayer(for: session), animated: true) }
+        model.onChange = { [weak self] in self?.update() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    // MARK: Layout
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let palette = Theme.current.palette
+        heading.text = HomeTab.sports.title
+        heading.font = .app(.headlineSmall)
+        heading.textColor = UIColor(palette.text)
+        count.font = .app(.bodyMedium)
+        count.textColor = UIColor(palette.textMuted)
+        credit.font = .app(.bodySmall)
+        credit.textColor = UIColor(palette.textMuted)
+        status.font = .app(.bodyLarge)
+        status.numberOfLines = 0
+        list.backgroundColor = .clear
+        list.contentInsetAdjustmentBehavior = .never
+        list.showsVerticalScrollIndicator = false
+        list.delegate = self
+        for v in [list, heading, count, credit, chips, status, retry] as [UIView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(v)
+        }
+        let page: UIView = view
+        let side = Layout.points(48)
+        NSLayoutConstraint.activate([
+            heading.topAnchor.constraint(equalTo: page.topAnchor, constant: Layout.points(24)),
+            heading.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: side),
+            count.leadingAnchor.constraint(equalTo: heading.trailingAnchor, constant: Layout.points(12)),
+            count.lastBaselineAnchor.constraint(equalTo: heading.lastBaselineAnchor),
+            credit.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -side),
+            credit.lastBaselineAnchor.constraint(equalTo: heading.lastBaselineAnchor),
+            chips.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: Layout.points(4)),
+            chips.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: side - Layout.points(6)),
+            chips.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -side),
+            chips.heightAnchor.constraint(equalToConstant: Layout.points(60)),
+            list.topAnchor.constraint(equalTo: chips.bottomAnchor),
+            list.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            list.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            list.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            status.topAnchor.constraint(equalTo: chips.bottomAnchor, constant: Layout.points(24)),
+            status.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
+            status.trailingAnchor.constraint(lessThanOrEqualTo: page.trailingAnchor, constant: -side),
+            retry.topAnchor.constraint(equalTo: status.bottomAnchor, constant: Layout.points(16)),
+            retry.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
+        ])
+        let edge: UIView = chips
+        under = FocusStrip(in: page) { guide in
+            [
+                guide.bottomAnchor.constraint(equalTo: edge.bottomAnchor),
+                guide.heightAnchor.constraint(equalToConstant: Layout.points(3)),
+                guide.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+                guide.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            ]
+        }
+        makeSource()
+        update()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        model.load()
+    }
+
+    /// Rows of one height under their day.
+    private static func makeLayout() -> UICollectionViewLayout {
+        UICollectionViewCompositionalLayout { _, _ in
+            let row = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(GameCell.height))
+            let section = NSCollectionLayoutSection(group: .vertical(layoutSize: row, subitems: [NSCollectionLayoutItem(layoutSize: row)]))
+            let side = Layout.points(48)
+            section.interGroupSpacing = Layout.points(10)
+            section.contentInsets = NSDirectionalEdgeInsets(top: Layout.points(12), leading: side, bottom: Layout.points(12), trailing: side)
+            section.boundarySupplementaryItems = [NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(Layout.points(28))),
+                elementKind: UICollectionView.elementKindSectionHeader, alignment: .top
+            )]
+            return section
+        }
+    }
+
+    private func makeSource() {
+        let row = UICollectionView.CellRegistration<GameCell, SportsGame> { [weak self] cell, _, game in self?.fill(cell, game) }
+        source = UICollectionViewDiffableDataSource<Date, SportsGame>(collectionView: list) { list, path, game in
+            list.dequeueConfiguredReusableCell(using: row, for: path, item: game)
+        }
+        let header = UICollectionView.SupplementaryRegistration<RowHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] view, _, path in
+            guard let self, self.days.indices.contains(path.section) else { return }
+            view.label.font = .app(.titleLarge, .semibold)
+            view.label.text = self.days[path.section].label
+        }
+        source?.supplementaryViewProvider = { list, _, path in list.dequeueConfiguredReusableSupplementary(using: header, for: path) }
+    }
+
+    private func fill(_ cell: GameCell, _ game: SportsGame) {
+        cell.show(game, time: SportsRules.timeLabel(game, use24h: GuideClock.uses24h), channels: SportsRules.channels(of: game, in: model.channels))
+    }
+
+    // MARK: Drawing
+
+    private func update() {
+        guard isViewLoaded else { return }
+        let state = model.state
+        let old = shown
+        shown = state
+        let palette = Theme.current.palette
+        if let schedule = state.schedule {
+            showChips(schedule, state)
+            days = SportsRules.days(schedule.games, sport: state.sport)
+            credit.text = "Schedule: \(schedule.source)" + (schedule.hasGuide ? " and your TV guide" : "")
+            count.text = SportsRules.countLabel(days.reduce(0) { $0 + $1.games.count })
+        }
+        if state.schedule != old?.schedule || state.sport != old?.sport { showDays(isNew: state.sport != old?.sport) }
+        if state.channelsVersion != old?.channelsVersion {
+            for case let cell as GameCell in list.visibleCells {
+                if let path = list.indexPath(for: cell), let game = source?.itemIdentifier(for: path) { fill(cell, game) }
+            }
+        }
+        let hasSchedule = state.schedule != nil
+        chips.isHidden = !hasSchedule
+        if let error = state.error {
+            status.text = error
+        } else if !hasSchedule {
+            status.text = "Loading the schedule…"
+        } else {
+            status.text = !days.isEmpty ? nil : state.schedule?.isLoading == true
+                ? "Fetching the schedule…" : "No games in the next \(SportsRules.days) days for your leagues. Choose sports to add more."
+        }
+        status.isHidden = status.text == nil
+        status.textColor = UIColor(state.error == nil ? palette.textMuted : palette.error)
+        retry.isHidden = state.error == nil
+        updatePicker()
+        updateStrip()
+        (parent as? ShellViewController)?.pageChanged()
+    }
+
+    private func showChips(_ schedule: SportsSchedule, _ state: SportsModel.State) {
+        let sports = SportsRules.sports(in: schedule)
+        var all: [ChipBar.Entry] = [.init(title: "⚙  Choose sports", isPicked: false) { [weak self] in self?.chooseLeagues() }]
+        if sports.count > 1 {
+            all.append(.init(title: "All", isPicked: state.sport == nil) { [weak self] in self?.model.select(sport: nil) })
+            all += sports.map { sport in .init(title: sport, isPicked: state.sport == sport) { [weak self] in self?.model.select(sport: sport) } }
+        }
+        chips.show(all)
+    }
+
+    private func showDays(isNew: Bool) {
+        var snapshot = NSDiffableDataSourceSnapshot<Date, SportsGame>()
+        var seen: Set<SportsGame> = []
+        for day in days {
+            snapshot.appendSections([day.date])
+            snapshot.appendItems(day.games.filter { seen.insert($0).inserted })
+        }
+        source?.apply(snapshot, animatingDifferences: false)
+        guard isNew else { return }
+        lastFocused = nil
+        list.setContentOffset(.zero, animated: false)
+    }
+
+    private func updatePicker() {
+        guard let game = model.state.picking else {
+            picker?.dismiss(animated: true)
+            picker = nil
+            return
+        }
+        guard picker == nil else { return }
+        let own = SportsRules.channels(of: game, in: model.channels)
+        let page = UIHostingController(rootView: GameChannels(
+            title: game.title, channels: own, onPick: { [weak self] in self?.model.play($0, of: own) },
+            onDismiss: { [weak self] in self?.model.dismissPicking() }
+        ))
+        page.modalPresentationStyle = .overFullScreen
+        page.modalTransitionStyle = .crossDissolve
+        page.view.backgroundColor = .clear
+        picker = page
+        present(page, animated: true)
+    }
+
+    private func chooseLeagues() {
+        let leagues = LeaguesModel(api: app.portal)
+        let page = UIHostingController(rootView: LeaguesView(model: leagues) { [weak self] in self?.dismiss(animated: true) })
+        page.modalPresentationStyle = .fullScreen
+        leagues.onSaved = { [weak self] in
+            self?.dismiss(animated: true)
+            self?.model.leaguesChanged()
+        }
+        present(page, animated: true)
+    }
+
+    // MARK: Focus
+
+    func handleBack() -> Bool { false }
+
+    var entrance: [any UIFocusEnvironment] { !retry.isHidden ? [retry] : model.state.schedule == nil ? [] : [chips] }
+
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { days.isEmpty ? entrance : [list] + entrance }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        updateStrip()
+    }
+
+    private func updateStrip() {
+        if chips.holds(UIFocusSystem.focusSystem(for: view)?.focusedItem) {
+            under?.lead(to: days.isEmpty ? [] : [list])
+        } else {
+            let isFirst = list.pathInFocus.map { $0.section == 0 && $0.item == 0 } ?? false
+            under?.lead(to: isFirst ? [chips] : [])
+        }
+    }
+}
+
+extension SportsPage: UICollectionViewDelegate {
+    func collectionView(_ list: UICollectionView, didSelectItemAt path: IndexPath) {
+        if let game = source?.itemIdentifier(for: path) { model.open(game) }
+    }
+
+    func indexPathForPreferredFocusedView(in list: UICollectionView) -> IndexPath? {
+        if let lastFocused, let path = source?.indexPath(for: lastFocused) { return path }
+        return days.isEmpty ? nil : IndexPath(item: 0, section: 0)
+    }
+
+    func collectionView(_ list: UICollectionView, didUpdateFocusIn context: UICollectionViewFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        if let path = context.nextFocusedIndexPath, let game = source?.itemIdentifier(for: path) { lastFocused = game }
+    }
+}
+
+/// One game: its time or LIVE, who plays and where, and the channel, or "Find channel".
+final class GameCell: UICollectionViewCell {
+    static let height = Layout.points(68)
+
+    private let time = UILabel()
+    private let live = PillLabel()
+    private let title = LineLabel(.titleMedium, .semibold)
+    private let facts = LineLabel(.bodySmall)
+    private let channel = LineLabel(.titleSmall, .medium)
+    private let broadcast = LineLabel(.bodySmall)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        let palette = Theme.current.palette
+        contentView.layer.cornerRadius = Layout.points(10)
+        time.font = .app(.titleMedium, .medium)
+        live.text = "LIVE"
+        live.font = .app(.labelSmall, .bold)
+        live.textColor = .white
+        live.backgroundColor = UIColor(FixedColor.live)
+        live.layer.cornerRadius = Layout.points(4)
+        live.clipsToBounds = true
+        title.textColor = UIColor(palette.text)
+        facts.textColor = UIColor(palette.textMuted)
+        broadcast.textColor = UIColor(palette.textMuted)
+        for label in [channel, broadcast] { label.textAlignment = .right }
+        for v in [time, live, title, facts, channel, broadcast] as [UIView] { contentView.addSubview(v) }
+        updateLook()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    func show(_ game: SportsGame, time text: String, channels: [Channel]) {
+        let palette = Theme.current.palette
+        time.text = text
+        time.textColor = UIColor(game.startMs == nil ? palette.textMuted : palette.text)
+        live.isHidden = !game.isLive
+        title.text = game.title
+        facts.text = SportsRules.facts(of: game)
+        if let first = channels.first {
+            channel.text = "▶ \(first.displayName)" + (channels.count > 1 ? "  +\(channels.count - 1)" : "")
+            channel.textColor = UIColor(palette.primary)
+            broadcast.text = nil
+        } else {
+            channel.text = "Find channel"
+            channel.textColor = UIColor(palette.text)
+            broadcast.text = game.broadcast.joined(separator: ", ")
+        }
+        accessibilityLabel = game.title
+        accessibilityValue = [game.isLive ? "Live" : text, facts.text ?? "", channel.text ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let (edge, height) = (Layout.points(20), bounds.height)
+        let (line, small) = (Layout.points(24), Layout.points(16))
+        let timeWidth = Layout.points(120)
+        let size = live.intrinsicContentSize
+        let timeTop = (height - line - (live.isHidden ? 0 : Layout.points(2) + size.height)) / 2
+        time.frame = CGRect(x: edge, y: timeTop, width: timeWidth, height: line)
+        live.frame = CGRect(x: edge, y: time.frame.maxY + Layout.points(2), width: size.width, height: size.height)
+        let rightWidth = min(Layout.points(360), bounds.width * 0.4)
+        let right = bounds.width - edge - rightWidth
+        let left = edge + timeWidth
+        func pair(_ first: UILabel, _ second: UILabel, x: CGFloat, width: CGFloat) {
+            let hasSecond = !(second.text ?? "").isEmpty
+            let top = (height - line - (hasSecond ? small : 0)) / 2
+            first.frame = CGRect(x: x, y: top, width: width, height: line)
+            second.frame = CGRect(x: x, y: top + line, width: width, height: small)
+        }
+        pair(title, facts, x: left, width: right - Layout.points(16) - left)
+        // The broadcasters stand over "Find channel".
+        let hasBroadcast = !(broadcast.text ?? "").isEmpty
+        let top = (height - line - (hasBroadcast ? small : 0)) / 2
+        broadcast.frame = CGRect(x: right, y: top, width: rightWidth, height: small)
+        channel.frame = CGRect(x: right, y: top + (hasBroadcast ? small : 0), width: rightWidth, height: line)
+    }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        updateLook()
+    }
+
+    private func updateLook() {
+        let palette = Theme.current.palette
+        contentView.backgroundColor = isFocused ? UIColor(palette.surfaceVariant) : UIColor(palette.surface).withAlphaComponent(0.85)
+        contentView.layer.borderColor = UIColor(palette.focus).cgColor
+        contentView.layer.borderWidth = isFocused ? Layout.points(2) : 0
+    }
+}

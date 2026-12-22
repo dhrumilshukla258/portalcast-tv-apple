@@ -178,7 +178,8 @@ final class ShellViewController: UIViewController {
             return page
         case .mylist:
             return MyListPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onHold: { [weak self] in self?.openMenu(of: $0) })
-        case .sports, .people:
+        case .sports: return SportsPage(app: app) { [weak self] in self?.findChannel($0) }
+        case .people:
             return PagePlaceholder(title: tab.title)
         }
     }
@@ -191,6 +192,15 @@ final class ShellViewController: UIViewController {
             ? SeriesViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
             : MovieViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
         navigationController?.pushViewController(page, animated: true)
+    }
+
+    /// From Sports: the search page looks for it among Live TV.
+    private func findChannel(_ query: String) {
+        select(.search)
+        (pages[.search] as? SearchPage)?.findChannel(query)
+        isTabsWanted = false
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
     }
 
     private func openMenu(of target: TitleMenuTarget) {

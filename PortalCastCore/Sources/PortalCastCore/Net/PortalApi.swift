@@ -332,6 +332,17 @@ public struct PortalApi: Sendable {
         }
     }
 
+    // MARK: Sports
+
+    /// Always asked, as what is live changes; the server keeps it for two minutes itself. `fresh`: past
+    /// that too.
+    public func sports(fresh: Bool = false) async throws -> SportsSchedule {
+        let moment = fresh ? String(Int64(Date().timeIntervalSince1970 * 1000)) : nil
+        return try await client.get("/api/v2/sports", [("days", String(SportsRules.days)), ("t", moment)])
+    }
+
+    public func sportsLeagues() async throws -> SportsLeagues { try await client.get("/api/v2/sports/leagues") }
+
     // MARK: Progress
 
     static let progressLifetime: TimeInterval = 4

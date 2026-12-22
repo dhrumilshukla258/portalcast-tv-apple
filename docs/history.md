@@ -197,3 +197,10 @@ Append only: what, why, how it was checked.
 - What only the series page has: focus guides that are aimed anew as focus moves. As focus leaves the page they
   were switched on again, leading into it. A closing page switches them off now and takes no focus. Not proven.
 - Should this not settle it, bringing focus back stays, as a known deviation (the lead's decision).
+
+## 2026-12-22: Sports
+
+- kiln job 2022 (core, d9ff1a6), as the lead reports it, passes whole: all 89 scenarios.
+- Games by the viewer's day, a chip per sport, the game's channels or a search among Live TV, and the choice of
+  leagues. Rows of one height on the list Live TV was measured with.
+- **Not compiled yet.**

@@ -262,8 +262,13 @@ extension MyListPage: UICollectionViewDelegate {
     }
 }
 
-/// One of several: the picked one is white with dark text.
+/// One of several; the picked one is filled.
 final class PickChip: FocusControl {
+    /// Of the picked one: white with dark text, or the theme's main colour.
+    enum Look { case white, main }
+
+    let title: String
+    private let look: Look
     private let label = LineLabel(.labelLarge, .medium)
 
     var isPicked = false {
@@ -273,7 +278,9 @@ final class PickChip: FocusControl {
         }
     }
 
-    init(title: String, onSelect: @escaping () -> Void) {
+    init(title: String, look: Look = .white, onSelect: @escaping () -> Void) {
+        self.title = title
+        self.look = look
         super.init(frame: .zero)
         self.onSelect = onSelect
         accessibilityLabel = title
@@ -301,8 +308,9 @@ final class PickChip: FocusControl {
 
     override func updateLook() {
         let palette = Theme.current.palette
-        label.textColor = UIColor(isPicked ? palette.background : palette.text)
-        backgroundColor = isPicked ? .white : UIColor(isFocused ? FixedColor.glassFillFocused : palette.surfaceVariant)
+        let filled: (ground: UIColor, text: ARGB) = look == .white ? (.white, palette.background) : (UIColor(palette.primary), palette.onPrimary)
+        label.textColor = UIColor(isPicked ? filled.text : palette.text)
+        backgroundColor = isPicked ? filled.ground : UIColor(isFocused ? FixedColor.glassFillFocused : palette.surfaceVariant)
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0
         transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity

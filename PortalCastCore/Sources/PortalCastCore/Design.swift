@@ -93,6 +93,7 @@ public enum FixedColor {
     public static let glassFillFocused = ARGB(0x2EFFFFFF)
     public static let glassBorder = ARGB(0x1AFFFFFF)
     public static let localBadge = ARGB(0xE60EA5E9)
+    public static let live = ARGB(0xFFDC2626)
     public static let offlineBanner = ARGB(0xE6B45309)
 }
 

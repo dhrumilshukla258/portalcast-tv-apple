@@ -56,6 +56,13 @@ struct CannedServer: HTTPTransport {
         case "/api/v2/channels":
             let channels = (1...4).map { #"{"id":"\#($0)","name":"Channel \#($0)","number":\#($0),"cmd":"/live.m3u8?t=\#($0)"}"# }
             body = "[" + channels.joined(separator: ",") + "]"
+        case "/api/v2/sports":
+            let start = Int64(Date().timeIntervalSince1970 * 1000)
+            let games = (1...12).map { n in
+                let channels = n == 1 ? #"[{"channelId":"1"},{"channelId":"2"}]"# : "[]"
+                return #"{"id":"g\#(n)","sport":"\#(n % 2 == 0 ? "Cricket" : "Football")","start":\#(start),"title":"Game \#(n)","broadcast":["Channel 3"],"channels":\#(channels)}"#
+            }
+            body = #"{"guide":true,"leagues":[],"games":[\#(games.joined(separator: ","))]}"#
         case "/api/user/list":
             body = #"{"data":\#(Self.titles("Saved"))}"#
         case "/api/user/list/ids":

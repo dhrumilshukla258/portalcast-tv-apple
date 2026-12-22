@@ -265,6 +265,32 @@ final class FocusTests: XCTestCase {
         keepScreen("home-minimal")
     }
 
+    /// Chips, games, the channels of one, and "Find channel".
+    func testSports() {
+        let app = launch()
+        press(.right, times: 2)
+        expectFocus("Sports", in: app)
+        Thread.sleep(forTimeInterval: 1)
+        press(.down)
+        expectFocus("All", in: app)
+        press(.down)
+        expectFocus("Game 1", in: app)
+        keepScreen("sports")
+        press(.select)
+        expectFocus("Channel 1", in: app)
+        press(.menu)
+        expectFocus("Game 1", in: app)
+        press(.down)
+        expectFocus("Game 2", in: app)
+        press(.up, times: 2)
+        expectFocus("All", in: app)
+        press(.down)
+        press(.down)
+        press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["Channel 3"].waitForExistence(timeout: 5), "found among Live TV")
+        keepScreen("find-channel")
+    }
+
     func testMyList() {
         let app = launch()
         press(.right, times: 4)
