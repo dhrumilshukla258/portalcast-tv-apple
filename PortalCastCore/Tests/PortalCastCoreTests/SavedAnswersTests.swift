@@ -31,17 +31,18 @@ final class SavedAnswersTests: XCTestCase {
     /// Sports after a restart: the last answer is there before the server has said anything. One that is still loading is
     /// not kept, and another server's is not shown.
     func testSportsOutlivesTheApp() async throws {
-        func start(_ answer: String, server: String = Sample.server) -> PortalApi {
+        func start(_ answer: String, server: String = Sample.server) async -> PortalApi {
             let fake = FakeServer { _ in .json(answer) }
             let client = Sample.client(fake, server: server)
-            return PortalApi(client: client, saved: SavedAnswers(folder: folder, keeper: client.keeper))
+            let keeper = await client.keeper
+            return PortalApi(client: client, saved: SavedAnswers(folder: folder, keeper: keeper))
         }
-        let first = start(#"{"guide":true,"leagues":[],"games":[{"id":"g1","title":"Game 1","channels":[{"channelId":"7"}]}]}"#)
+        let first = await start(#"{"guide":true,"leagues":[],"games":[{"id":"g1","title":"Game 1","channels":[{"channelId":"7"}]}]}"#)
         let nothing = await first.knownSports()
         XCTAssertNil(nothing)
         let asked = try await first.sports()
 
-        let second = start(#"{"loading":true,"games":[]}"#)
+        let second = await start(#"{"loading":true,"games":[]}"#)
         let known = await second.knownSports()
         XCTAssertEqual(known, asked)
         XCTAssertEqual(known?.games.first?.channels, ["7"])
