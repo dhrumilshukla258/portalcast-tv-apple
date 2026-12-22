@@ -65,7 +65,7 @@ final class HomeViewController: UIViewController, ShellPage {
     init(app: AppEnvironment, server: String?, tab: HomeTab, onOpen: @escaping (MediaItem) -> Void) {
         homeTab = tab
         self.server = server
-        model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil, shared: app.filters, homes: app.homes)
+        model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil, shared: app.filters, homes: app.saved)
         super.init(nibName: nil, bundle: nil)
         self.onOpen = onOpen
         model.opener.onOpen = onOpen

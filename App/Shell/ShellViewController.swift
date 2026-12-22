@@ -324,7 +324,7 @@ final class ShellViewController: UIViewController {
         if window.holds(system.focusedItem) { return }
         Self.log.error("focus was gone when the tabs came back")
         #if DEBUG
-        // For the focus tests, which tell of it. After a series page it is known (docs/parity.md).
+        // For the focus tests, which fail on it: the page that closed is what needs correcting.
         settings.accessibilityIdentifier = "focus-was-gone"
         #endif
         system.requestFocusUpdate(to: self)

@@ -246,8 +246,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Part 1", in: app)
         press(.menu)
         expectPage("Gamma 1", in: app)
-        // Known, and told only: docs/parity.md, "Focus after a series page".
-        if app.descendants(matching: .any)["focus-was-gone"].exists { print("KNOWN: focus had to be brought back after the series page") }
+        XCTAssertFalse(app.descendants(matching: .any)["focus-was-gone"].exists, "focus had to be brought back")
         press(.up, times: 6)
         leaveRunning(app)
     }

@@ -19,9 +19,12 @@ final class TitleTransitionTests: XCTestCase {
         XCTAssertEqual(TitleTransitions.Origin(card: .zero, in: screen), TitleTransitions.Origin())
     }
 
-    func testATitleOpensAndClosesAndLeavesNothingBehind() async throws {
-        try XCTSkipIf(UIAccessibility.isReduceMotionEnabled)
-        let transitions = TitleTransitions()
+    func testATitleOpensAndClosesAndLeavesNothingBehind() async throws { try await openAndClose(reducesMotion: false) }
+
+    func testWithReduceMotionItOnlyFades() async throws { try await openAndClose(reducesMotion: true) }
+
+    private func openAndClose(reducesMotion: Bool) async throws {
+        let transitions = TitleTransitions(reducesMotion: { reducesMotion })
         let (first, title) = (UIViewController(), Title())
         let navigation = UINavigationController(rootViewController: first)
         navigation.isNavigationBarHidden = true
@@ -38,6 +41,8 @@ final class TitleTransitionTests: XCTestCase {
         XCTAssertEqual(title.view.transform, .identity)
         XCTAssertEqual(title.view.alpha, 1)
         navigation.popViewController(animated: true)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertNotNil(first.view.window, "there from the start, for the focus")
         try await Task.sleep(for: .milliseconds(700))
         XCTAssertNil(title.view.window)
         XCTAssertNotNil(first.view.window)

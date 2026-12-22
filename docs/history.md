@@ -336,3 +336,15 @@ Append only: what, why, how it was checked.
   each, 12 starts with the intro. They look twenty times a second now, press as fast as a thumb, wait for a sign in
   place of a second, start without the intro (it has its own tests), and six walks more hand the app on. No check was
   taken out. Expected around 130 s, not measured. **Not compiled yet.**
+
+## 2026-12-22: focus after a series page, and Sports over a restart
+
+- Focus was gone after a series page in kiln 2028, 2043 and 2090, and not in 2143. Of what changed between the last two only
+  the title pages' own page change (724095f) touches it: tvOS's change was the condition for the fault, with a page that
+  gives up its focus as it closes. Why tvOS then leaves it nowhere is not known. With Reduce Motion tvOS's change was still
+  used, so the fault was still there for those viewers: title pages use ours always now, there with opacity alone. The
+  focus test fails on it again. Seen gone in one run only.
+- Sports keeps its last answer in Caches, as Android does: per viewer and server, at most 4 MB, gone at sign-out, not
+  while the server still loads. The store of the last Home does it (`SavedAnswers`, before `SavedHomes`).
+- parity.md: Android puts focus back on the opening button now, keeps it on a busy form and names holding OK: no
+  differences any more. **Not compiled yet.**

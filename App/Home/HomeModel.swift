@@ -41,7 +41,7 @@ final class HomeModel {
     let opener: TitleOpener
 
     private let api: PortalApi
-    private let homes: SavedHomes?
+    private let homes: SavedAnswers?
     private let shared: SharedFilter
     /// The change of the shared filters that is shown here.
     private var sharedSeen = 0
@@ -50,7 +50,7 @@ final class HomeModel {
     private var rowFetches = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    init(api: PortalApi, type: String?, shared: SharedFilter? = nil, homes: SavedHomes? = nil) {
+    init(api: PortalApi, type: String?, shared: SharedFilter? = nil, homes: SavedAnswers? = nil) {
         self.api = api
         self.homes = homes
         self.shared = shared ?? SharedFilter()

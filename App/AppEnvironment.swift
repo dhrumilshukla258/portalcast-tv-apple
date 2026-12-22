@@ -13,7 +13,7 @@ final class AppEnvironment {
         }
         #endif
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        return AppEnvironment(homes: caches?.appendingPathComponent("homes"))
+        return AppEnvironment(saved: caches?.appendingPathComponent("answers"))
     }
 
     let account: AccountApi
@@ -24,8 +24,8 @@ final class AppEnvironment {
     /// Of Home, Movies and Series together.
     let filters = SharedFilter()
     let iptv = IptvStatus()
-    /// The last Home, for the next start; nil keeps none.
-    let homes: SavedHomes?
+    /// The last Home and Sports, for the next start; nil keeps none.
+    let saved: SavedAnswers?
     private let userAgent: String
     private let directLive: DirectLive
     /// What this device remembers: the last tab, the last look.
@@ -33,20 +33,20 @@ final class AppEnvironment {
 
     init(
         storage: any SessionStorage = KeychainSessionStorage(), transport: any HTTPTransport = URLSessionTransport(),
-        defaults: UserDefaults = .standard, homes folder: URL? = nil
+        defaults: UserDefaults = .standard, saved folder: URL? = nil
     ) {
         self.defaults = defaults
         userAgent = ApiClient.userAgent(
             version: Self.version, system: UIDevice.current.systemVersion, model: UIDevice.current.model
         )
         keeper = SessionKeeper(storage: storage, transport: transport, userAgent: userAgent)
-        if let folder { homes = SavedHomes(folder: folder, keeper: keeper) } else { homes = nil }
+        if let folder { saved = SavedAnswers(folder: folder, keeper: keeper) } else { saved = nil }
         let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent) { [iptv] answer in
             guard let value = answer.headers["x-iptv"], iptv.report(value) else { return }
             Task { @MainActor in IptvOffline.set(iptv.isOffline) }
         }
         account = AccountApi(client: client)
-        portal = PortalApi(client: client)
+        portal = PortalApi(client: client, saved: saved)
         let choice = DirectLive(defaults: defaults)
         directLive = choice
         streams = StreamResolver(api: portal, wantsDirectLive: { choice.isOn })
@@ -79,7 +79,7 @@ final class AppEnvironment {
         await watched.outbox.signedOut()
         await account.signOut()
         // Last, when nothing can be saved for them any more.
-        await homes?.clear()
+        await saved?.clear()
     }
 
     /// Settings: Live TV straight from the provider, where the server allows it. This device's own.

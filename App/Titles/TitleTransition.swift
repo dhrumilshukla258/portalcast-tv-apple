@@ -8,8 +8,11 @@ extension MovieViewController: TitlePage {}
 extension SeriesViewController: TitlePage {}
 
 /// A title's page grows out of its card and shrinks back into it, over the page below, which stays as it
-/// is. Only size and opacity move. Other pages, and all with Reduce Motion, come as tvOS does it
-/// (Android: ui/nav/TitleTransitions.kt, ui/components/CardOrigin.kt).
+/// is. Only size and opacity move; with Reduce Motion only opacity. Other pages come as tvOS does it (Android:
+/// ui/nav/TitleTransitions.kt, ui/components/CardOrigin.kt).
+///
+/// Never tvOS's own change for a title: when a series' page closed with it, focus was nowhere for a moment. Here the page
+/// below is on screen from the start of the change, and focus has somewhere to go.
 @MainActor
 final class TitleTransitions: NSObject, UINavigationControllerDelegate {
     /// The card: its middle as parts of the screen, and its width over the screen's.
@@ -35,6 +38,14 @@ final class TitleTransitions: NSObject, UINavigationControllerDelegate {
         }
     }
 
+    private let reducesMotion: @MainActor () -> Bool
+
+    /// `reducesMotion`: another answer in tests.
+    init(reducesMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled }) {
+        self.reducesMotion = reducesMotion
+        super.init()
+    }
+
     /// Where each open title came from.
     private let origins = NSMapTable<UIViewController, Kept>.weakToStrongObjects()
     private final class Kept: NSObject {
@@ -50,10 +61,10 @@ final class TitleTransitions: NSObject, UINavigationControllerDelegate {
         case .push where new is any TitlePage:
             let origin = Self.origin(in: old.view)
             origins.setObject(Kept(origin), forKey: new)
-            return UIAccessibility.isReduceMotionEnabled ? nil : Growing(origin: origin, isOpening: true)
+            return Growing(origin: reducesMotion() ? nil : origin, isOpening: true)
         case .pop where old is any TitlePage:
             let origin = origins.object(forKey: old)?.origin ?? Origin()
-            return UIAccessibility.isReduceMotionEnabled ? nil : Growing(origin: origin, isOpening: false)
+            return Growing(origin: reducesMotion() ? nil : origin, isOpening: false)
         default:
             return nil
         }
@@ -79,10 +90,11 @@ final class TitleTransitions: NSObject, UINavigationControllerDelegate {
 
     /// Times and curves of the web and Android apps.
     private final class Growing: NSObject, UIViewControllerAnimatedTransitioning {
-        private let origin: Origin
+        /// nil: it only fades.
+        private let origin: Origin?
         private let isOpening: Bool
 
-        init(origin: Origin, isOpening: Bool) {
+        init(origin: Origin?, isOpening: Bool) {
             self.origin = origin
             self.isOpening = isOpening
         }
@@ -96,7 +108,7 @@ final class TitleTransitions: NSObject, UINavigationControllerDelegate {
             }
             let area = context.containerView
             newView.frame = context.finalFrame(for: new)
-            let small = origin.transform(in: area.bounds.size)
+            let small = origin?.transform(in: area.bounds.size) ?? .identity
             let duration = transitionDuration(using: context)
             let page = isOpening ? newView : oldView
             if isOpening {

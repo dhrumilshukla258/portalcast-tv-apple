@@ -40,7 +40,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | done for Home; the player and category pages with their steps |
 | Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | done, one after another; not once the app is left |
 | "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | done |
-| A title's page grows out of its card (380 ms) and back into it (260 ms) | ui/nav/TitleTransitions.kt:23-50 | done; with Reduce Motion as tvOS changes pages |
+| A title's page grows out of its card (380 ms) and back into it (260 ms) | ui/nav/TitleTransitions.kt:23-50 | done; with Reduce Motion it only fades |
 
 ## Home, Movies, Series
 
@@ -120,6 +120,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | done |
 | Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |
+| Sports shows its last schedule at once, also after a restart; one that is still loading is not kept | data/repo/DefaultLiveRepository.kt `sports`, `lastSports` | done |
 | Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done. One version picker everywhere, as on Android since 724a725 |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | done |
@@ -134,41 +135,29 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
    The notice stays and the second Back within 2 s is passed to the system. If App Review objects,
    Back on the tabs leaves at once.
 2. **Keys the Siri Remote lacks:** Menu, Info, Captions, Stop, channel up/down. Menu's favourite toggle
-   and Info's overlay toggle go; holding OK already does the first. So "Press OK to watch · Menu:
-   favourite" becomes "Press OK to watch · Hold OK: favourite", and the empty Favourites text loses
-   "(or press Menu)". Remotes that have page up/down keys can change channels.
+   and Info's overlay toggle go; holding OK already does the first. The hint of Live TV is alike; only the empty
+   Favourites text differs, as Android's also names the Menu key ("(or press Menu)"). Remotes that have page up/down
+   keys can change channels.
 3. **Another player app** (Settings › Player). tvOS has no list of installed players, no chooser and
    no way back with a position. The setting is left out.
 4. **DTS and TrueHD** pass to a receiver only through a second player that decodes them (plan.md).
-5. **What is kept on disk.** tvOS may empty an app's caches; the saved Home can be gone at a start.
-6. **A button that is busy** ("Connecting…") looks off but keeps the focus: tvOS moves focus away from a
-   disabled button.
-7. **A format Apple's player cannot open** is named plainly ("This Apple TV app can't play this file format
+5. **What is kept on disk.** tvOS may empty an app's caches; the saved Home and Sports can be gone at a start.
+6. **A format Apple's player cannot open** is named plainly ("This Apple TV app can't play this file format
    yet (MKV).") and logged; Android plays it.
-8. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
+7. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
    button row of a movie. They do not change channels: a thumb resting on the remote would.
-9. **Focus after a series page** (known, not wanted). When it closes, tvOS leaves focus nowhere for about 0.15 s; the
-   tabs then put it back on the card the page was opened from (ShellViewController `bringFocusBack`). A film's page does
-   not do this. Two corrections did not help and the cause is not known (history.md, 2026-12-22); the focus test only
-   prints it.
-10. **Focus after Settings and the categories** is on the button they were opened from, also when another theme was picked.
-   Android goes into the page there; a button that opened something is where a viewer of tvOS expects to be again.
 
 ## Found on the way
 
 For the Android and web side; nothing here was chosen. Settled 2026-12-22 and taken over here: direct live
 streams ask for `proxy=0`, movie-link's `series` is left out when no number is known, a rating is the
-server's own text, "S1·Pilot · 23 min left" everywhere.
+server's own text, "S1·Pilot · 23 min left" everywhere. What follows a finished episode, also past the end of what is loaded, is one
+shared rule (shared-cases/finished-episode.json).
 
-- **Finished episode.** The web app writes the next episode into the series' row
-  (useProgressTracking.ts `completePlayback`), so Continue Watching goes on with it. Android marks both
-  rows watched, and the show leaves Continue Watching.
 - **Sports.** Web puts live games in a section of their own (sportsLayout.ts `splitLiveSchedule`);
   Android first within their day.
 - **Season number.** Android also reads `number` (EpisodeInfo.kt:115); the web does not.
 - **Cast shown on a title.** Android 20, web 16 (MediaInfoHeader.tsx).
-- **End of a loaded season.** Web loads further episodes to find the next one; Android stops at what
-  is loaded.
 - **Design system doc against Android's code:** poster focus 1.06 and ring 2 (code 1.08 and 3), radius
   8 (14), hero 56 % and 560 wide (42 %, 620), chips Movies · Series · Cast (Cast is a row), side
   filters "along the left edge" (right), detail buttons "Resume S1E3" and Trailer on a movie (code

@@ -4,11 +4,14 @@ import Foundation
 public struct PortalApi: Sendable {
     let client: ApiClient
     let cache: AnswerCache
+    private let saved: SavedAnswers?
     private let changes = ChangeQueue()
 
-    public init(client: ApiClient, cache: AnswerCache = AnswerCache()) {
+    /// `saved`: what stays when the app is closed; without it nothing does.
+    public init(client: ApiClient, cache: AnswerCache = AnswerCache(), saved: SavedAnswers? = nil) {
         self.client = client
         self.cache = cache
+        self.saved = saved
     }
 
     private func owner() async -> String? { await client.keeper.state.owner }
@@ -359,13 +362,24 @@ public struct PortalApi: Sendable {
     public func sports(fresh: Bool = false) async throws -> SportsSchedule {
         let moment = fresh ? String(Int64(Date().timeIntervalSince1970 * 1000)) : nil
         let viewer = await owner()
-        let schedule: SportsSchedule = try await client.get("/api/v2/sports", [("days", String(SportsRules.days)), ("t", moment)])
-        await cache.put(schedule, for: "sports", owner: viewer)
+        let answer = try await client.send("GET", "/api/v2/sports", [("days", String(SportsRules.days)), ("t", moment)])
+        let schedule = try ApiClient.decode(answer, as: SportsSchedule.self)
+        // One whose first fetch still runs says nothing worth keeping.
+        if !schedule.isLoading {
+            await cache.put(schedule, for: "sports", owner: viewer)
+            await saved?.keep(answer.body, as: "sports", owner: viewer)
+        }
         return schedule
     }
 
-    /// The last answer, to show while a new one is on its way.
-    public func knownSports() async -> SportsSchedule? { await cache.known("sports", owner: await owner()) }
+    /// The last answer, also from before the app was closed, to show while a new one is on its way.
+    public func knownSports() async -> SportsSchedule? {
+        let viewer = await owner()
+        if let known: SportsSchedule = await cache.known("sports", owner: viewer) { return known }
+        guard let body = await saved?.body("sports"), let stored = try? JSONDecoder().decode(SportsSchedule.self, from: body) else { return nil }
+        // A new answer may have come while the file was read.
+        return await cache.known("sports", owner: viewer) ?? stored
+    }
 
     public func sportsLeagues() async throws -> SportsLeagues { try await client.get("/api/v2/sports/leagues") }
 

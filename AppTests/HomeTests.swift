@@ -108,14 +108,14 @@ final class HomeTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("homes-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         func start(_ server: Server) -> (AppEnvironment, HomeModel) {
-            let app = AppEnvironment(storage: CannedServer.Viewer(), transport: server, homes: folder)
-            return (app, HomeModel(api: app.portal, type: nil, homes: app.homes))
+            let app = AppEnvironment(storage: CannedServer.Viewer(), transport: server, saved: folder)
+            return (app, HomeModel(api: app.portal, type: nil, homes: app.saved))
         }
         let (app, first) = start(Server(Self.answers))
         first.appear()
         try await wait { !first.state.isLoading && !first.state.watching.isEmpty }
         for _ in 0..<300 {
-            if let saved = await app.homes?.read(nil), saved.home != nil, !saved.watching.isEmpty { break }
+            if let saved = await app.saved?.read(nil), saved.home != nil, !saved.watching.isEmpty { break }
             try await Task.sleep(for: .milliseconds(10))
         }
 
@@ -127,8 +127,8 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(second.state.watching, first.state.watching)
         try await wait { !second.state.isLoading }
         XCTAssertEqual(second.state.rows.count, 6)
-        await again.homes?.clear()
-        let gone = await again.homes?.read(nil)
+        await again.saved?.clear()
+        let gone = await again.saved?.read(nil)
         XCTAssertNil(gone)
     }
 
