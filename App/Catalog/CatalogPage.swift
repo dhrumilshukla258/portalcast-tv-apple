@@ -13,7 +13,7 @@ final class CatalogPage: UIViewController, ShellPage {
     private let server: String?
     private let groups: UICollectionView
     private let list = UICollectionView(
-        frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CatalogPage.columns, gap: 20, leading: 16, trailing: 32, rowGap: 24, titleLines: 2)
+        frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CatalogPage.columns, gap: 20, leading: 16, trailing: 32, top: 16, rowGap: 24, titleLines: 2)
     )
     private var source: ListSource<Int, MediaItem>?
     private let heading = UILabel()

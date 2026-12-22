@@ -91,7 +91,7 @@ final class CastPage: UIViewController, ShellPage {
     private let count = UILabel()
     private let status = UILabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.retry() }
-    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CastPage.columns, gap: 18, side: 48))
+    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CastPage.columns, gap: 18, leading: 56, trailing: 40))
     private var source: ListSource<Int, PersonHit>?
     private var shownRole: PeopleRole?
     private var lastFocused: PersonHit?
@@ -144,8 +144,9 @@ final class CastPage: UIViewController, ShellPage {
             roles.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: Layout.points(10)),
             roles.centerYAnchor.constraint(equalTo: sections.centerYAnchor),
             roles.heightAnchor.constraint(equalToConstant: Layout.points(48)),
-            roles.trailingAnchor.constraint(equalTo: count.leadingAnchor, constant: -Layout.points(8)),
-            count.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -side),
+            // Right after the last role.
+            count.leadingAnchor.constraint(equalTo: roles.trailingAnchor, constant: Layout.points(12)),
+            count.trailingAnchor.constraint(lessThanOrEqualTo: page.trailingAnchor, constant: -Layout.points(32)),
             count.centerYAnchor.constraint(equalTo: sections.centerYAnchor),
             list.topAnchor.constraint(equalTo: sections.bottomAnchor, constant: Layout.points(10)),
             list.leadingAnchor.constraint(equalTo: page.leadingAnchor),

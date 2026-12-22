@@ -118,29 +118,30 @@ final class MyListPage: UIViewController, ShellPage {
     }
 
     private func makeLayout() -> UICollectionViewLayout {
-        UICollectionViewCompositionalLayout { [weak self] _, environment in
+        UICollectionViewCompositionalLayout(sectionProvider: { [weak self] _, environment in
             let isChannels = self?.model.state.section == .channels
-            let side = Layout.points(48)
-            let width = environment.container.contentSize.width - 2 * side
+            let (leading, trailing) = (Layout.points(isChannels ? 48 : 56), Layout.points(isChannels ? 48 : 40))
+            let width = environment.container.contentSize.width - leading - trailing
             func size(_ width: CGFloat, _ height: CGFloat) -> NSCollectionLayoutSize {
                 NSCollectionLayoutSize(widthDimension: .absolute(width), heightDimension: .absolute(height))
             }
             let (gap, columns) = (isChannels ? 0 : Layout.points(20), isChannels ? 1 : Self.columns)
             let card = ((width - gap * CGFloat(columns - 1)) / CGFloat(columns)).rounded(.down)
-            let height = isChannels ? ChannelCell.height : PosterCell.height(width: card, hasDetail: true)
+            let height = isChannels ? ChannelCell.height : PosterCell.height(width: card, hasDetail: true, titleLines: 2)
             let item = NSCollectionLayoutItem(layoutSize: size(card, height))
             let group = NSCollectionLayoutGroup.horizontal(layoutSize: size(width, height), repeatingSubitem: item, count: columns)
             group.interItemSpacing = .fixed(gap)
             let section = NSCollectionLayoutSection(group: group)
             section.interGroupSpacing = Layout.points(isChannels ? 6 : 24)
-            section.contentInsets = NSDirectionalEdgeInsets(top: Layout.points(12), leading: side, bottom: Layout.points(32), trailing: side)
+            section.contentInsets = NSDirectionalEdgeInsets(top: Layout.points(isChannels ? 12 : 16), leading: leading, bottom: Layout.points(32), trailing: trailing)
             return section
-        }
+        }, configuration: .ownEdges())
     }
 
     private func makeSource() {
         let server = server
         let poster = UICollectionView.CellRegistration<PosterCell, MediaItem> { cell, _, item in
+            cell.titleLines = 2
             cell.show(item, server: server, detail: item.displayYear)
             cell.setPictures(shown: true)
         }

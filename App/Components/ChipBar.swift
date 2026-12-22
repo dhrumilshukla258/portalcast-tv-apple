@@ -28,7 +28,11 @@ final class ChipBar: UIView {
         scroller.addSubview(row)
         addSubview(scroller)
         let side = Layout.points(6)
+        // As wide as its chips where the page leaves that open.
+        let own = widthAnchor.constraint(equalTo: row.widthAnchor, constant: 2 * side)
+        own.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            own,
             row.leadingAnchor.constraint(equalTo: scroller.contentLayoutGuide.leadingAnchor, constant: side),
             row.trailingAnchor.constraint(equalTo: scroller.contentLayoutGuide.trailingAnchor, constant: -side),
             row.topAnchor.constraint(equalTo: scroller.contentLayoutGuide.topAnchor),

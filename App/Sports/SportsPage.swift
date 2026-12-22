@@ -97,7 +97,7 @@ final class SportsPage: UIViewController, ShellPage {
 
     /// Rows of one height under their day.
     private static func makeLayout() -> UICollectionViewLayout {
-        UICollectionViewCompositionalLayout { _, _ in
+        UICollectionViewCompositionalLayout(sectionProvider: { _, _ in
             let row = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(GameCell.height))
             let section = NSCollectionLayoutSection(group: .vertical(layoutSize: row, subitems: [NSCollectionLayoutItem(layoutSize: row)]))
             let side = Layout.points(48)
@@ -108,7 +108,7 @@ final class SportsPage: UIViewController, ShellPage {
                 elementKind: UICollectionView.elementKindSectionHeader, alignment: .top
             )]
             return section
-        }
+        }, configuration: .ownEdges())
     }
 
     private func makeSource() {

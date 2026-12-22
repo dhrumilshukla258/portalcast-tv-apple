@@ -33,6 +33,7 @@ struct SubtitlesPanel: View {
                     if panel.isAudio { audio(panel) } else { subtitles(panel) }
                 }
                 .padding(.horizontal, Layout.points(6))
+                .padding(.vertical, Layout.points(4))
             }
         }
         .defaultFocus($focus, first(of: panel))

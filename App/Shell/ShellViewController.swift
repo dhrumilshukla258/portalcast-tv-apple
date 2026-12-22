@@ -360,7 +360,8 @@ final class ShellViewController: UIViewController {
         toSettings?.lead(to: !inTabs ? [] : settings.isFocused ? last : [settings])
         // From outside only the current tab can be reached.
         for tab in HomeTab.top { tabs[tab]?.isEnabled = inTabs || isTabsWanted || tab == current.topTab }
-        settings.isEnabled = inTabs || isTabsWanted
+        // While its page is open too, or focus could not come back to it.
+        settings.isEnabled = inTabs || isTabsWanted || isSettingsWanted
     }
 
     private func focusTabs() {

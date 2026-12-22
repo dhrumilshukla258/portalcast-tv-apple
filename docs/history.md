@@ -302,3 +302,14 @@ Append only: what, why, how it was checked.
   only after five quiet minutes with the tabs on screen. **Not compiled yet.**
 - "No password?" as Android has it since 7920dc2: smaller, close under the error, and focus is not moved for it.
   **Not compiled yet.**
+
+## 2026-12-22: what kiln 2090 (tvos, 12fdfa8) showed
+
+- 71 app tests and 18 focus tests, two failures each. Search and the way to Settings are right now. Closing the series page
+  still leaves focus nowhere for a moment (printed as KNOWN).
+- Categories never came: the server answers with an envelope, and a bare list was expected.
+- Focus did not come back to Settings: its button was switched off while its page was open.
+- In the pictures: Cast, My List, Search, Sports, the person page and categories lay 80 points too far right and ran over the
+  right edge, as the layout added tvOS's safe area to the page's own distance; a test looks at the cards' places now. The
+  first row of Filters was cut off at its top with focus. Beside Android's code: distances of Cast and My List, two lines
+  for titles in My List and on a person's page, and Cast's count right after its chips. **Not compiled yet.**

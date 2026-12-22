@@ -90,6 +90,7 @@ struct FiltersPanel: View {
                 }
             }
             .padding(.horizontal, Layout.points(6))
+            .padding(.vertical, Layout.points(4))
         }
         .task { focus = (last ?? kinds.first).map(Spot.kind) ?? sources.first.map(Spot.source) }
     }
@@ -109,6 +110,7 @@ struct FiltersPanel: View {
                     }
                 }
                 .padding(.horizontal, Layout.points(6))
+                .padding(.vertical, Layout.points(4))
             }
             .task {
                 let picked = options.first { isIn($0.value, kind) || isOut($0.value, kind) }?.value

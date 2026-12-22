@@ -112,7 +112,8 @@ public struct PortalApi: Sendable {
     }
 
     public func categories(of shelf: Shelf) async throws -> [ChannelGroup] {
-        try await client.get(shelf == .movies ? "/api/v2/movie-groups" : "/api/v2/series-groups", as: ReadableList<ChannelGroup>.self).items
+        // In an envelope, unlike Live TV's groups.
+        try await client.get(shelf == .movies ? "/api/v2/movie-groups" : "/api/v2/series-groups", as: Paged<ChannelGroup>.self).data
     }
 
     /// 14 a page.

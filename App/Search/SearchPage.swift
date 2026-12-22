@@ -168,7 +168,7 @@ final class SearchPage: UIViewController, ShellPage {
     }
 
     private func makeLayout() -> UICollectionViewLayout {
-        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        let configuration = UICollectionViewCompositionalLayoutConfiguration.ownEdges()
         configuration.interSectionSpacing = Layout.points(8)
         return UICollectionViewCompositionalLayout(sectionProvider: { [weak self] index, environment in
             guard let self, self.parts.indices.contains(index) else { return nil }
