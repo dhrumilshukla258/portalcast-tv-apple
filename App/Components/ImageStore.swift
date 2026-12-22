@@ -21,6 +21,9 @@ final class ImageStore {
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         configuration.httpCookieStorage = nil
         configuration.httpMaximumConnectionsPerHost = 6
+        #if DEBUG
+        configuration.protocolClasses = [DrawnPictures.self] + (configuration.protocolClasses ?? [])
+        #endif
         session = URLSession(configuration: configuration)
         decoded.totalCostLimit = Self.memoryLimit
     }

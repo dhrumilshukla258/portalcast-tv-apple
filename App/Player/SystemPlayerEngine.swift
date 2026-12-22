@@ -126,11 +126,18 @@ final class SystemPlayerEngine: PlayerEngine {
         onEvent?(.failed(failure))
     }
 
+    /// AVKit adds it to the window. Asked for first: without it the TV keeps its mode, and nothing
+    /// worse happens.
+    private var displayManager: AVDisplayManager? {
+        guard let window = picture.window, window.responds(to: #selector(getter: UIWindow.avDisplayManager)) else { return nil }
+        return window.avDisplayManager
+    }
+
     /// Size, frame rate and codec, and the TV's mode for them where the viewer allows matching.
     private func readFacts(of item: AVPlayerItem) {
         asking = Task { [weak self] in
             if let criteria = try? await item.asset.load(.preferredDisplayCriteria), let self, item === self.item {
-                self.picture.window?.avDisplayManager.preferredDisplayCriteria = criteria
+                self.displayManager?.preferredDisplayCriteria = criteria
             }
             // The tracks of an HLS stream come a moment after it is ready.
             for _ in 0..<20 {
@@ -178,6 +185,6 @@ final class SystemPlayerEngine: PlayerEngine {
         isReady = false
         player.pause()
         player.replaceCurrentItem(with: nil)
-        picture.window?.avDisplayManager.preferredDisplayCriteria = nil
+        displayManager?.preferredDisplayCriteria = nil
     }
 }

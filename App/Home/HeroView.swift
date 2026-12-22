@@ -74,25 +74,21 @@ final class HeroBackdrop: UIView {
 
 /// Title, facts, how far in, and the overview, at the bottom left of the hero.
 final class HeroInfo: UIView {
-    private let title = UILabel()
-    private let meta = UILabel()
+    private let title = LineLabel(.headlineLarge, .bold)
+    private let meta = LineLabel(.titleSmall, .medium)
     private let progress = UIStackView()
     private let track = UIView()
     private let bar = UIView()
-    private let detail = UILabel()
-    private let overview = UILabel()
+    private let detail = LineLabel(.titleSmall, .medium)
+    private let overview = LineLabel(.bodyMedium)
     private var barWidth: NSLayoutConstraint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         let palette = Theme.current.palette
-        title.font = .app(.headlineLarge, .bold)
         title.textColor = UIColor(palette.text)
-        meta.font = .app(.titleSmall, .medium)
         meta.textColor = UIColor(palette.textMuted)
-        detail.font = .app(.titleSmall, .medium)
         detail.textColor = UIColor(palette.text)
-        overview.font = .app(.bodyMedium)
         overview.textColor = UIColor(palette.text).withAlphaComponent(0.85)
         track.backgroundColor = UIColor(white: 1, alpha: 0.2)
         track.layer.cornerRadius = Layout.points(2)
@@ -143,8 +139,6 @@ final class HeroInfo: UIView {
         barWidth = bar.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: max(CGFloat(hero.percent ?? 0) / 100, 0.0001))
         barWidth?.isActive = true
         // Always the same number of lines, so that nothing above moves with the length.
-        let lines = hero.percent == nil ? 3 : 2
-        overview.numberOfLines = lines
-        overview.text = (hero.item.overview ?? "") + String(repeating: "\n", count: lines - 1)
+        overview.show(hero.item.overview ?? "", lines: hero.percent == nil ? 3 : 2)
     }
 }

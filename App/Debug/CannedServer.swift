@@ -2,8 +2,8 @@
 import Foundation
 import PortalCastCore
 
-/// Answers Home's requests out of the app itself, for the focus tests in UITests: no server, no
-/// pictures, and the same titles every time. Not part of a release build.
+/// Answers Home's requests out of the app itself, for the focus tests in UITests: no server, drawn
+/// pictures (DrawnPictures), and the same titles every time. Not part of a release build.
 struct CannedServer: HTTPTransport {
     static let launchArgument = "-canned-answers"
 
@@ -60,9 +60,14 @@ struct CannedServer: HTTPTransport {
         return HTTPResponse(status: 200, body: Data(body.utf8))
     }
 
-    /// Ten movies named "Alpha 1" to "Alpha 10".
+    /// Ten movies named "Alpha 1" to "Alpha 10". From the sixth on there are a picture, a rating
+    /// and a name too long for its card.
     private static func titles(_ name: String) -> String {
-        let items = (1...10).map { #"{"id":"movie_\#(name)-\#($0)","type":"movie","name":"\#(name) \#($0)"}"# }
+        let items = (1...10).map { n in
+            let poster = DrawnPictures.address(width: 342, height: 513, n + name.count)
+            let more = n < 6 ? "" : #", a name too long for its card","screenshot_uri":"\#(poster)","rating_best":"\#(n).\#(n - 1)"#
+            return #"{"id":"movie_\#(name)-\#(n)","type":"movie","name":"\#(name) \#(n)\#(more)"}"#
+        }
         return "[" + items.joined(separator: ",") + "]"
     }
 

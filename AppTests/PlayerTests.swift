@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import PortalCastCore
 import UIKit
 import XCTest
@@ -40,15 +41,17 @@ final class PlayerTests: XCTestCase {
     private actor Server: HTTPTransport {
         private(set) var saved: [String] = []
         private var links = 0
-        let extensionOfFile: String
+        private let hasLinks: Bool
 
-        init(extensionOfFile: String = "mp4") { self.extensionOfFile = extensionOfFile }
+        init(hasLinks: Bool = true) { self.hasLinks = hasLinks }
 
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             let body: String
             if request.method == "PUT", let sent = request.body {
                 saved.append(String(decoding: sent, as: UTF8.self))
                 body = "{}"
+            } else if request.url.contains("/movie-link"), !hasLinks {
+                return HTTPResponse(status: 404, body: Data(#"{"error":"Not Found"}"#.utf8))
             } else if request.url.contains("/movie-link") {
                 links += 1
                 body = #"{"js":{"cmd":"/api/proxy?t=\#(links)"}}"#
@@ -71,10 +74,14 @@ final class PlayerTests: XCTestCase {
         let server: Server
     }
 
-    private func rig(_ session: PlaybackSession, server: Server = Server()) -> Rig {
+    private func makeApp(_ server: Server) -> AppEnvironment {
         let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
         storage.writeServer("http://tv.example.com")
-        let api = AppEnvironment(storage: storage, transport: server).portal
+        return AppEnvironment(storage: storage, transport: server)
+    }
+
+    private func rig(_ session: PlaybackSession, server: Server = Server()) -> Rig {
+        let api = makeApp(server).portal
         let engine = FakeEngine()
         let model = PlayerModel(
             session: session, engine: engine, api: api, resolver: StreamResolver(api: api), reporter: WatchReporter(api: api), wait: { _ in }
@@ -218,6 +225,36 @@ final class PlayerTests: XCTestCase {
         r.model.leave()
     }
 
+    // MARK: On screen
+
+    func testTheControlsOnScreen() async throws {
+        let r = rig(movie())
+        let window = try makeWindow(showing: PlayerViewController(model: r.model, resumeMs: 0))
+        defer { window.isHidden = true }
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.positionMs = 1_500_000
+        r.engine.bufferedMs = 2_000_000
+        r.engine.open(durationMs: 5_400_000)
+        r.engine.onEvent?(.picture(PictureFacts(width: 1920, height: 1080, fps: 24, codec: "H.264")))
+        try await Task.sleep(for: .milliseconds(500))
+        try keepPicture(of: window, "player-controls", in: self)
+        r.model.leave()
+    }
+
+    /// With the real engine, whose view is in a window here: what it asks of the window has to exist.
+    func testAProblemOnScreenHasTheFocus() async throws {
+        let player = makeApp(Server(hasLinks: false)).makePlayer(for: movie(), resumeMs: 0)
+        let pages = UINavigationController(rootViewController: UIViewController())
+        pages.isNavigationBarHidden = true
+        let window = try makeWindow(showing: pages)
+        defer { window.isHidden = true }
+        print("The window has a display manager: \(window.responds(to: #selector(getter: UIWindow.avDisplayManager)))")
+        pages.pushViewController(player, animated: true)
+        try await Task.sleep(for: .seconds(2))
+        try keepPicture(of: window, "player-problem", in: self)
+        XCTAssertEqual((UIFocusSystem.focusSystem(for: window)?.focusedItem as? ActionButton)?.title, "Retry")
+    }
+
     // MARK: Apple's player with real, small films
 
     func testAppleSPlayerOpensSeeksAndEnds() async throws {
@@ -225,6 +262,11 @@ final class PlayerTests: XCTestCase {
             let film = try await TestFilm.make(codec: codec, seconds: 3)
             defer { try? FileManager.default.removeItem(at: film) }
             let engine = SystemPlayerEngine(userAgent: "test")
+            let page = UIViewController()
+            let window = try makeWindow(showing: page)
+            defer { window.isHidden = true }
+            engine.view.frame = page.view.bounds
+            page.view.addSubview(engine.view)
             var events: [PlayerEvent] = []
             engine.onEvent = { events.append($0) }
             engine.load(ResolvedStream(url: film.absoluteString, isHls: false, container: "mp4"), startMs: 1_000, plays: true)

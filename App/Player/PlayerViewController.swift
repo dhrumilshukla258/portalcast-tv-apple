@@ -273,6 +273,8 @@ final class PlayerViewController: UIViewController {
         buttons.isUserInteractionEnabled = place == .buttons
         for case let button as PlayerButton in buttons.arrangedSubviews { button.isEnabled = place == .buttons }
         floatingNext.isEnabled = place == .next
+        // The panel may have come just now: what has no size yet cannot take the focus.
+        view.layoutIfNeeded()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }

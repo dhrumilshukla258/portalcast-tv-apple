@@ -85,7 +85,7 @@ final class TabButton: FocusControl {
 
 /// A round-ended chip, lightly filled when it is on.
 final class Chip: FocusControl {
-    private let label = UILabel()
+    private let label = LineLabel(.titleSmall, .semibold)
     private let isOn: Bool
 
     init(title: String, isOn: Bool) {
@@ -95,7 +95,6 @@ final class Chip: FocusControl {
         isAccessibilityElement = true
         accessibilityTraits = isOn ? [.button, .selected] : .button
         label.text = title
-        label.font = .app(.titleSmall, .semibold)
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
@@ -167,6 +166,41 @@ final class ActionButton: FocusControl {
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0
         transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity
+    }
+}
+
+/// Text in lines as high as the design's: a label's own are as high as the font wants, a few points
+/// less, and blocks of text come out shorter than on Android.
+final class LineLabel: UILabel {
+    private let size: TextSize
+
+    init(_ size: TextSize, _ weight: UIFont.Weight = .regular) {
+        self.size = size
+        super.init(frame: .zero)
+        font = .app(size, weight)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    private var lineHeight: CGFloat { Layout.points(size.lineHeight) }
+
+    override var intrinsicContentSize: CGSize {
+        let own = super.intrinsicContentSize
+        return CGSize(width: own.width, height: numberOfLines == 1 ? lineHeight : own.height)
+    }
+
+    /// Always as high as `lines` lines, however long the text is.
+    func show(_ text: String, lines: Int) {
+        numberOfLines = lines
+        let style = NSMutableParagraphStyle()
+        style.minimumLineHeight = lineHeight
+        style.maximumLineHeight = lineHeight
+        style.lineBreakMode = .byTruncatingTail
+        attributedText = NSAttributedString(
+            string: text + String(repeating: "\n", count: lines - 1),
+            attributes: [.paragraphStyle: style, .font: font as Any, .foregroundColor: textColor as Any]
+        )
     }
 }
 

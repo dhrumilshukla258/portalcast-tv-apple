@@ -91,3 +91,16 @@ Append only: what, why, how it was checked.
   why none arrived.
 - Open from M2: resuming between Android TV and here on a real server, and HLS clips (fMP4 and TS) in the tests.
 - **This and the player before it are not compiled yet.**
+
+## 2026-12-22: the player closed the app
+
+- kiln job 1937 (core) passes at 65c73d2; 1938 (tvos) compiles and fails one test, "Focus is on nothing". The
+  test's own picture shows the Apple TV's Home Screen: the app was gone, the focus was not the problem.
+- Likely cause, by reading: `UIWindow.avDisplayManager` comes from AVKit, of which nothing else is used, so
+  AVKit was not loaded and the call had no receiver. Only a player in a window gets there; no app test had one.
+  AVKit is linked by name now and the engine asks before it calls. App tests put the real engine in a window
+  and print whether the window has it, so the next log says whether this was it.
+- A focus test says "the app is gone" now when it is.
+- Home against Android's code: logo and chips are as in the code (docs/screenshots/home.jpg is older). The hero's
+  text was about 12 dp too short, as labels have lower lines than Android's: `LineLabel` has the design's.
+- The tests' titles have drawn pictures, ratings and long names (`DrawnPictures`).

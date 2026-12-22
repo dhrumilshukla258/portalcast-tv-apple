@@ -65,6 +65,8 @@ final class FocusTests: XCTestCase {
         let wanted = focused(in: app).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
         if wanted.waitForExistence(timeout: 5) { return }
         let actual = focused(in: app).firstMatch
+        // A crash looks like a lost focus otherwise.
+        if app.state != .runningForeground { return XCTFail("The app is gone (state \(app.state.rawValue)), before \"\(label)\"", file: file, line: line) }
         var message = "Focus is on \(actual.exists ? "\"\(actual.label)\"" : "nothing"), not on \"\(label)\""
         // One failure ends the test, so a picture that cannot be written is told in the same one.
         if let problem = screenProblem("focus-not-on-\(label)") { message += "; \(problem)" }
@@ -190,7 +192,10 @@ final class FocusTests: XCTestCase {
     func testSeeAllAndBack() {
         let app = launch()
         press(.down, times: 3)
-        press(.right, times: 10)
+        press(.right, times: 6)
+        expectFocus("Alpha 7", in: app)
+        keepScreen("posters")
+        press(.right, times: 4)
         expectFocus("See all", in: app)
         press(.select)
         expectFocus("Alpha 1", in: app)
