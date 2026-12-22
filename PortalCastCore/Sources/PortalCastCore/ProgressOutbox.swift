@@ -62,6 +62,10 @@ public final class ProgressOutbox {
     private var outdated = 0
     private(set) var turn = 0
     private var owner: String?
+    /// What the last run left for `owner` is in `rows`.
+    private var hasRead = false
+    /// Counts sessions: one that ended while its rows were read is not taken up.
+    private var sessions = 0
     /// No session: nothing is taken, as the next viewer's would send it.
     private var isClosed = false
 
@@ -159,7 +163,7 @@ public final class ProgressOutbox {
     }
 
     private func keep() {
-        guard let owner else { return }
+        guard let owner, hasRead else { return }
         kept?.keep(order.suffix(Self.maxKept).compactMap { rows[$0] }, owner: owner)
     }
 
@@ -177,16 +181,25 @@ public final class ProgressOutbox {
         return isStored
     }
 
-    /// The app starts, or somebody signs in: what the last run could not store for this viewer.
+    /// The app starts, or somebody signs in: what the last run could not store for this viewer. Nothing is
+    /// kept on the device before this, as it is not known whose it is.
     public func resume(owner: String) async {
         self.owner = owner
         isClosed = false
-        guard let mine = await kept?.load(owner: owner), !mine.isEmpty, self.owner == owner else { return }
+        // Not written over before they are read.
+        hasRead = false
+        sessions += 1
+        let session = sessions
+        let mine = await kept?.load(owner: owner) ?? []
+        guard session == sessions else { return }
+        hasRead = true
         for x in mine {
             let id = x.row.mediaId
             set(id, rows[id].map { Unsent(row: ShowProgress.keepingMarks(of: x.row, in: $0.row), at: $0.at) } ?? x)
         }
-        isStale = true
+        if rows.isEmpty { return }
+        keep()
+        if !mine.isEmpty { isStale = true }
         send()
     }
 
@@ -195,6 +208,7 @@ public final class ProgressOutbox {
         rows = [:]
         order = []
         isClosed = true
+        sessions += 1
     }
 
     /// The viewer signs out: also what is kept on the device goes.

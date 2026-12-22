@@ -159,3 +159,10 @@ Append only: what, why, how it was checked.
   during an update, here on a page that was leaving. It is left alone now when the page goes.
 - The shell brings focus back when a page left none, and says so; the focus test fails on that, so it hides nothing.
 - An episode without date, length or mark had an empty line under its title.
+
+## 2026-12-22: the scenarios' first run
+
+- kiln job 1999 (core, 0d73d3a): compiles; of 89 scenarios only those differ in which the app is opened again. The
+  test's app never told the outbox whose rows it holds, as the real one does at its start, so nothing was kept.
+  The runner opens its apps like the real one now. "Signed out: it goes" had passed only because of this.
+- A guide of 7.4 MB with 10,000 channels is read in 1.37 s, in a debug build on a Mac.

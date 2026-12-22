@@ -340,9 +340,12 @@ final class FinishedEpisodeTests: XCTestCase {
             }
             show.isFailing = s["fail"]?["lookup"] != nil
             let quits = s["quits"] != nil
+            let isOpened = apps[s["device"]?.text ?? "a"] == nil
             let app = app(s)
             // Told, not waited for: what is stored by the end of the minute is.
             let task = Task(executorPreference: time.loop) {
+                // As the app does when it starts: only then it is known whose rows are kept.
+                if isOpened { await app.reporter.outbox.resume(owner: "viewer") }
                 do { try await self.run(s, app) } catch is CancellationError {} catch { XCTFail("\(s): \(error)") }
             }
             time.advance(byMs: quits ? 10_000 : 60_000)
@@ -526,6 +529,44 @@ final class FinishedEpisodeTests: XCTestCase {
     }
 
     // MARK: What the scenarios do not reach
+
+    /// Rows that wait when it becomes known whose they are; and signing out takes them off the device.
+    func testWhatWaitsIsKeptOnceTheViewerIsKnown() async {
+        let device = Device()
+        let down: @Sendable (ProgressRecord) async throws -> Void = { _ in throw ApiError.network(reason: "down") }
+        let reporter = WatchReporter(save: down, read: { throw ApiError.network(reason: "down") }, kept: device)
+        await reporter.outbox.put([ProgressRecord(mediaId: "m1", progress: 60)])
+        XCTAssertTrue(device.rows.isEmpty, "whose is it?")
+        await reporter.outbox.resume(owner: "viewer")
+        XCTAssertEqual(device.rows.map(\.row.mediaId), ["m1"])
+        await reporter.outbox.signedOut()
+        XCTAssertTrue(device.rows.isEmpty)
+    }
+
+    /// The player saves while what the last run left is still being read: both are kept.
+    func testARowSavedWhileTheOldOnesAreRead() async throws {
+        final class Slow: KeptProgress, @unchecked Sendable {
+            private let lock = NSLock()
+            private var rows = [Unsent(row: ProgressRecord(mediaId: "old", progress: 60), at: 1)]
+            var ids: [String] { lock.withLock { rows.map(\.row.mediaId) } }
+            func load(owner: String) async -> [Unsent] {
+                try? await Task.sleep(for: .milliseconds(50))
+                return lock.withLock { rows }
+            }
+            func keep(_ rows: [Unsent], owner: String) { lock.withLock { self.rows = rows } }
+        }
+        let device = Slow()
+        let reporter = WatchReporter(
+            save: { _ in throw ApiError.network(reason: "down") }, read: { throw ApiError.network(reason: "down") }, kept: device
+        )
+        async let opened: Void = reporter.outbox.resume(owner: "viewer")
+        try await Task.sleep(for: .milliseconds(10))
+        await reporter.outbox.put([ProgressRecord(mediaId: "new", progress: 60)])
+        XCTAssertEqual(device.ids, ["old"], "not written over")
+        await opened
+        XCTAssertEqual(device.ids.sorted(), ["new", "old"])
+        await reporter.outbox.forget()
+    }
 
     func testUnsentRowsAreKeptPerViewer() async throws {
         let suite = "test-\(UUID().uuidString)"
