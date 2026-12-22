@@ -57,6 +57,8 @@ final class SubtitlesModel {
         var failed: Set<String> = []
         /// The online subtitle that is on.
         var active: String?
+        /// The address of the file beside the video that is on.
+        var activeFile: String?
     }
 
     struct State: Equatable {
@@ -88,9 +90,10 @@ final class SubtitlesModel {
     @ObservationIgnored private var results: [SubtitleResult]?
     @ObservationIgnored private var failed: Set<String> = []
     @ObservationIgnored private var active: String?
-    /// "File · English", "Online · <release>": what the app draws. Android forgets it when the panel
-    /// closes, and with it the file's check mark; the lead has that corrected there.
+    /// "File · English", "Online · <release>": what the app draws, also when the
+    /// panel opens again.
     @ObservationIgnored private var externalLabel: String?
+    @ObservationIgnored private var activeFile: String?
     @ObservationIgnored private var activeRelease: String?
     @ObservationIgnored private var activeLanguage: String?
     // The one kept on is told to the server, once per timing.
@@ -147,6 +150,7 @@ final class SubtitlesModel {
         drawing = nil
         cues = []
         active = nil
+        activeFile = nil
         onLine?(nil)
     }
 
@@ -164,6 +168,7 @@ final class SubtitlesModel {
             panel.activeLabel = state.isExternal
                 ? externalLabel ?? "Online subtitles" : panel.embedded.first(where: \.isSelected).map { "\($0.label) (built-in)" } ?? Self.off
             panel.active = active
+            panel.activeFile = activeFile
             state.panel = panel
         }
         if !isAudio { loadFiles() }
@@ -210,7 +215,7 @@ final class SubtitlesModel {
         Task {
             let text = try? await api.text(at: file.url)
             guard current == generation else { return }
-            if !show(text, label: "File · \(file.label)", id: nil) {
+            if !show(text, label: "File · \(file.label)", id: nil, file: file.url) {
                 changePanel { $0.message = "Couldn't load that subtitle. Try another." }
             }
         }
@@ -249,7 +254,7 @@ final class SubtitlesModel {
     }
 
     /// false when there is no line in it; what is on stays then.
-    private func show(_ text: String?, label: String, id: String?) -> Bool {
+    private func show(_ text: String?, label: String, id: String?, file: String? = nil) -> Bool {
         let parsed = text.map(SubtitleCue.parse) ?? []
         guard !parsed.isEmpty else {
             changePanel { $0.loading = nil }
@@ -259,6 +264,7 @@ final class SubtitlesModel {
         engine.selectText(nil)
         cues = parsed
         active = id
+        activeFile = file
         externalLabel = label
         change { state in
             state.isExternal = true
@@ -266,6 +272,7 @@ final class SubtitlesModel {
             state.panel?.message = nil
             state.panel?.activeLabel = label
             state.panel?.active = id
+            state.panel?.activeFile = file
         }
         drawing?.cancel()
         drawing = Task { [weak self] in

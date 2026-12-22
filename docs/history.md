@@ -204,3 +204,11 @@ Append only: what, why, how it was checked.
 - Games by the viewer's day, a chip per sport, the game's channels or a search among Live TV, and the choice of
   leagues. Rows of one height on the list Live TV was measured with.
 - **Not compiled yet.**
+
+## 2026-12-22: the same words as web and Android
+
+- From portalcast-tv-android f2d54ac: PortalCast's name in the sign-in texts, what a series says when there is no
+  episode to go on with, one version picker.
+- With them: focus on a series waits 3 s at most for the account's progress; a star's answer does not take back
+  one that was set after it; a subtitle file is told by its address, not its label.
+- **Not compiled yet.**

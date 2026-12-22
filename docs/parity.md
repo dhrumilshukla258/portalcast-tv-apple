@@ -81,6 +81,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Episode number, title and air date read from the name | ui/series/EpisodeInfo.kt:48-100 | done |
 | Episode row: "▶ Continue watching", date, runtime, "Watched" from 90 % | ui/series/SeriesDetailScreen.kt:548-553 | done |
 | "Resume S1E3 · 12:34" | ui/series/SeriesProgress.kt:48-60 | done |
+| Nothing to go on with after a finished episode: "You've watched every episode." or "Couldn't find the next episode. Try again later." where Resume would be | ui/series/SeriesDetailViewModel.kt nextNotice; ui/Copy.kt Continue | done |
 | Series: Cast & crew over the page, My List, and More Like This under it, opened by its button | ui/series/SeriesDetailScreen.kt; ui/components/PeopleRow.kt:139-166 | done |
 | After a finished episode the page looks up the next one and goes on to its season; the next one starts from its own file | ui/series/SeriesDetailViewModel.kt lookUpNext, resumeContinue | done |
 
@@ -117,7 +118,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | done |
 | Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |
-| Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done; a person's page is to do. Versions are picked in Home's picker everywhere; Android's second one follows (lead, 2026-12-22) |
+| Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done; a person's page is to do. One version picker everywhere, as on Android since 724a725 |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | done, without the player (3. below) |

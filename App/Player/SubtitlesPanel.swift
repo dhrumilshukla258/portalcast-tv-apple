@@ -59,7 +59,7 @@ struct SubtitlesPanel: View {
         PanelRow(label: SubtitlesModel.off, isSelected: panel.activeLabel == SubtitlesModel.off) { model.turnOff() }
             .focused($focus, equals: Self.off)
         ForEach(panel.files, id: \.url) { file in
-            PanelRow(label: file.label, detail: "File beside the video", isSelected: panel.activeLabel == "File · \(file.label)") { model.pick(file) }
+            PanelRow(label: file.label, detail: "File beside the video", isSelected: panel.activeFile == file.url) { model.pick(file) }
         }
         ForEach(panel.embedded) { track in
             PanelRow(label: track.label, detail: "Built in", isSelected: track.isSelected) { model.select(embedded: track.id) }

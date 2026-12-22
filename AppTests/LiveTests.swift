@@ -96,6 +96,20 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(model.state.notice, "Couldn't update favourites: Disk full")
     }
 
+    func testTwoStarsInARowBothStay() async throws {
+        let model = LiveModel(api: makeApp(Server(channels: 20)).portal)
+        model.load()
+        try await wait { !model.state.isLoading }
+        model.toggleFavourite(model.visible[0])
+        model.toggleFavourite(model.visible[1])
+        XCTAssertEqual(model.state.favourites, ["c1", "c2", "c3", "c8"])
+        // The first answer, which has only the first star, takes nothing back.
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(10))
+            XCTAssertTrue(model.state.favourites.isSuperset(of: ["c2"]))
+        }
+    }
+
     /// 10,000 channels: how long they take to come, how many cells are made, and what one step of
     /// the list costs. 60 frames a second leave 16.7 ms for everything.
     func testTenThousandChannelsScroll() async throws {

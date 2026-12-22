@@ -21,6 +21,8 @@ final class SeriesModel {
         var continueRow: ProgressRecord?
         /// The loaded episode `continueRow` points at, when its season is the picked one.
         var continueEpisode: MediaItem?
+        /// Why there is nothing to go on with after a finished episode.
+        var nextNotice: String?
         var isStarting = false
         var playError: String?
 
@@ -51,6 +53,8 @@ final class SeriesModel {
 
     /// Where focus belongs when the page has just opened, or shows again.
     enum FocusPlace: Equatable { case episode(String), resume, retry }
+
+    private static let progressWaits: Duration = .seconds(3)
 
     private(set) var state: State
     let extras: TitleExtras
@@ -107,6 +111,11 @@ final class SeriesModel {
                   wanted != state.seasonId else { return }
             show(season: wanted)
         }
+        // Focus does not wait for it for ever.
+        Task {
+            try? await Task.sleep(for: Self.progressWaits)
+            change { $0.isProgressKnown = true }
+        }
         loadSeasons()
         extras.load()
         Task { await fillFromCard() }
@@ -139,6 +148,7 @@ final class SeriesModel {
             state.isProgressKnown = endedRow == nil
             guard let rows else { return }
             state.continueRow = endedRow == nil ? row : nil
+            state.nextNotice = nil
             state.fractions = SeriesProgress.fractions(rows)
             state.findContinueEpisode()
         }
@@ -157,9 +167,14 @@ final class SeriesModel {
             if next != .unknown { endedRow = nil }
             change { state in
                 state.isProgressKnown = true
-                guard case .next(let found) = next else { return }
-                state.continueRow = found
-                state.findContinueEpisode()
+                switch next {
+                case .next(let found):
+                    state.nextNotice = nil
+                    state.continueRow = found
+                    state.findContinueEpisode()
+                case .finished: state.nextNotice = Copy.Continue.allWatched
+                case .unknown: state.nextNotice = Copy.Continue.nextNotFound
+                }
             }
             guard case .next(let found) = next, !hasPickedSeason, state.seasonId == season,
                   let wanted = SeasonIds.find(found.meta.seasonId, in: state.seasons)?.id, wanted != season else { return }

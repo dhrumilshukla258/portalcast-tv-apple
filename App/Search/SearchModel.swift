@@ -199,20 +199,25 @@ final class SearchModel {
     /// One version opens at once; of several the viewer picks one.
     func open(_ group: SearchRules.Group) {
         remember()
-        if group.versions.count == 1 { onOpen?(group.versions[0]) } else { state.versions = group.versions.map(Self.labelled) }
+        if group.versions.count == 1 { onOpen?(group.versions[0]) } else { state.versions = group.versions.map { Self.labelled($0, title: group.title) } }
     }
 
-    /// The picker shows what tells versions apart; search results have it only in their names.
-    private static func labelled(_ item: MediaItem) -> MediaItem {
+    /// As Home's picker shows them: under the clean title, told apart by the server's short label or by
+    /// what their own name says.
+    private static func labelled(_ item: MediaItem, title: String) -> MediaItem {
         var item = item
         let own = item.versionLabel ?? ""
-        item.variantLabel = own.isEmpty ? TitleKey.versionLabel(for: item.displayTitle) : own
+        item.variantLabel = own.isEmpty ? item.displayTitle : own
+        item.title = title
+        item.name = title
         return item
     }
 
+    /// The version as it was found opens, not as the picker showed it.
     func pick(_ version: MediaItem) {
         state.versions = nil
-        onOpen?(version)
+        let found = (state.movies.groups + state.series.groups).flatMap(\.versions).first { $0.id == version.id }
+        onOpen?(found ?? version)
     }
 
     func dismissVersions() { state.versions = nil }

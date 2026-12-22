@@ -37,6 +37,8 @@ final class LiveModel {
     private var recent: [String] = []
     private var guideRead: ContinuousClock.Instant?
     private var isRefreshing = false
+    /// Counts the stars set or taken: an older answer does not have the later ones yet.
+    private var starTurn = 0
 
     init(api: PortalApi) { self.api = api }
 
@@ -127,24 +129,32 @@ final class LiveModel {
 
     /// At once, and back when the server says no.
     func toggleFavourite(_ channel: Channel) {
-        let before = state.favourites
+        func set(_ favourites: inout Set<String>, _ isOn: Bool) {
+            if isOn { favourites.insert(channel.id) } else { favourites.remove(channel.id) }
+        }
+        let isFavourite = !state.favourites.contains(channel.id)
+        starTurn += 1
+        let turn = starTurn
         var next = state
         next.notice = nil
-        let isFavourite = !before.contains(channel.id)
-        if isFavourite { next.favourites.insert(channel.id) } else { next.favourites.remove(channel.id) }
+        set(&next.favourites, isFavourite)
         state = refiltered(next)
         Task {
-            var saved = before
             var problem: String?
+            var saved: [String]?
             do {
-                saved = Set(try await api.setFavourite(channel.id, isFavourite))
+                saved = try await api.setFavourite(channel.id, isFavourite)
             } catch {
-                problem = "Couldn't update favourites: \(error.asApiError.panelMessage)"
+                problem = Copy.Live.favouritesNotSaved(error.asApiError.panelMessage)
             }
-            // As it is now: another group may have been picked meanwhile.
+            // As it is now: another group may have been picked meanwhile, or another star set.
             var after = state
-            after.favourites = saved
-            after.notice = problem
+            if problem != nil {
+                set(&after.favourites, !isFavourite)
+                after.notice = problem
+            } else if let saved, turn == starTurn {
+                after.favourites = Set(saved)
+            }
             state = refiltered(after)
             guard let notice = problem else { return }
             try? await Task.sleep(for: .seconds(4))

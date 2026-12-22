@@ -152,6 +152,20 @@ final class SeriesTests: XCTestCase {
         XCTAssertNil(played[0].1, "from its file's own place")
     }
 
+    func testAShowWatchedToItsEndSaysSo() async throws {
+        let ended = Self.watching
+            .replacingOccurrences(of: #""progress":754,"#, with: #""progress":2700,"#)
+            .replacingOccurrences(of: "s2e5", with: "s2e20")
+            .replacingOccurrences(of: "Episode 5. Part 5", with: "Episode 20. Part 20")
+            .replacingOccurrences(of: #""currentTime":754,"#, with: #""ended":true,"episodeCardId":"s2e20","currentTime":2700,"#)
+        let app = makeApp(Server(progress: ended))
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
+        model.appear()
+        try await wait { model.state.nextNotice != nil }
+        XCTAssertEqual(model.state.nextNotice, "You've watched every episode.")
+        XCTAssertNil(model.state.resumeTitle)
+    }
+
     func testSeasonsThatCannotBeLoaded() async throws {
         let app = makeApp(Server(hasSeasons: false))
         let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)

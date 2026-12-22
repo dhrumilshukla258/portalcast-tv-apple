@@ -51,7 +51,7 @@ struct VersionPicker: View {
                             .foregroundStyle(Color(palette.textMuted))
                             .padding(.top, Layout.points(4))
                     }
-                    Text("Available in \(versions.count) versions. Pick one:")
+                    Text(Copy.Home.availableVersions(versions.count))
                         .font(.app(.bodyMedium))
                         .foregroundStyle(Color(palette.textMuted))
                         .padding(.top, Layout.points(10))

@@ -87,6 +87,9 @@ struct SeriesPage: View {
                 .focused($focus, equals: .resume)
                 .padding(.top, Layout.points(14))
         }
+        if let notice = model.state.nextNotice {
+            Text(notice).font(.app(.bodyMedium)).foregroundStyle(Color(Theme.current.palette.textMuted)).padding(.top, Layout.points(14))
+        }
         if let error = model.state.playError ?? model.extras.error {
             FormError(text: error).padding(.top, Layout.points(8))
         }

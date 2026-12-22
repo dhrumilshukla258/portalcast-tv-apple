@@ -26,7 +26,7 @@ public enum Copy {
 
     public enum Server {
         public static let title = "Connect to your server"
-        public static let subtitle = "Enter the address of your Portalcast server. The port is needed unless it runs behind https."
+        public static let subtitle = "Enter the address of your PortalCast server. The port is needed unless it runs behind https."
         public static let label = "Server address"
         public static let hint = "192.168.1.10:3000 or https://iptv.example.com"
         public static let connect = "Connect"
@@ -63,7 +63,7 @@ public enum Copy {
 
     public enum Password {
         public static let title = "Sign in with email"
-        public static let subtitle = "Use the account you created on the Portalcast web app."
+        public static let subtitle = "Use the account you created on the PortalCast web app."
         public static let email = "Email"
         public static let emailHint = "you@example.com"
         public static let password = "Password"
@@ -91,6 +91,9 @@ public enum Copy {
         public static let recommended = "Recommended for you"
         public static let cast = "Cast"
         public static let opening = "Opening…"
+        public static let clearFilters = "Clear filters"
+        public static let noMatch = "Nothing matches these filters."
+        public static func availableVersions(_ count: Int) -> String { "Available in \(count) versions. Pick one:" }
         public static let nothingYet = "Nothing to discover yet. Discover needs TMDB enrichment on the server; ask the admin to run it."
         public static func becauseYouWatched(_ title: String) -> String { "Because you watched \(title)" }
         public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
@@ -104,7 +107,14 @@ public enum Copy {
         public static let searching = "Searching…"
     }
 
+    /// Going on with a show whose last episode was finished.
+    public enum Continue {
+        public static let allWatched = "You've watched every episode."
+        public static let nextNotFound = "Couldn't find the next episode. Try again later."
+    }
+
     public enum Live {
+        public static func favouritesNotSaved(_ why: String) -> String { "Couldn't update favourites: \(why)" }
         public static let noFavourites = "No favourites yet. Hold OK on a channel to add it."
         public static let noRecent = "Channels you watch will show up here."
         public static let noChannels = "No channels in this group."
