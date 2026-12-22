@@ -184,7 +184,7 @@ final class CatalogPage: UIViewController, ShellPage {
         (cell as? SideCell)?.show(group.displayTitle, isPicked: group.id == model.state.category)
     }
 
-    private func setSide(shown isShown: Bool) {
+    func setSide(shown isShown: Bool) {
         guard isShown != isSideShown else { return }
         isSideShown = isShown
         sideEdge?.constant = isShown ? 0 : -Self.sideWidth

@@ -23,10 +23,7 @@ enum LayoutCheck {
             to: window
         ) ?? view.frame
         let isButton = view is ActionButton || view is PickChip || view is Chip || view is TabButton
-        if isButton {
-            let needs = view.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
-            if view.bounds.width > needs + 2 { found.append("\(name(view)) is \(Int(view.bounds.width)) wide and needs \(Int(needs))") }
-        }
+        if isButton, let spare = spareWidth(in: view) { found.append("\(name(view)) is \(Int(spare)) wider than it needs") }
         let hasWords = (view as? UILabel)?.text?.isEmpty == false
         let isOnScreen = place.maxX > 1 && place.minX < window.bounds.width - 1 && place.maxY > 1 && place.minY < window.bounds.height - 1
         if isButton || hasWords || view is UICollectionViewCell || view is UITableViewCell, isOnScreen, !scrolls {
@@ -36,6 +33,19 @@ enum LayoutCheck {
         // A row that goes on sideways passes the edges on purpose.
         let goesOn = (view as? UIScrollView).map { $0.contentSize.width > $0.bounds.width + 1 } ?? false
         for child in view.subviews { look(at: child, in: window, scrolls: scrolls || goesOn, &found) }
+    }
+
+    /// The words and the symbol of a button are held at its edges, so one of them is wider than itself when the button is.
+    /// Asked of them, as the button's own fitting size counts a width that was forced on it.
+    private static func spareWidth(in button: UIView) -> CGFloat? {
+        var spare: CGFloat = 0
+        func look(at view: UIView) {
+            if view.isHidden { return }
+            if view is UILabel || view is UIImageView { spare += max(view.bounds.width - view.intrinsicContentSize.width, 0) }
+            view.subviews.forEach(look)
+        }
+        button.subviews.forEach(look)
+        return spare > 4 ? spare : nil
     }
 
     private static func name(_ view: UIView) -> String {

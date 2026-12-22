@@ -383,3 +383,10 @@ Append only: what, why, how it was checked.
   had it too, always what lost the focus last. The walks wait 0.3 s before a picture.
 - Every picture of the app tests is checked now (`LayoutCheck`): no button wider than its words need, nothing to read or
   press outside the safe area. SwiftUI's parts have no views and are not covered. **Not compiled yet.**
+
+## 2026-12-22: the layout check sees stretched buttons
+
+- kiln 2271 (tvos-all, 70744d5): 19 walks and 79 of 81 app tests. The check for stretched buttons was blind: it asked for the
+  button's fitting size, which counts the width that stretched it; its own test said so. It measures the words now.
+- The picture "categories-open" was the same as "categories": the test asked for focus and did not get it. It calls the
+  page's own function now. **Not compiled yet.**
