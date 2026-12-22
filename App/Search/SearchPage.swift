@@ -345,7 +345,7 @@ final class SearchPage: UIViewController, ShellPage {
         case .live: addChannels(state.channels[...])
         }
         nowMs = GuideClock.nowMs
-        parts = all.map(\.part)
+        parts = all.map { $0.part }
         titles = Dictionary(all.map { ($0.part.rawValue, $0.title) }, uniquingKeysWith: { a, _ in a })
         var snapshot = NSDiffableDataSourceSnapshot<String, Card>()
         for section in all {
