@@ -137,6 +137,21 @@ final class PosterCell: CardCell {
         setNeedsLayout()
     }
 
+    /// A person in a poster's place: photo, name, "Actor · 112".
+    func show(person: PersonHit, server: String?) {
+        item = nil
+        label.text = person.name
+        missing.text = person.initials
+        missing.textColor = UIColor(Theme.current.palette.textMuted)
+        detail.text = person.shortLine
+        accessibilityLabel = person.name
+        for v in [badge, channelGround, channelName] as [UIView] { v.isHidden = true }
+        channelLogo.show(nil, size: .zero)
+        let width = contentView.bounds.width
+        art.show(ImageAddress.resolved(person.largePhoto, server: server), size: CGSize(width: width, height: width * 1.5))
+        setNeedsLayout()
+    }
+
     override func setPictures(shown: Bool) {
         guard let item else { return }
         let width = contentView.bounds.width

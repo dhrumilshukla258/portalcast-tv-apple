@@ -47,6 +47,8 @@ struct CannedServer: HTTPTransport {
             body = #"{"data":\#(Self.titles("Found")),"total_items":10}"#
         case "/api/v2/movies":
             body = #"{"data":[{"id":"file","name":"1080p"}]}"#
+        case "/api/v2/people/1":
+            body = #"{"person":{"id":1,"name":"Person 1","knownFor":"Acting"},"credits":\#(Self.titles("Credit"))}"#
         case "/api/v2/people":
             let people = (1...6).map { #"{"id":\#($0),"name":"Person \#($0)"}"# }
             body = #"{"data":[\#(people.joined(separator: ","))],"total":6}"#

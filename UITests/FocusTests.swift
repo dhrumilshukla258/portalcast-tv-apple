@@ -291,6 +291,33 @@ final class FocusTests: XCTestCase {
         keepScreen("find-channel")
     }
 
+    /// "See all" of the Cast row, a person, a title of theirs, and back through all of them.
+    func testCastAndAPerson() {
+        let app = launch()
+        press(.down, times: 5)
+        expectFocus("Person 1", in: app)
+        press(.right, times: 6)
+        expectFocus("See all", in: app)
+        press(.select)
+        expectFocus("Person 1", in: app)
+        keepScreen("cast")
+        press(.up)
+        expectFocus("All", in: app)
+        press(.down)
+        press(.select)
+        expectFocus("Credit 1", in: app)
+        keepScreen("person")
+        press(.right)
+        press(.select)
+        expectFocus("Play", in: app)
+        press(.menu)
+        expectFocus("Credit 2", in: app)
+        press(.menu)
+        expectFocus("Person 1", in: app)
+        press(.menu)
+        expectFocus("See all", in: app)
+    }
+
     func testMyList() {
         let app = launch()
         press(.right, times: 4)

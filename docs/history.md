@@ -221,3 +221,8 @@ Append only: what, why, how it was checked.
   where the newest change waits; a test asks for pages from within the change.
 - Down from the search field went to the filter under its middle, Live TV, and not to the one in use.
 - Key paths into tuples do compile with this Swift; the change made for that was not needed.
+
+## 2026-12-22: people
+
+- The Cast page and a person's page; the stand-ins for pages to come are gone.
+- **Not compiled yet.**

@@ -90,6 +90,13 @@ public enum Copy {
         public static let whatsNew = "What's new"
         public static let recommended = "Recommended for you"
         public static let cast = "Cast"
+        public static let castNoneYet = "No cast to show yet."
+        public static func castMessage(for error: ApiError) -> String {
+            if case .http(let status, _, _) = error, status == 404 {
+                return "This server has no Cast page yet. Update the PortalCast server to get it."
+            }
+            return error.userMessage
+        }
         public static let opening = "Opening…"
         public static let clearFilters = "Clear filters"
         public static let noMatch = "Nothing matches these filters."

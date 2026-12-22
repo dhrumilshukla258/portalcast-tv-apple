@@ -25,6 +25,8 @@ final class ShellViewController: UIViewController {
     private var isSettingsWanted = false
 
     private(set) var current: HomeTab
+    /// Where Cast was opened: it shows the people of that page, and Back leads there.
+    private var castFrom = HomeTab.discover
     /// Another theme was picked in Settings: these pages are drawn in the old one.
     var onNewTheme: (() -> Void)?
 
@@ -136,9 +138,7 @@ final class ShellViewController: UIViewController {
         select(current.section(pressing: chip))
         guard let home = pages[current] as? HomeViewController else { return }
         home.focus(chip: chip)
-        isTabsWanted = false
-        setNeedsFocusUpdate()
-        updateFocusIfNeeded()
+        focusPage()
     }
 
     private func showPage() {
@@ -165,29 +165,60 @@ final class ShellViewController: UIViewController {
         case .discover, .movies, .series:
             let page = HomeViewController(app: app, server: server, tab: tab) { [weak self] in self?.open($0) }
             page.onChip = { [weak self] in self?.press(chip: $0) }
-            page.onOpenPerson = { [weak self] in self?.open($0.name, $0.knownFor) }
+            page.onOpenPerson = { [weak self] in self?.openPerson($0.id) }
             page.onHold = { [weak self] in self?.openMenu(of: $0) }
-            page.onOpenCast = { [weak self] in self?.open(Copy.Home.cast, nil) }
+            page.onOpenCast = { [weak self] in self?.openCast() }
             return page
         case .live: return LivePage(app: app, server: server)
         case .search:
-            let page = SearchPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onOpenPerson: { [weak self] in
-                self?.open($0.name, $0.knownFor)
-            })
+            let page = SearchPage(
+                app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onOpenPerson: { [weak self] in self?.openPerson($0.id) }
+            )
             page.onHold = { [weak self] in self?.openMenu(of: $0) }
             return page
         case .mylist:
             return MyListPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onHold: { [weak self] in self?.openMenu(of: $0) })
         case .sports: return SportsPage(app: app) { [weak self] in self?.findChannel($0) }
         case .people:
-            return PagePlaceholder(title: tab.title)
+            let kind = castFrom == .movies ? "movie" : castFrom == .series ? "series" : nil
+            let page = CastPage(app: app, server: server, kind: kind) { [weak self] in self?.openPerson($0) }
+            page.onChip = { [weak self] in self?.press(chip: $0) }
+            page.onLeave = { [weak self] in self?.leaveCast() }
+            return page
         }
+    }
+
+    // MARK: People
+
+    private func openPerson(_ id: Int) {
+        let page = PersonViewController(id: id, app: app, server: server) { [weak self] in self?.open($0) }
+        navigationController?.pushViewController(page, animated: true)
+    }
+
+    /// "See all" of a page's Cast row: everyone of its kind.
+    private func openCast() {
+        castFrom = current
+        pages[.people] = nil
+        select(.people)
+        focusPage()
+    }
+
+    /// Back to the page it was opened from, its Cast row as it was.
+    private func leaveCast() {
+        select(castFrom)
+        focusPage()
+    }
+
+    private func focusPage() {
+        isTabsWanted = false
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
     }
 
     private func open(_ item: MediaItem) {
         let isSeries = item.isSeries == true || item.discoverType == "series"
         let onOpen: (MediaItem) -> Void = { [weak self] in self?.open($0) }
-        let onOpenPerson: (PersonCredit) -> Void = { [weak self] in self?.open($0.name, $0.role) }
+        let onOpenPerson: (PersonCredit) -> Void = { [weak self] in if let id = $0.id { self?.openPerson(id) } }
         let page: UIViewController = isSeries
             ? SeriesViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
             : MovieViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
@@ -198,9 +229,7 @@ final class ShellViewController: UIViewController {
     private func findChannel(_ query: String) {
         select(.search)
         (pages[.search] as? SearchPage)?.findChannel(query)
-        isTabsWanted = false
-        setNeedsFocusUpdate()
-        updateFocusIfNeeded()
+        focusPage()
     }
 
     private func openMenu(of target: TitleMenuTarget) {
@@ -210,11 +239,6 @@ final class ShellViewController: UIViewController {
 
     /// The page has something to focus now, or no longer.
     func pageChanged() { updateStrips() }
-
-    /// Until person pages are built.
-    private func open(_ title: String, _ text: String?) {
-        navigationController?.pushViewController(DetailPlaceholder(title: title, text: text), animated: true)
-    }
 
     private func openSettings() {
         pendingSwitch?.cancel()

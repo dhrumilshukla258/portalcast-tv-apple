@@ -48,6 +48,8 @@ public struct PortalApi: Sendable {
         try await client.get("/api/v2/people", [("role", role), ("page", String(page)), ("kind", kind)])
     }
 
+    public func person(_ id: Int) async throws -> PersonPage { try await cached("/api/v2/people/\(id)", []) }
+
     /// The titles the viewer does not want on Home.
     public func hiddenIds() async throws -> Set<String> {
         Set(try await client.get("/api/user/hidden", as: ContentIds.self).ids)

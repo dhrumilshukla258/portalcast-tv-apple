@@ -139,6 +139,15 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(SubtitleAccounts.subdlLine(own), "SubDL: using the server's API key")
     }
 
+    func testAPersonInWords() throws {
+        let json = #"{"person":{"id":7,"name":"Ann One","knownFor":"Acting","birthday":"1970-01-01","placeOfBirth":"Leeds","deathday":""},"credits":[{"id":"movie_1","type":"movie","name":"Film","year":"2019","roles":[{"kind":"actor","role":"The Hero"},{"kind":"director","role":null}]},{"id":"movie_2","name":"Old"}]}"#
+        let page = try JSONDecoder().decode(PersonPage.self, from: Data(json.utf8))
+        XCTAssertEqual(page.facts, ["Known for Acting", "Born 1970-01-01, Leeds", "2 titles here"])
+        XCTAssertEqual(page.credits.map(\.line), ["2019 · The Hero · Director", ""])
+        XCTAssertEqual(page.credits[0].item.displayTitle, "Film")
+        XCTAssertEqual(PeopleRole.shown([:]), PeopleRole.allCases, "all, before they are counted")
+    }
+
     func testAPreferenceChangeLeavesOutWhatIsNotSet() throws {
         var change = Preferences()
         change.favorites = ["1", "2"]

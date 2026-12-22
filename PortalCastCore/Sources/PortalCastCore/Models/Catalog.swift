@@ -247,12 +247,15 @@ public struct PeopleSearch: Decodable, Sendable {
 public struct PeoplePage: Decodable, Sendable {
     public var data: [PersonHit]
     public var total: Int
+    /// People per role; nil until the server has counted them.
+    public var counts: [String: Int]?
 
-    enum CodingKeys: String, CodingKey { case data, total }
+    enum CodingKeys: String, CodingKey { case data, total, counts }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         data = c.list(.data)
         total = c.int(.total) ?? 0
+        counts = c.object(.counts)
     }
 }

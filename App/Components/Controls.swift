@@ -266,6 +266,18 @@ final class FocusStrip {
         guide.isEnabled = false
     }
 
+    /// Right under `edge`, over the whole width of `page`.
+    static func below(_ edge: UIView, in page: UIView) -> FocusStrip {
+        FocusStrip(in: page) { guide in
+            [
+                guide.topAnchor.constraint(equalTo: edge.bottomAnchor, constant: Layout.points(3)),
+                guide.heightAnchor.constraint(equalToConstant: Layout.points(3)),
+                guide.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+                guide.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            ]
+        }
+    }
+
     /// No target, no strip.
     func lead(to targets: [any UIFocusEnvironment]) {
         guide.preferredFocusEnvironments = targets

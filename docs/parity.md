@@ -35,7 +35,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Left at the first tab, Right at Settings, Up on the tabs, and Left, Right, Down at the content's edges do nothing | ui/home/HomeScreen.kt:303-305, 391 | done (nothing is there to take the focus) |
 | Chips Movies · Series: both on at Home; one narrows to it; the next press on either brings both back; the chip keeps focus | ui/home/HomeScreen.kt:115-123, 358-373 | done |
 | Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | done (no program can close itself: the second Back is passed to tvOS) |
-| Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | to do |
+| Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | done for Cast |
 | Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | done for Home; the player and category pages with their steps |
 | Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | to do |
 | "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | core (text) |
@@ -58,7 +58,8 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Continue Watching card: 300 dp wide 16:9, backdrop, bar, title, detail; ring 3 dp, 1.05 | ui/discover/DiscoverCards.kt:94, 116-188 | done |
 | "See all" as last card from 8 titles on; opens a grid, Back returns to that card | ui/discover/DiscoverScreen.kt:655, 665, 742-761 | done |
 | Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | done (the rows around the one in use load their pictures) |
-| Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | done; its page is to do |
+| Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | done |
+| Cast page: 7 columns, a chip per role, 60 a page; Movies and Series chips lead Home. A person: photo, facts, 6 lines of biography and Read more, their titles in 4 columns with the role | ui/people/PeopleScreen.kt; ui/person/PersonScreen.kt | done |
 | OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | done |
 | OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done |
 | Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | done |
@@ -74,7 +75,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Movie: poster 240 dp, logo or title, meta line, facts, 3 lines of overview with credits (OK opens all of it) | ui/movies/MovieDetailScreen.kt:107-235 | done |
 | Movie buttons: "Resume from 12:34" and "Play from start", else "Play"; then "+ My List" / "✓ In My List"; focus on the first one | ui/movies/MovieDetailScreen.kt:131-157; ui/discover/TitleExtras.kt:95 | done |
 | The movie's file is always looked up before playing | ui/movies/MovieDetailViewModel.kt:62-89, 104-130 | done |
-| Cast & crew row (20 cast, creators, directors, 4 writers), then More Like This | ui/components/PeopleRow.kt:53; ui/movies/MovieDetailScreen.kt:168-172 | done; a person's page is to do |
+| Cast & crew row (20 cast, creators, directors, 4 writers), then More Like This | ui/components/PeopleRow.kt:53; ui/movies/MovieDetailScreen.kt:168-172 | done |
 | Series: the show left (380 dp), season tabs and episodes right; focus on the episode being watched, else Resume, else the first | ui/series/SeriesDetailScreen.kt:140-159, 187-350 | done |
 | Seasons ascending, "Specials" for 0; the season being watched is chosen unless the viewer picked one | ui/series/EpisodeInfo.kt:113-127; SeriesDetailViewModel.kt:84-91, 166-174 | done |
 | Episodes: loaded up to 15 pages of 14, always in episode order | ui/series/SeriesDetailViewModel.kt:209-215 (15 since 2026-12-22) | done |
@@ -118,7 +119,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | done |
 | Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |
-| Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done; a person's page is to do. One version picker everywhere, as on Android since 724a725 |
+| Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done. One version picker everywhere, as on Android since 724a725 |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | done, without the player (3. below) |
