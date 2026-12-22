@@ -4,13 +4,28 @@ import UIKit
 /// The parts of the app that live as long as it does, put together once.
 @MainActor
 final class AppEnvironment {
-    static let shared = AppEnvironment()
+    static let shared = makeShared()
+
+    private static func makeShared() -> AppEnvironment {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(CannedServer.launchArgument) {
+            return AppEnvironment(storage: CannedServer.Viewer(), transport: CannedServer(), defaults: CannedServer.freshDefaults())
+        }
+        #endif
+        return AppEnvironment()
+    }
 
     let account: AccountApi
     let portal: PortalApi
     let keeper: SessionKeeper
+    /// What this device remembers: the last tab, the last look.
+    let defaults: UserDefaults
 
-    init(storage: any SessionStorage = KeychainSessionStorage(), transport: any HTTPTransport = URLSessionTransport()) {
+    init(
+        storage: any SessionStorage = KeychainSessionStorage(), transport: any HTTPTransport = URLSessionTransport(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.defaults = defaults
         let userAgent = ApiClient.userAgent(
             version: Self.version, system: UIDevice.current.systemVersion, model: UIDevice.current.model
         )
@@ -24,7 +39,7 @@ final class AppEnvironment {
 
     /// The look used here last, before anything is drawn.
     func useLastTheme() {
-        if let theme = UserDefaults.standard.string(forKey: Self.themeKey).flatMap(ThemeId.init(rawValue:)) {
+        if let theme = defaults.string(forKey: Self.themeKey).flatMap(ThemeId.init(rawValue:)) {
             Theme.current.use(theme)
         }
     }
@@ -32,7 +47,7 @@ final class AppEnvironment {
     /// The account's look; true when it is another one than now (Android: ui/theme/ThemeSync.kt).
     func loadTheme() async -> Bool {
         guard let theme = try? await account.refreshProfile().theme.flatMap(ThemeId.init(rawValue:)) else { return false }
-        UserDefaults.standard.set(theme.rawValue, forKey: Self.themeKey)
+        defaults.set(theme.rawValue, forKey: Self.themeKey)
         guard theme != Theme.current.id else { return false }
         Theme.current.use(theme)
         return true

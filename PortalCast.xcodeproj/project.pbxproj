@@ -84,6 +84,7 @@
 			children = (
 				5043A5000000000000000007,
 				5043A5000000000000000008,
+				5043A5000000000000000024,
 				5043A5000000000000000004,
 				5043A5000000000000000003,
 			);
@@ -105,6 +106,7 @@
 			children = (
 				5043A5000000000000000005,
 				5043A5000000000000000006,
+				5043A5000000000000000023,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,6 +166,9 @@
 					5043A500000000000000000E = {
 						TestTargetID = 5043A500000000000000000D;
 					};
+					5043A5000000000000000025 = {
+						TestTargetID = 5043A500000000000000000D;
+					};
 				};
 			};
 			buildConfigurationList = 5043A500000000000000001A;
@@ -185,6 +190,7 @@
 			targets = (
 				5043A500000000000000000D,
 				5043A500000000000000000E,
+				5043A5000000000000000025,
 			);
 		};
 		5043A5000000000000000011 = {
@@ -312,6 +318,103 @@
 		5043A5000000000000000016 = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PortalCastCore;
+		};
+		5043A5000000000000000029 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5043A5000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 5043A500000000000000000D;
+			remoteInfo = PortalCast;
+		};
+		5043A5000000000000000023 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = PortalCastUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		5043A5000000000000000024 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		5043A5000000000000000027 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A5000000000000000028 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A5000000000000000026 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A5000000000000000025 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5043A500000000000000002B;
+			buildPhases = (
+				5043A5000000000000000026,
+				5043A5000000000000000027,
+				5043A5000000000000000028,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5043A500000000000000002A,
+			);
+			fileSystemSynchronizedGroups = (
+				5043A5000000000000000024,
+			);
+			name = PortalCastUITests;
+			packageProductDependencies = (
+			);
+			productName = PortalCastUITests;
+			productReference = 5043A5000000000000000023;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		5043A500000000000000002A = {
+			isa = PBXTargetDependency;
+			target = 5043A500000000000000000D;
+			targetProxy = 5043A5000000000000000029;
+		};
+		5043A500000000000000002C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = PortalCastUITests;
+				TEST_TARGET_NAME = PortalCast;
+			};
+			name = Debug;
+		};
+		5043A500000000000000002D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = PortalCastUITests;
+				TEST_TARGET_NAME = PortalCast;
+			};
+			name = Release;
+		};
+		5043A500000000000000002B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5043A500000000000000002C,
+				5043A500000000000000002D,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 	};
 	rootObject = 5043A5000000000000000001;

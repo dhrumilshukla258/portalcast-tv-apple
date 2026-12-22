@@ -1,0 +1,73 @@
+#if DEBUG
+import Foundation
+import PortalCastCore
+
+/// Answers Home's requests out of the app itself, for the focus tests in UITests: no server, no
+/// pictures, and the same titles every time. Not part of a release build.
+struct CannedServer: HTTPTransport {
+    static let launchArgument = "-canned-answers"
+
+    /// A signed-in viewer, kept nowhere.
+    struct Viewer: SessionStorage {
+        func readServer() -> String? { "http://canned.invalid" }
+        func writeServer(_ server: String?) {}
+        func readSession() -> Session? {
+            Session(accessToken: "canned", refreshToken: "canned", refreshIssuedAt: Date(), user: User(id: 1, email: "tv@example.com"))
+        }
+        func writeSession(_ session: Session?) {}
+    }
+
+    /// Settings of a first start.
+    static func freshDefaults() -> UserDefaults {
+        let suite = "canned-answers"
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+        return UserDefaults(suiteName: suite) ?? .standard
+    }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        guard let url = URLComponents(string: request.url) else { throw ApiError.noServer }
+        func value(_ name: String) -> String? { url.queryItems?.first { $0.name == name }?.value }
+        let body: String
+        switch url.path {
+        case "/api/v2/home":
+            body = #"{"rows":[{"key":"top","title":"Row Alpha","data":\#(Self.titles("Alpha"))},{"key":"more","title":"Row Beta","data":\#(Self.titles("Beta"))}],"genreOrder":["Drama"]}"#
+        case "/api/v2/discover/browse":
+            body = #"{"data":\#(Self.titles(value("genre") ?? "Gamma")),"total_items":10}"#
+        case "/api/v2/discover/facets":
+            body = #"{"genres":[{"value":"Drama","count":10},{"value":"Crime","count":10}]}"#
+        case "/api/v2/discover/variants":
+            body = value("id") == "movie_Alpha-3" ? Self.twoVersions : #"{"variants":[]}"#
+        case "/api/v2/movies", "/api/v2/series":
+            body = #"{"data":[{"id":"file","name":"1080p"}]}"#
+        case "/api/v2/people":
+            let people = (1...6).map { #"{"id":\#($0),"name":"Person \#($0)"}"# }
+            body = #"{"data":[\#(people.joined(separator: ","))],"total":6}"#
+        case "/api/user/progress":
+            let rows = (1...3).map(Self.watched)
+            body = "[" + rows.joined(separator: ",") + "]"
+        case "/api/user/hidden":
+            body = #"{"ids":[]}"#
+        case "/api/user/profile":
+            body = #"{"id":1,"email":"tv@example.com"}"#
+        default:
+            return HTTPResponse(status: 404, body: Data(#"{"error":"Not Found"}"#.utf8))
+        }
+        return HTTPResponse(status: 200, body: Data(body.utf8))
+    }
+
+    /// Ten movies named "Alpha 1" to "Alpha 10".
+    private static func titles(_ name: String) -> String {
+        let items = (1...10).map { #"{"id":"movie_\#(name)-\#($0)","type":"movie","name":"\#(name) \#($0)"}"# }
+        return "[" + items.joined(separator: ",") + "]"
+    }
+
+    /// "Alpha 3" is there twice.
+    private static let twoVersions =
+        #"{"variants":[{"id":"movie_a","type":"movie","name":"Alpha 3","variantLabel":"Hindi 4K"},"#
+            + #"{"id":"movie_b","type":"movie","name":"Alpha 3","variantLabel":"Tamil"}]}"#
+
+    private static func watched(_ n: Int) -> String {
+        #"{"mediaId":"w\#(n)","progress":600,"completed":false,"meta":{"id":"w\#(n)","mediaId":"w\#(n)","type":"movie","title":"Watching \#(n)","currentTime":600,"duration":3600,"progressPercent":16,"timestamp":\#(100 - n),"catalogId":"movie_w\#(n)"}}"#
+    }
+}
+#endif

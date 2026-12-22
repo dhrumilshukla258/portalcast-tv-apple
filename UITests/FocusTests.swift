@@ -1,0 +1,145 @@
+import XCTest
+
+/// Walks through Home with the remote. The app answers itself (App/Debug/CannedServer.swift), so
+/// every title is known: rows Watching, Alpha, Beta, Person (Cast), Gamma, Drama, Crime.
+@MainActor
+final class FocusTests: XCTestCase {
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-canned-answers"]
+        app.launch()
+        expectFocus("Home", in: app)
+        return app
+    }
+
+    private func press(_ button: XCUIRemote.Button, times: Int = 1) {
+        for _ in 0..<times {
+            XCUIRemote.shared.press(button)
+            // As fast as a thumb: the animations of the last step need not be over.
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+    }
+
+    private func focused(in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true"))
+    }
+
+    /// A card's label can go on after its title: "Watching 1, 50 min left".
+    private func expectFocus(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let wanted = focused(in: app).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
+        if wanted.waitForExistence(timeout: 5) { return }
+        let actual = focused(in: app).firstMatch
+        keepScreen("focus-not-on-\(label)")
+        XCTFail("Focus is on \(actual.exists ? "\"\(actual.label)\"" : "nothing"), not on \"\(label)\"", file: file, line: line)
+    }
+
+    private func keepScreen(_ name: String, file: String = #filePath) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let folder = URL(fileURLWithPath: file).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("target/screens")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? screenshot.pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    func testDownThroughTheRowsAndUpAgain() {
+        let app = launch()
+        let stops = ["Home", "Movies", "Watching 1", "Alpha 1", "Beta 1", "Person 1", "Gamma 1", "Drama 1", "Crime 1"]
+        for stop in stops.dropFirst() {
+            press(.down)
+            expectFocus(stop, in: app)
+        }
+        keepScreen("home-last-row")
+        press(.down)
+        expectFocus("Crime 1", in: app)
+        for stop in stops.dropLast().reversed() {
+            press(.up)
+            expectFocus(stop, in: app)
+        }
+    }
+
+    func testARowKeepsItsPlace() {
+        let app = launch()
+        press(.down, times: 3)
+        expectFocus("Alpha 1", in: app)
+        press(.right, times: 4)
+        expectFocus("Alpha 5", in: app)
+        press(.left)
+        expectFocus("Alpha 4", in: app)
+        press(.down)
+        expectFocus("Beta 1", in: app)
+        press(.up)
+        expectFocus("Alpha 4", in: app)
+        press(.left, times: 5)
+        expectFocus("Alpha 1", in: app)
+    }
+
+    func testFocusComesBackFromATitle() {
+        let app = launch()
+        press(.down, times: 3)
+        press(.right)
+        expectFocus("Alpha 2", in: app)
+        press(.select)
+        expectFocus("Back", in: app)
+        XCTAssertTrue(app.staticTexts["Alpha 2"].exists)
+        press(.menu)
+        expectFocus("Alpha 2", in: app)
+    }
+
+    func testVersionsAreOffered() {
+        let app = launch()
+        press(.down, times: 3)
+        press(.right, times: 2)
+        expectFocus("Alpha 3", in: app)
+        press(.select)
+        XCTAssertTrue(app.staticTexts["Available in 2 versions. Pick one:"].waitForExistence(timeout: 5))
+        keepScreen("versions")
+        press(.menu)
+        expectFocus("Alpha 3", in: app)
+    }
+
+    func testSeeAllAndBack() {
+        let app = launch()
+        press(.down, times: 3)
+        press(.right, times: 10)
+        expectFocus("See all", in: app)
+        press(.select)
+        expectFocus("Alpha 1", in: app)
+        keepScreen("see-all")
+        press(.menu)
+        expectFocus("See all", in: app)
+    }
+
+    func testAChipKeepsTheFocus() {
+        let app = launch()
+        press(.down)
+        press(.select)
+        expectFocus("Movies", in: app)
+        press(.right)
+        expectFocus("Series", in: app)
+        press(.select)
+        expectFocus("Series", in: app)
+        press(.up)
+        expectFocus("Home", in: app)
+    }
+
+    /// From a row: tabs, then out with the second Back. From another tab: Home first.
+    func testBack() {
+        let app = launch()
+        press(.right)
+        expectFocus("Live TV", in: app)
+        Thread.sleep(forTimeInterval: 1)
+        press(.menu)
+        expectFocus("Home", in: app)
+        press(.down, times: 3)
+        expectFocus("Alpha 1", in: app)
+        press(.menu)
+        expectFocus("Home", in: app)
+        XCTAssertTrue(app.staticTexts["Press Back again to exit"].exists)
+        press(.menu)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+    }
+}

@@ -7,7 +7,6 @@ final class ShellViewController: UIViewController {
 
     private let app: AppEnvironment
     private let server: String?
-    private let defaults: UserDefaults
     private let bar = UIView()
     private let content = UIView()
     private let notice = PillLabel()
@@ -24,11 +23,10 @@ final class ShellViewController: UIViewController {
 
     private(set) var current: HomeTab
 
-    init(app: AppEnvironment, server: String?, defaults: UserDefaults = .standard) {
+    init(app: AppEnvironment, server: String?) {
         self.app = app
         self.server = server
-        self.defaults = defaults
-        current = defaults.string(forKey: Self.lastTabKey).flatMap(HomeTab.init(rawValue:)) ?? .discover
+        current = app.defaults.string(forKey: Self.lastTabKey).flatMap(HomeTab.init(rawValue:)) ?? .discover
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -114,7 +112,7 @@ final class ShellViewController: UIViewController {
         pendingSwitch?.cancel()
         guard tab != current else { return }
         current = tab
-        defaults.set(tab.rawValue, forKey: Self.lastTabKey)
+        app.defaults.set(tab.rawValue, forKey: Self.lastTabKey)
         showPage()
     }
 

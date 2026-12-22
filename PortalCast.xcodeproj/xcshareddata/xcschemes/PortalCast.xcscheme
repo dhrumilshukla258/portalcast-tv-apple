@@ -12,6 +12,9 @@
          <TestableReference skipped = "NO">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "5043A500000000000000000E" BuildableName = "PortalCastTests.xctest" BlueprintName = "PortalCastTests" ReferencedContainer = "container:PortalCast.xcodeproj"/>
          </TestableReference>
+         <TestableReference skipped = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "5043A5000000000000000025" BuildableName = "PortalCastUITests.xctest" BlueprintName = "PortalCastUITests" ReferencedContainer = "container:PortalCast.xcodeproj"/>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle = "0" useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES" allowLocationSimulation = "YES">

@@ -42,3 +42,12 @@ Append only: what, why, how it was checked.
   that cannot be opened, and the page drawn with the focus on Home's tab. Pictures of the screens go to
   the test result and to `target/screens/`.
 - **Not compiled, no test has run.**
+
+## 2026-12-22: focus tests
+
+- `UITests/`: the remote goes down through every row of Home and up again, sideways and back, into a
+  title, a version picker and "See all" and out again, over the chips, and out with Back. The app answers
+  itself then (`-canned-answers`, debug builds only). A failure names what has the focus instead and keeps
+  a picture.
+- An unsupported format is shown and logged only; there is no server route to count it (the lead's call).
+- **Not compiled, no test has run.**

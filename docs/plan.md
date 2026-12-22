@@ -108,7 +108,7 @@ There is no Apple TV yet. In the simulator, with short clips made for it (invent
 - whether a stream opens at all, and with which error it does not;
 - start, seek, resume, Next Episode, a new address after 401 or 403;
 - subtitles and their timing, the list of audio tracks;
-- focus: where it starts, moves and comes back to; Back at every level;
+- focus: where it starts, moves and comes back to; Back at every level (`UITests/` walks through it);
 - memory over a long browse: whether it settles, not how much an Apple TV has left.
 
 The simulator decodes with the Mac's hardware, so "opens here" is no promise for an Apple TV. **Not

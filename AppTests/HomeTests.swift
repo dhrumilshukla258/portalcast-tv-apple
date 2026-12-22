@@ -47,10 +47,10 @@ final class HomeTests: XCTestCase {
         "/api/user/hidden": #"{"ids":["movie_2"]}"#,
     ]
 
-    private func makeApp(_ server: Server) -> AppEnvironment {
+    private func makeApp(_ server: Server, defaults: UserDefaults = .standard) -> AppEnvironment {
         let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
         storage.writeServer("http://tv.example.com")
-        return AppEnvironment(storage: storage, transport: server)
+        return AppEnvironment(storage: storage, transport: server, defaults: defaults)
     }
 
     private func wait(until isDone: () -> Bool) async throws {
@@ -112,9 +112,8 @@ final class HomeTests: XCTestCase {
 
     /// The whole page on screen: rows are there, focus starts on Home's tab, a chip narrows.
     func testThePageOnScreen() async throws {
-        let app = makeApp(Server(Self.answers))
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
-        let shell = ShellViewController(app: app, server: "http://tv.example.com", defaults: defaults)
+        let shell = ShellViewController(app: makeApp(Server(Self.answers), defaults: defaults), server: "http://tv.example.com")
         let window = try makeWindow(showing: UINavigationController(rootViewController: shell))
         defer { window.isHidden = true }
         (window.rootViewController as? UINavigationController)?.isNavigationBarHidden = true
