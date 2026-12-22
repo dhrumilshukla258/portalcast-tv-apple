@@ -1,7 +1,7 @@
 import PortalCastCore
 import UIKit
 
-/// Every title of a row, as posters in columns; the first one takes the focus.
+/// Every title of a row, or those that pass the filters, as posters in columns; the first one takes the focus.
 final class TitleGrid: UIView {
     /// Android's fixed poster of its grids.
     private static let posterWidth = 118.0
@@ -12,6 +12,7 @@ final class TitleGrid: UIView {
     var onNearEnd: (() -> Void)?
 
     private let title = UILabel()
+    private let status = UILabel()
     private let list: UICollectionView
     private var source: ListSource<Int, MediaItem>?
 
@@ -35,7 +36,9 @@ final class TitleGrid: UIView {
         list.addGestureRecognizer(HoldRecognizer { [weak self] in
             if let self, let path = self.list.pathInFocus, let item = self.source?.itemIdentifier(for: path) { self.onHold?(item) }
         })
-        for v in [title, list] {
+        status.font = .app(.bodyLarge)
+        status.numberOfLines = 0
+        for v in [title, list, status] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -46,6 +49,9 @@ final class TitleGrid: UIView {
             list.leadingAnchor.constraint(equalTo: leadingAnchor),
             list.trailingAnchor.constraint(equalTo: trailingAnchor),
             list.bottomAnchor.constraint(equalTo: bottomAnchor),
+            status.topAnchor.constraint(equalTo: title.bottomAnchor, constant: side),
+            status.leadingAnchor.constraint(equalTo: leadingAnchor, constant: side),
+            status.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -side),
         ])
         let poster = UICollectionView.CellRegistration<PosterCell, MediaItem> { cell, _, item in
             cell.show(item, server: server)
@@ -66,6 +72,19 @@ final class TitleGrid: UIView {
         snapshot.appendSections([0])
         snapshot.appendItems(items)
         source?.show(snapshot)
+    }
+
+    var isEmpty: Bool { source?.snapshot().numberOfItems ?? 0 == 0 }
+
+    func show(_ filtered: HomeModel.Filtered, hidden: Set<String>) {
+        let palette = Theme.current.palette
+        title.textColor = UIColor(palette.textMuted)
+        title.text = filtered.filter.label + (filtered.isLoading ? "" : "  (\(filtered.total))")
+        let isError = filtered.error != nil
+        status.text = filtered.isLoading ? Copy.loading : filtered.error ?? (filtered.items.isEmpty ? Copy.Home.noMatch : nil)
+        status.textColor = UIColor(isError ? palette.error : palette.textMuted)
+        if filtered.isLoading { list.contentOffset = .zero }
+        show(filtered.items.filter { !hidden.contains(HomeRules.key(of: $0)) })
     }
 }
 

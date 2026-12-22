@@ -1,7 +1,7 @@
 import PortalCastCore
 import SwiftUI
 
-/// The panel along the right edge: subtitles and audio, later Filters (Android:
+/// The panel along the right edge: subtitles and audio, and Filters (Android:
 /// ui/components/SidePanel.kt). It is presented over the page, so the remote stays inside.
 struct SidePanel<Content: View>: View {
     let title: String
@@ -72,7 +72,11 @@ struct PanelRow: View {
     let label: String
     var detail: String?
     var value: String?
+    /// A value that was chosen stands out.
+    var isValueSet = false
     var isSelected = false
+    /// In the check's place.
+    var symbol: String?
     /// OK leads on to more.
     var leadsOn = false
     let onPress: () -> Void
@@ -80,8 +84,8 @@ struct PanelRow: View {
     var body: some View {
         Button(action: onPress) {
             HStack(spacing: Layout.points(12)) {
-                Image(systemName: "checkmark").font(.system(size: Layout.points(15), weight: .semibold))
-                    .opacity(isSelected ? 1 : 0)
+                Image(systemName: symbol ?? "checkmark").font(.system(size: Layout.points(15), weight: .semibold))
+                    .opacity(isSelected || symbol != nil ? 1 : 0)
                     .frame(width: Layout.points(20))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
@@ -89,7 +93,10 @@ struct PanelRow: View {
                     if let detail { Text(detail).font(.app(.bodyMedium)).opacity(0.72).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
-                if let value { Text(value).font(.app(.bodyLarge)).opacity(0.7).lineLimit(1) }
+                if let value {
+                    Text(value).font(.app(.bodyLarge, isValueSet ? .semibold : .regular)).opacity(isValueSet ? 1 : 0.7).lineLimit(1)
+                        .frame(width: width(of: value), alignment: .trailing)
+                }
                 if leadsOn { Text("›").font(.app(.titleMedium)).opacity(0.7) }
             }
             .padding(.horizontal, Layout.points(14))
@@ -98,6 +105,12 @@ struct PanelRow: View {
         }
         .buttonStyle(PanelRowStyle(isSelected: isSelected))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The label gets what the value leaves; a long value ends at 180 dp.
+    private func width(of value: String) -> CGFloat {
+        let text = (value as NSString).size(withAttributes: [.font: UIFont.app(.bodyLarge, isValueSet ? .semibold : .regular)])
+        return min(text.width.rounded(.up) + 1, Layout.points(180))
     }
 }
 

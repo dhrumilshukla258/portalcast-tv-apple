@@ -36,8 +36,14 @@ final class HomeViewController: UIViewController, ShellPage {
     private var current = 0
     private var hasBeenInRows = false
     private var hero: Hero?
-    private var grid: TitleGrid?
+    /// A row opened with "See all"; the filtered titles lie over it.
+    private var rowGrid: TitleGrid?
     private var gridRow: String?
+    private var filterGrid: TitleGrid?
+    private var grid: TitleGrid? { filterGrid ?? rowGrid }
+    private lazy var filtersButton = ActionButton(title: Copy.Home.filters) { [weak self] in self?.openFilters() }
+    private let filtersState = FiltersState()
+    private var filtersPanel: UIViewController?
     private var wanted: [any UIFocusEnvironment]?
     private var picker: UIViewController?
 
@@ -45,13 +51,14 @@ final class HomeViewController: UIViewController, ShellPage {
     var onChip: ((HomeTab) -> Void)?
     var onOpenPerson: ((PersonHit) -> Void)?
     var onOpenCast: (() -> Void)?
+    var onOpenCatalog: ((CatalogPlace) -> Void)?
     /// OK was held on a title: its menu.
     var onHold: ((TitleMenuTarget) -> Void)?
 
     init(app: AppEnvironment, server: String?, tab: HomeTab, onOpen: @escaping (MediaItem) -> Void) {
         homeTab = tab
         self.server = server
-        model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil)
+        model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil, shared: app.filters)
         super.init(nibName: nil, bundle: nil)
         self.onOpen = onOpen
         model.opener.onOpen = onOpen
@@ -91,8 +98,8 @@ final class HomeViewController: UIViewController, ShellPage {
         notice.isHidden = true
 
         window.addSubview(column)
-        for v in [backdrop, chips, info, window, status, notice] { view.addSubview(v) }
-        for v in [backdrop, chips, info, window, column, status, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [backdrop, chips, filtersButton, info, window, status, notice] { view.addSubview(v) }
+        for v in [backdrop, chips, filtersButton, info, window, column, status, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
         let top = column.topAnchor.constraint(equalTo: window.topAnchor)
         columnTop = top
         let page: UIView = view
@@ -103,6 +110,8 @@ final class HomeViewController: UIViewController, ShellPage {
             backdrop.heightAnchor.constraint(equalTo: page.heightAnchor, multiplier: 0.68),
             chips.topAnchor.constraint(equalTo: page.topAnchor, constant: Layout.points(14)),
             chips.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: side),
+            filtersButton.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -side),
+            filtersButton.centerYAnchor.constraint(equalTo: chips.centerYAnchor),
             window.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             window.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             window.bottomAnchor.constraint(equalTo: page.bottomAnchor),
@@ -190,7 +199,16 @@ final class HomeViewController: UIViewController, ShellPage {
         // While a reload has nothing yet, what is there stays.
         if !(state.isLoading && next.isEmpty && !rows.isEmpty) { show(next) }
 
-        status.isHidden = !rows.isEmpty
+        let filters = state.filtered?.filter
+        let count = filters?.activeCount ?? 0
+        filtersButton.title = count > 0 ? "\(Copy.Home.filters) · \(count)" : Copy.Home.filters
+        filtersButton.isMain = count > 0
+        if filtersState.facets != state.facets { filtersState.facets = state.facets }
+        let set = filters ?? DiscoverFilter(type: model.type)
+        if filtersState.filter != set { filtersState.filter = set }
+        updateFilterGrid()
+
+        status.isHidden = !rows.isEmpty || grid != nil
         statusText.text = state.isLoading ? Copy.loading : state.error ?? state.hint ?? Copy.Home.nothingYet
         statusText.textColor = UIColor(state.error != nil && !state.isLoading ? palette.error : palette.textMuted)
         retry.isHidden = state.isLoading || state.error == nil
@@ -200,9 +218,9 @@ final class HomeViewController: UIViewController, ShellPage {
         notice.textColor = UIColor(opening.error == nil ? palette.text : palette.error)
         notice.isHidden = notice.text == nil
 
-        if hero == nil || !isFocusInRows { show(fallbackHero) }
+        if hero == nil || (grid == nil && !isFocusInRows) { show(fallbackHero) }
         if let gridRow, let row = state.rows.first(where: { $0.id == gridRow }) {
-            grid?.show(row.items.filter { !state.hidden.contains(HomeRules.key(of: $0)) })
+            rowGrid?.show(row.items.filter { !state.hidden.contains(HomeRules.key(of: $0)) })
         }
         updatePicker()
         updateNear()
@@ -339,7 +357,8 @@ final class HomeViewController: UIViewController, ShellPage {
     private func updateStrips() {
         guard grid == nil else {
             for strip in [above, below, underChips] { strip?.lead(to: []) }
-            if let grid, !isFocusInRows { underChips?.lead(to: [grid]) }
+            // Up from the first titles goes to the chips: the strip lies on that way too.
+            if let grid { underChips?.lead(to: isFocusIn(grid) ? Array(chips.arrangedSubviews.prefix(1)) : grid.isEmpty ? [] : [grid]) }
             return
         }
         if isFocusInRows {
@@ -357,7 +376,7 @@ final class HomeViewController: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
         if let wanted { return wanted }
-        if let grid { return [grid] }
+        if let grid { return grid.isEmpty ? [filtersButton] : [grid] }
         if rows.indices.contains(current) { return [rows[current]] }
         return retry.isHidden ? [chips] : [retry]
     }
@@ -373,11 +392,21 @@ final class HomeViewController: UIViewController, ShellPage {
 
     private func openGrid(of id: String) {
         guard let row = model.state.rows.first(where: { $0.id == id }) else { return }
-        let grid = TitleGrid(title: row.title, server: server)
+        let grid = makeGrid(title: row.title) { [weak self] in self?.model.rowNearsItsEnd(id) }
+        rowGrid = grid
+        gridRow = id
+        updateGrids()
+        grid.show(row.items.filter { !model.state.hidden.contains(HomeRules.key(of: $0)) })
+        view.layoutIfNeeded()
+        moveFocus(to: [grid])
+    }
+
+    private func makeGrid(title: String, onNearEnd: @escaping () -> Void) -> TitleGrid {
+        let grid = TitleGrid(title: title, server: server)
         grid.onSelect = { [weak self] in self?.model.opener.open($0) }
         grid.onFocus = { [weak self] in self?.show(Hero($0)) }
         grid.onHold = { [weak self] in self?.onHold?(TitleMenuTarget(item: $0)) }
-        grid.onNearEnd = { [weak self] in self?.model.rowNearsItsEnd(id) }
+        grid.onNearEnd = onNearEnd
         grid.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(grid, belowSubview: notice)
         NSLayoutConstraint.activate([
@@ -386,25 +415,84 @@ final class HomeViewController: UIViewController, ShellPage {
             grid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             grid.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-        self.grid = grid
-        gridRow = id
-        info.alpha = 0
-        window.isHidden = true
-        grid.show(row.items.filter { !model.state.hidden.contains(HomeRules.key(of: $0)) })
-        view.layoutIfNeeded()
-        moveFocus(to: [grid])
+        return grid
+    }
+
+    /// The rows and the hero's words make room for a grid.
+    private func updateGrids() {
+        rowGrid?.isHidden = filterGrid != nil
+        info.alpha = grid == nil ? 1 : 0
+        window.isHidden = grid != nil
     }
 
     func handleBack() -> Bool {
-        guard let grid else { return false }
-        grid.removeFromSuperview()
-        self.grid = nil
+        if filterGrid != nil {
+            model.clearFilters()
+            return true
+        }
+        guard let rowGrid else { return false }
+        rowGrid.removeFromSuperview()
+        self.rowGrid = nil
         gridRow = nil
-        info.alpha = 1
-        window.isHidden = false
+        updateGrids()
         // The row goes back to its last card, "See all".
-        moveFocus(to: rows.indices.contains(current) ? [rows[current]] : [chips])
+        moveFocus(to: underGrids)
         return true
+    }
+
+    private var underGrids: [any UIFocusEnvironment] {
+        if let grid { return [grid] }
+        return rows.indices.contains(current) ? [rows[current]] : [chips]
+    }
+
+    private func isFocusIn(_ grid: TitleGrid) -> Bool { grid.holds(UIFocusSystem.focusSystem(for: view)?.focusedItem) }
+
+    // MARK: Filters
+
+    private func updateFilterGrid() {
+        guard let filtered = model.state.filtered else {
+            guard let old = filterGrid else { return }
+            let hadFocus = isFocusIn(old)
+            old.removeFromSuperview()
+            filterGrid = nil
+            updateGrids()
+            if hadFocus { moveFocus(to: underGrids) }
+            return
+        }
+        let grid = filterGrid ?? makeGrid(title: "") { [weak self] in self?.model.filteredNearsItsEnd() }
+        if filterGrid == nil {
+            filterGrid = grid
+            updateGrids()
+            view.layoutIfNeeded()
+        }
+        grid.show(filtered, hidden: model.state.hidden)
+    }
+
+    private func openFilters() {
+        guard filtersPanel == nil, presentedViewController == nil else { return }
+        let panel = FiltersPanel.controller(
+            state: filtersState, type: model.type, onApply: { [weak self] in self?.model.apply($0) },
+            onSource: { [weak self] in self?.leaveFilters(for: $0) }, onClose: { [weak self] in self?.closeFilters() }
+        )
+        filtersPanel = panel
+        present(panel, animated: true)
+    }
+
+    /// The filters stay set; focus is on their button again.
+    private func closeFilters() {
+        guard let panel = filtersPanel else { return }
+        filtersPanel = nil
+        wanted = [filtersButton]
+        panel.dismiss(animated: true) { [weak self] in
+            guard let self else { return }
+            self.moveFocus(to: [self.filtersButton])
+        }
+    }
+
+    private func leaveFilters(for place: CatalogPlace) {
+        guard let panel = filtersPanel else { return }
+        filtersPanel = nil
+        panel.dismiss(animated: false) { [weak self] in self?.onOpenCatalog?(place) }
     }
 
     private func moveFocus(to targets: [any UIFocusEnvironment]) {

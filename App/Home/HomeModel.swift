@@ -13,9 +13,24 @@ final class HomeModel {
         var hidden: Set<String> = []
         var error: String?
         var hint: String?
+        var facets = DiscoverFacets()
+        /// In place of the rows while filters are set.
+        var filtered: Filtered?
 
         var visibleRows: [HomeRow] { rows.filter(\.isVisible) }
         var isEmpty: Bool { watching.isEmpty && visibleRows.isEmpty }
+    }
+
+    /// The titles that pass the filters, 40 a page.
+    struct Filtered: Equatable {
+        var filter: DiscoverFilter
+        var items: [MediaItem] = []
+        var page = 0
+        var total = 0
+        var hasMore = false
+        var isLoading = true
+        var isLoadingMore = false
+        var error: String?
     }
 
     let type: String?
@@ -26,13 +41,17 @@ final class HomeModel {
     let opener: TitleOpener
 
     private let api: PortalApi
+    private let shared: SharedFilter
+    /// The change of the shared filters that is shown here.
+    private var sharedSeen = 0
     private var isStarted = false
     private var generation = 0
     private var rowFetches = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    init(api: PortalApi, type: String?) {
+    init(api: PortalApi, type: String?, shared: SharedFilter? = nil) {
         self.api = api
+        self.shared = shared ?? SharedFilter()
         self.type = type
         opener = TitleOpener(api: api)
     }
@@ -42,6 +61,7 @@ final class HomeModel {
 
     /// On screen: everything the first time, later only what was watched since.
     func appear() {
+        takeOverFilters()
         if isStarted {
             Task { await loadWatching() }
         } else {
@@ -84,6 +104,7 @@ final class HomeModel {
         var next = state
         next.isLoading = false
         next.rows = rows
+        if let facets = try? facets.get() { next.facets = facets }
         if case .failure(let error) = first, case .failure = whatsNew, case .failure = facets {
             next.error = HomeRules.message(for: error)
         } else if !rows.contains(where: { $0.kind == .genre || !$0.items.isEmpty }) {
@@ -111,6 +132,70 @@ final class HomeModel {
         guard let page = try? await api.people(kind: type) else { return }
         var seen: Set<Int> = []
         state.people = Array(page.data.filter { seen.insert($0.id).inserted }.prefix(HomeRules.castShown))
+    }
+
+    // MARK: Filters
+
+    /// Picked here, and kept for the other pages.
+    func apply(_ filter: DiscoverFilter) {
+        var filter = filter
+        filter.type = type
+        let isEmpty = filter.activeCount == 0
+        shared.set(isEmpty ? nil : filter)
+        sharedSeen = shared.version
+        if isEmpty { state.filtered = nil } else { show(filter) }
+    }
+
+    func clearFilters() { apply(DiscoverFilter()) }
+
+    private func takeOverFilters() {
+        guard sharedSeen != shared.version else { return }
+        sharedSeen = shared.version
+        guard let filter = shared.filter?.carried(to: type), filter.activeCount > 0 else {
+            state.filtered = nil
+            return
+        }
+        if filter != state.filtered?.filter { show(filter) }
+    }
+
+    private func show(_ filter: DiscoverFilter) {
+        state.filtered = Filtered(filter: filter)
+        Task {
+            let answer = await Self.result { [api] in try await api.browse(filter, page: 1) }
+            guard var shown = state.filtered, shown.filter == filter, shown.isLoading else { return }
+            shown.isLoading = false
+            switch answer {
+            case .success(let page):
+                shown.items = Self.unique(page.data)
+                shown.page = 1
+                shown.total = page.totalItems ?? page.data.count
+                shown.hasMore = page.hasMore(after: page.data.count)
+            case .failure(let error): shown.error = HomeRules.message(for: error)
+            }
+            state.filtered = shown
+        }
+    }
+
+    func filteredNearsItsEnd() {
+        guard let asked = state.filtered, !asked.isLoading, !asked.isLoadingMore, asked.hasMore else { return }
+        state.filtered?.isLoadingMore = true
+        Task {
+            let page = try? await api.browse(asked.filter, page: asked.page + 1)
+            guard var shown = state.filtered, shown.filter == asked.filter, shown.page == asked.page, shown.isLoadingMore else { return }
+            shown.isLoadingMore = false
+            shown.hasMore = false
+            if let page {
+                shown.items = Self.unique(shown.items + page.data)
+                shown.page += 1
+                shown.hasMore = !page.data.isEmpty && page.hasMore(after: shown.items.count)
+            }
+            state.filtered = shown
+        }
+    }
+
+    private static func unique(_ items: [MediaItem]) -> [MediaItem] {
+        var seen: Set<String> = []
+        return items.filter { seen.insert($0.id).inserted }
     }
 
     // MARK: Rows

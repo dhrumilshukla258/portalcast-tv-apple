@@ -231,3 +231,10 @@ Append only: what, why, how it was checked.
 
 - The provider's categories and My library: the list at the left makes room once a title has focus, five columns,
   14 a page, Latest or A-Z. Reached from Filters, which comes next. **Not compiled yet.**
+
+## 2026-12-22: Filters
+
+- The panel with its kinds, their values and the sources; the titles that pass, over the rows. Set on one of Home,
+  Movies and Series, they hold on all three.
+- Found on the way, by reading: Up from the first titles of "See all" was led back to them, so the chips could not be
+  reached, and the hero's picture went back to the first row's when more of them came. **Not compiled yet.**

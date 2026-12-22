@@ -173,6 +173,7 @@ final class ShellViewController: UIViewController {
             page.onOpenPerson = { [weak self] in self?.openPerson($0.id) }
             page.onHold = { [weak self] in self?.openMenu(of: $0) }
             page.onOpenCast = { [weak self] in self?.openCast() }
+            page.onOpenCatalog = { [weak self] in self?.openCatalog($0) }
             return page
         case .live: return LivePage(app: app, server: server)
         case .search:
@@ -195,7 +196,7 @@ final class ShellViewController: UIViewController {
 
     // MARK: Categories
 
-    func openCatalog(_ place: CatalogPlace) {
+    private func openCatalog(_ place: CatalogPlace) {
         let model = catalogModels[place] ?? CatalogModel(api: app.portal, place: place)
         catalogModels[place] = model
         let tab = current

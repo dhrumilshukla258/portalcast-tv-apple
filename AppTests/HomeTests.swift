@@ -103,6 +103,48 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(broken.state.error, "Not Found")
     }
 
+    /// Set on one page, taken over by the next one with the genre's other name; Movies knows no channels.
+    func testFiltersGoFromPageToPage() async throws {
+        let server = Server(Self.answers)
+        let (api, shared) = (makeApp(server).portal, SharedFilter())
+        let series = HomeModel(api: api, type: "series", shared: shared)
+        series.appear()
+        series.apply(DiscoverFilter().with(.genre, "War & Politics").with(.channel, "One"))
+        XCTAssertEqual(series.state.filtered?.isLoading, true)
+        try await wait { series.state.filtered?.isLoading == false }
+        XCTAssertEqual(series.state.filtered?.items.count, 9)
+        XCTAssertEqual(series.state.filtered?.total, 9)
+        XCTAssertEqual(series.state.filtered?.hasMore, false)
+
+        let movies = HomeModel(api: api, type: "movie", shared: shared)
+        movies.appear()
+        XCTAssertEqual(movies.state.filtered?.filter.genres, ["War"])
+        XCTAssertNil(movies.state.filtered?.filter.network)
+        movies.clearFilters()
+        XCTAssertNil(movies.state.filtered)
+        series.appear()
+        XCTAssertNil(series.state.filtered, "cleared there, cleared here")
+    }
+
+    func testFiltersOnScreen() async throws {
+        let app = makeApp(Server(Self.picturedAnswers))
+        app.filters.set(DiscoverFilter(genres: ["Drama"]))
+        let page = HomeViewController(app: app, server: nil, tab: .discover) { _ in }
+        var window = try makeWindow(showing: page)
+        try await Task.sleep(for: .seconds(1))
+        try keepPicture(of: window, "filtered", in: self)
+        window.isHidden = true
+
+        let state = FiltersState()
+        state.facets.genres = [FacetValue(value: "Drama", count: 1200)]
+        state.facets.languages = [FacetValue(value: "hi", count: 40)]
+        state.filter = DiscoverFilter(genres: ["Drama"])
+        window = try makeWindow(showing: FiltersPanel.controller(state: state, type: nil, onApply: { _ in }, onSource: { _ in }, onClose: {}))
+        try await Task.sleep(for: .seconds(1))
+        try keepPicture(of: window, "filters", in: self)
+        window.isHidden = true
+    }
+
     func testACardThatCannotBeOpenedSaysWhy() async throws {
         let opener = TitleOpener(api: makeApp(Server(Self.answers)).portal)
         var opened: [MediaItem] = []

@@ -64,7 +64,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done |
 | Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | done |
 | Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | done |
-| Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | core (choices) |
+| Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | done |
 | The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | to do |
 | Empty and error texts | ui/discover/DiscoverViewModel.kt:462, 463 | done |
 
@@ -121,7 +121,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |
 | Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done. One version picker everywhere, as on Android since 724a725 |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
-| Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | done; Filters opens them |
+| Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | done |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | done, without the player (3. below) |
 | Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | done |
 | Answers kept 10 min per viewer; a 1-year address per catalog version | data/repo/KeyedSessionCache.kt (10 since 2026-12-22); data/net/AnswerVersions.kt | core |

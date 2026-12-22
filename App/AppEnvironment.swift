@@ -20,6 +20,8 @@ final class AppEnvironment {
     let keeper: SessionKeeper
     let streams: StreamResolver
     let watched: WatchReporter
+    /// Of Home, Movies and Series together.
+    let filters = SharedFilter()
     private let userAgent: String
     private let directLive: DirectLive
     /// What this device remembers: the last tab, the last look.
