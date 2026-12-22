@@ -72,6 +72,8 @@ public enum Copy {
         public static let signedIn = "Signed in"
         public static let useCode = "Use the QR code instead"
         public static let empty = "Enter your email and password."
+        /// Under "Wrong email or password".
+        public static let noPassword = "No password? Sign in with the code and your phone."
 
         /// Android: ui/auth/LoginViewModel.kt messageFor.
         public static func message(for error: ApiError) -> String {

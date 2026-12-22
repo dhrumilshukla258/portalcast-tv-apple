@@ -148,7 +148,11 @@ final class PasswordModel {
     private(set) var isBusy = false
     /// Stays, so that the button does nothing more while the app moves on.
     private(set) var isSignedIn = false
-    private(set) var error: String?
+    private(set) var error: String? {
+        didSet { if error == nil { isRefused = false } }
+    }
+    /// Wrong email or password: an account made with Google has none, and the code helps.
+    private(set) var isRefused = false
 
     @ObservationIgnored private let account: AccountApi
 
@@ -174,6 +178,7 @@ final class PasswordModel {
             isSignedIn = true
         } catch {
             self.error = Copy.Password.message(for: error.asApiError)
+            if case .unauthorized = error.asApiError { isRefused = true }
         }
     }
 }

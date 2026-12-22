@@ -290,3 +290,8 @@ Append only: what, why, how it was checked.
   start, without the intro, three times) with the memory after it, and Live TV with 10,000 channels: time to open and
   memory. A debug build in the simulator: good for comparing builds, not for what an Apple TV does. No limits are set, as
   no numbers are there yet. **Not compiled yet.**
+
+## 2026-12-22: no password?
+
+- After a refused email sign-in the page says that the code works without one, and focus is on Sign in, right above the
+  code's button. Not for other errors. **Not compiled yet.**

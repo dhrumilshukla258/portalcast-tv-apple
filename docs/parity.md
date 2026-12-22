@@ -19,6 +19,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Pairing buttons: "Generate new code" (only after expired or failed, focused first), "Use email and password instead", "Change server" | ui/auth/PairingScreen.kt:174-200 | done |
 | Back on pairing leaves the app; it does not go to the server form | ui/nav/AppNavHost.kt:107 | done |
 | Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | done |
+| After "Wrong email or password": "No password? Sign in with the code and your phone.", the code one press down | in the making there | done |
 | A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | done (tvOS does this itself) |
 | Token renewed 5 min before its end and once after a 401, one request for all callers; a refused one signs out | data/net/AuthInterceptor.kt; TokenRefresher.kt; TokenAuthenticator.kt | core |
 | Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | done |

@@ -109,6 +109,10 @@ final class SignInTests: XCTestCase {
         await flow.password.signIn()
         XCTAssertEqual(flow.password.error, "Wrong email or password")
         XCTAssertEqual(flow.password.buttonTitle, "Sign in")
+        XCTAssertTrue(flow.password.isRefused, "the code is offered")
+        flow.password.password = "another"
+        XCTAssertNil(flow.password.error)
+        XCTAssertFalse(flow.password.isRefused)
     }
 
     func testQRCodeIsMade() throws {
