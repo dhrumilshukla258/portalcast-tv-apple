@@ -3,6 +3,10 @@
 Native Apple TV app of PortalCast (Swift 6, tvOS 18), a client of `portalcast-server` over `/api/v2`.
 The Android TV app (`../portalcast-tv-android`) is the specification: same screens, words, behaviour.
 
+Repos, side by side in one folder: [portalcast-tv-apple](https://github.com/dhrumilshukla258/portalcast-tv-apple) (this one),
+[portalcast-server](https://github.com/dhrumilshukla258/portalcast-server), [portalcast-webui](https://github.com/dhrumilshukla258/portalcast-webui) and
+[portalcast-tv-android](https://github.com/dhrumilshukla258/portalcast-tv-android).
+
 ## Read in this order
 
 1. [docs/plan.md](docs/plan.md): decisions, milestones, open work.
@@ -32,7 +36,8 @@ The Android TV app (`../portalcast-tv-android`) is the specification: same scree
 - The User-Agent must not hold Tizen, SmartTV or WebOS (`ApiClient.userAgent`).
 - `series_number` can be the episode on some portals; show `seasonNumber` instead.
 - New dependencies need the owner's yes, and must be there without network during a build.
-- No server addresses, provider names, team ids or accounts in files. Tests use invented ones.
+- The repo is public. No server addresses, provider names, team ids, accounts or people's devices in files or
+  commits. Tests use invented ones.
 
 ## Build and test
 
@@ -43,4 +48,4 @@ the tests a Keychain.
 ## Where we differ (from the baseline)
 
 - Swift, not Rust: the gate is both platforms in `kiln.toml`, run by kiln's Mac worker (the lead submits).
-- No remote yet: local commits only.
+- Work goes to the branch `beta`; the lead pushes.

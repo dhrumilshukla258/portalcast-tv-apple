@@ -319,3 +319,8 @@ Append only: what, why, how it was checked.
 - What is built goes to `$CARGO_TARGET_DIR` (2ea1105, kiln.toml), the only folder kiln keeps between jobs. The earlier entry
   that `target/` stays between jobs was wrong: kiln 2090 built everything again, 220 s. Expected is under a minute after a
   change; not measured yet.
+
+## 2026-12-22: public
+
+- The repo is on GitHub, with a README, the Android repo's licence (MIT) and logo. All commits up to 7d05348 were searched for
+  private details (gitleaks, addresses, names, devices): none.

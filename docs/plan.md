@@ -5,6 +5,9 @@
 The Android TV app as a native Apple TV app: same screens, words and behaviour ([parity.md](parity.md)),
 60 frames a second, little memory, for anyone's PortalCast server.
 
+The code is public at [portalcast-tv-apple](https://github.com/dhrumilshukla258/portalcast-tv-apple), beside [portalcast-server](https://github.com/dhrumilshukla258/portalcast-server),
+[portalcast-webui](https://github.com/dhrumilshukla258/portalcast-webui) and [portalcast-tv-android](https://github.com/dhrumilshukla258/portalcast-tv-android).
+
 Not goals: a shared or cross-compiled core, WireGuard, several sources at once, an iPhone app, casting,
 finding the server by itself (Android TV cannot either, and the server would have to announce itself).
 
