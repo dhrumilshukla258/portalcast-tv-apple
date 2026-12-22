@@ -25,9 +25,9 @@ final class PlaybackTests: XCTestCase {
     private let rows = Rows()
     private let clock = Clock()
 
-    private func reporter() -> ProgressReporter {
+    private func reporter() -> WatchReporter {
         let (rows, clock) = (rows, clock)
-        return ProgressReporter(save: { await rows.save($0) }, read: { await rows.stored }, now: { clock.now })
+        return WatchReporter(save: { await rows.save($0) }, read: { await rows.stored }, now: { clock.now })
     }
 
     private var movie: PlaybackSession {

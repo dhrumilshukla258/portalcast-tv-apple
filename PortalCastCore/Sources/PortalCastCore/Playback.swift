@@ -244,7 +244,7 @@ public actor StreamResolver {
 
 /// Saves positions while something plays: at most every 30 seconds, at once on pause and on
 /// leaving, never for Live TV (Android: playback/DefaultProgressReporter.kt).
-public actor ProgressReporter {
+public actor WatchReporter {
     private let save: @Sendable (ProgressRecord) async throws -> Void
     private let read: @Sendable () async throws -> [ProgressRecord]
     private let now: @Sendable () -> Date
