@@ -25,7 +25,7 @@ final class PersonViewController: UIViewController {
     private let notice = PillLabel()
     private lazy var readMore = ActionButton(title: "Read more") { [weak self] in self?.readAll() }
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.readPerson() }
-    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: Self.columns, gap: 20, side: 8))
+    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: PersonViewController.columns, gap: 20, side: 8))
     private var source: ListSource<Int, PersonTitle>?
     private var lastFocused: PersonTitle?
     private var between: FocusStrip?

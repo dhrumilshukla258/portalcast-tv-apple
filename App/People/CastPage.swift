@@ -91,7 +91,7 @@ final class CastPage: UIViewController, ShellPage {
     private let count = UILabel()
     private let status = UILabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.retry() }
-    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: Self.columns, gap: 18, side: 48))
+    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CastPage.columns, gap: 18, side: 48))
     private var source: ListSource<Int, PersonHit>?
     private var shownRole: PeopleRole?
     private var lastFocused: PersonHit?

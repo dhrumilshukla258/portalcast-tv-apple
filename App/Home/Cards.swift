@@ -82,6 +82,8 @@ final class PosterCell: CardCell {
     private let channelName = PillLabel()
     private var item: MediaItem?
     private var server: String?
+    /// The line under the title follows it, however many of these it takes.
+    var titleLines = 1 { didSet { label.numberOfLines = titleLines } }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -103,8 +105,8 @@ final class PosterCell: CardCell {
     }
 
     /// What a poster of this width takes with its texts.
-    static func height(width: CGFloat, hasDetail: Bool) -> CGFloat {
-        let texts = TextSize.bodyMedium.lineHeight + (hasDetail ? TextSize.bodySmall.lineHeight : 0)
+    static func height(width: CGFloat, hasDetail: Bool, titleLines: Int = 1) -> CGFloat {
+        let texts = TextSize.bodyMedium.lineHeight * Double(titleLines) + (hasDetail ? TextSize.bodySmall.lineHeight : 0)
         return (width * 1.5 + gap(under: width * 1.5) + Layout.points(texts)).rounded(.up)
     }
 
@@ -187,7 +189,10 @@ final class PosterCell: CardCell {
             channelName.frame = CGRect(x: edge, y: edge, width: min(size.width, width - 2 * edge), height: size.height)
             channelGround.frame = channelName.frame
         }
-        label.frame = CGRect(x: 0, y: height + Self.gap(under: height), width: width, height: Layout.points(TextSize.bodyMedium.lineHeight))
+        let line = Layout.points(TextSize.bodyMedium.lineHeight)
+        let room = CGSize(width: width, height: line * CGFloat(titleLines))
+        let title = titleLines == 1 ? line : min(max(label.sizeThatFits(room).height, line), room.height)
+        label.frame = CGRect(x: 0, y: height + Self.gap(under: height), width: width, height: title)
         detail.frame = CGRect(x: 0, y: label.frame.maxY, width: width, height: Layout.points(TextSize.bodySmall.lineHeight))
     }
 }

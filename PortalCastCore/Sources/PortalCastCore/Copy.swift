@@ -106,6 +106,15 @@ public enum Copy {
         public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
     }
 
+    /// The provider's categories and My library.
+    public enum Catalog {
+        public static let library = "My library"
+        public static let libraryDetail = "Files on your NAS"
+        public static let provider = "IPTV categories"
+        public static let providerDetail = "Your provider's own categories"
+        public static let empty = "Nothing in this category yet."
+    }
+
     public enum Search {
         public static let field = "Search"
         public static let hint = "Movies, series, actors, channels…"

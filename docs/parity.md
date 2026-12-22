@@ -35,7 +35,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Left at the first tab, Right at Settings, Up on the tabs, and Left, Right, Down at the content's edges do nothing | ui/home/HomeScreen.kt:303-305, 391 | done (nothing is there to take the focus) |
 | Chips Movies · Series: both on at Home; one narrows to it; the next press on either brings both back; the chip keeps focus | ui/home/HomeScreen.kt:115-123, 358-373 | done |
 | Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | done (no program can close itself: the second Back is passed to tvOS) |
-| Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | done for Cast |
+| Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | done |
 | Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | done for Home; the player and category pages with their steps |
 | Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | to do |
 | "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | core (text) |
@@ -121,7 +121,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |
 | Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done. One version picker everywhere, as on Android since 724a725 |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
-| Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
+| Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | done; Filters opens them |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | done, without the player (3. below) |
 | Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | done |
 | Answers kept 10 min per viewer; a 1-year address per catalog version | data/repo/KeyedSessionCache.kt (10 since 2026-12-22); data/net/AnswerVersions.kt | core |

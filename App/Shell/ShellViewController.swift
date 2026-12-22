@@ -14,6 +14,11 @@ final class ShellViewController: UIViewController {
     private var tabs: [HomeTab: TabButton] = [:]
     private let settings = TabButton(title: "Settings", symbolName: "gearshape.fill")
     private var pages: [HomeTab: any ShellPage] = [:]
+    /// Categories opened over a page of Home; Back leads to it.
+    private var catalogs: [HomeTab: CatalogPage] = [:]
+    /// The category picked last stays.
+    private var catalogModels: [CatalogPlace: CatalogModel] = [:]
+    private var page: (any ShellPage)? { catalogs[current] ?? pages[current] }
     private var up: FocusStrip?
     private var down: FocusStrip?
     private var pendingSwitch: Task<Void, Never>?
@@ -143,8 +148,8 @@ final class ShellViewController: UIViewController {
 
     private func showPage() {
         for tab in HomeTab.top { tabs[tab]?.isCurrent = tab == current.topTab }
-        let page = pages[current] ?? makePage(for: current)
-        pages[current] = page
+        let page = self.page ?? makePage(for: current)
+        if catalogs[current] == nil { pages[current] = page }
         for old in children where old !== page {
             old.willMove(toParent: nil)
             old.view.removeFromSuperview()
@@ -186,6 +191,21 @@ final class ShellViewController: UIViewController {
             page.onLeave = { [weak self] in self?.leaveCast() }
             return page
         }
+    }
+
+    // MARK: Categories
+
+    func openCatalog(_ place: CatalogPlace) {
+        let model = catalogModels[place] ?? CatalogModel(api: app.portal, place: place)
+        catalogModels[place] = model
+        let tab = current
+        catalogs[tab] = CatalogPage(model: model, server: server, onOpen: { [weak self] in self?.open($0) }, onLeave: { [weak self] in
+            self?.catalogs[tab] = nil
+            self?.showPage()
+            self?.focusPage()
+        })
+        showPage()
+        focusPage()
     }
 
     // MARK: People
@@ -282,7 +302,7 @@ final class ShellViewController: UIViewController {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
         if isSettingsWanted, navigationController?.topViewController === self { return [settings] + currentTab }
-        guard !isTabsWanted, let page = pages[current], !page.entrance.isEmpty else { return currentTab }
+        guard !isTabsWanted, let page, !page.entrance.isEmpty else { return currentTab }
         return [page as any UIFocusEnvironment] + currentTab
     }
 
@@ -299,7 +319,7 @@ final class ShellViewController: UIViewController {
     private func updateStrips() {
         let inTabs = isFocusInTabs
         up?.lead(to: inTabs ? [] : currentTab)
-        down?.lead(to: inTabs ? pages[current]?.entrance ?? [] : [])
+        down?.lead(to: inTabs ? page?.entrance ?? [] : [])
         // From outside only the current tab can be reached.
         for tab in HomeTab.top { tabs[tab]?.isEnabled = inTabs || isTabsWanted || tab == current.topTab }
         settings.isEnabled = inTabs || isTabsWanted
@@ -317,7 +337,7 @@ final class ShellViewController: UIViewController {
     /// Page, tabs, Home, then out: the second Back within two seconds is left to the system, as
     /// an app cannot close itself.
     @objc private func goBack() {
-        if let page = pages[current], !isFocusInTabs, page.handleBack() { return }
+        if let page, !isFocusInTabs, page.handleBack() { return }
         if current != .discover {
             if isFocusInTabs { select(.discover) }
             return focusTabs()

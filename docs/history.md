@@ -226,3 +226,8 @@ Append only: what, why, how it was checked.
 
 - The Cast page and a person's page; the stand-ins for pages to come are gone.
 - **Not compiled yet.**
+
+## 2026-12-22: categories
+
+- The provider's categories and My library: the list at the left makes room once a title has focus, five columns,
+  14 a page, Latest or A-Z. Reached from Filters, which comes next. **Not compiled yet.**

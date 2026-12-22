@@ -12,7 +12,7 @@ final class SportsPage: UIViewController, ShellPage {
     private let chips = ChipBar(frame: .zero)
     private let status = UILabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.load() }
-    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: Self.makeLayout())
+    private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: SportsPage.makeLayout())
     private var source: ListSource<Date, SportsGame>?
     private var days: [SportsRules.Day] = []
     private var shown: SportsModel.State?

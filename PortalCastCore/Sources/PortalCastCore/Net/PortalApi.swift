@@ -105,6 +105,17 @@ public struct PortalApi: Sendable {
         ])
     }
 
+    public func categories(of shelf: Shelf) async throws -> [ChannelGroup] {
+        try await client.get(shelf == .movies ? "/api/v2/movie-groups" : "/api/v2/series-groups", as: ReadableList<ChannelGroup>.self).items
+    }
+
+    /// 14 a page.
+    public func titles(in category: String, of shelf: Shelf, page: Int, sort: CatalogSort) async throws -> Paged<MediaItem> {
+        try await client.get(shelf == .movies ? "/api/v2/movies" : "/api/v2/series", [
+            ("category", category), ("page", String(page)), ("sort", sort.rawValue), ("pageAtaTime", "1"),
+        ])
+    }
+
     public func searchPeople(_ query: String) async throws -> PeopleSearch {
         try await client.get("/api/v2/search/people", [("q", query), ("limit", "30")])
     }

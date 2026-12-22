@@ -45,6 +45,10 @@ struct CannedServer: HTTPTransport {
             body = #"{"data":[{"id":"s1","name":"Season 1"},{"id":"s2","name":"Season 2"}]}"#
         case "/api/v2/movies" where value("search") != nil:
             body = #"{"data":\#(Self.titles("Found")),"total_items":10}"#
+        case "/api/v2/movies" where value("movieId") == nil:
+            body = #"{"data":\#(Self.titles("Shelf")),"total_items":10}"#
+        case "/api/v2/movie-groups":
+            body = #"{"data":[{"id":"*","title":"All"},{"id":"1","title":"Category 1"}]}"#
         case "/api/v2/movies":
             body = #"{"data":[{"id":"file","name":"1080p"}]}"#
         case "/api/v2/people/1":
