@@ -1,11 +1,22 @@
 import XCTest
 
+/// target/screens of this checkout. The last run's pictures of these tests go first.
+private let pictureFolder: URL = {
+    let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("target/screens")
+    let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    for picture in old where picture.lastPathComponent.hasPrefix("ui-") { try? FileManager.default.removeItem(at: picture) }
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+}()
+
 /// Walks through Home with the remote. The app answers itself (App/Debug/CannedServer.swift), so
 /// every title is known: rows Watching, Alpha, Beta, Person (Cast), Gamma, Drama, Crime.
 @MainActor
 final class FocusTests: XCTestCase {
     private func launch() -> XCUIApplication {
         continueAfterFailure = false
+        _ = pictureFolder
         let app = XCUIApplication()
         app.launchArguments = ["-canned-answers"]
         app.launch()
@@ -34,15 +45,13 @@ final class FocusTests: XCTestCase {
         XCTFail("Focus is on \(actual.exists ? "\"\(actual.label)\"" : "nothing"), not on \"\(label)\"", file: file, line: line)
     }
 
-    private func keepScreen(_ name: String, file: String = #filePath) {
+    private func keepScreen(_ name: String) {
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        let folder = URL(fileURLWithPath: file).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("target/screens")
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? screenshot.pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
+        try? screenshot.pngRepresentation.write(to: pictureFolder.appendingPathComponent("ui-\(name).png"))
     }
 
     func testDownThroughTheRowsAndUpAgain() {

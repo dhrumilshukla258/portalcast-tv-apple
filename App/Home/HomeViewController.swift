@@ -14,7 +14,8 @@ protocol ShellPage: UIViewController {
 /// (Android: ui/discover/DiscoverScreen.kt).
 final class HomeViewController: UIViewController, ShellPage {
     private let model: HomeModel
-    private let tab: HomeTab
+    // Not `tab`: UIViewController has one of its own since tvOS 18.
+    private let homeTab: HomeTab
     private let server: String?
     private let backdrop = HeroBackdrop(frame: .zero)
     private let chips = UIStackView()
@@ -43,7 +44,7 @@ final class HomeViewController: UIViewController, ShellPage {
     var onOpenCast: (() -> Void)?
 
     init(app: AppEnvironment, server: String?, tab: HomeTab, onOpen: @escaping (MediaItem) -> Void) {
-        self.tab = tab
+        homeTab = tab
         self.server = server
         model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil)
         super.init(nibName: nil, bundle: nil)
@@ -61,7 +62,7 @@ final class HomeViewController: UIViewController, ShellPage {
         let side = Layout.points(Design.sidePadding)
         chips.spacing = Layout.points(10)
         for section in HomeTab.sections {
-            let chip = Chip(title: section.title, isOn: tab.isOn(section))
+            let chip = Chip(title: section.title, isOn: homeTab.isOn(section))
             chip.onSelect = { [weak self] in self?.onChip?(section) }
             chips.addArrangedSubview(chip)
         }

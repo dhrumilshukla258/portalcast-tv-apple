@@ -51,3 +51,11 @@ Append only: what, why, how it was checked.
   a picture.
 - An unsupported format is shown and logged only; there is no server route to count it (the lead's call).
 - **Not compiled, no test has run.**
+
+## 2026-12-22: first results from kiln
+
+- Job 1886 (`01cebe2`): all of PortalCastCore's tests pass.
+- Job 1887: the app stopped at one name, `tab`, which UIViewController has of its own since tvOS 18. The
+  members of all UIKit subclasses were compared with Apple's lists; there is no other clash.
+- `target/` stays between jobs, so each test run removes the pictures of the last one. A job that stops
+  at the build still lists the old ones.
