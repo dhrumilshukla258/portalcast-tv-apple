@@ -23,6 +23,7 @@ final class EpisodesView: UIView {
     private var state: SeriesModel.State?
     private var episodes: [MediaItem] = []
     private var focusedRow: Int?
+    private var isLeaving = false
     /// Of the rows without focus, as they are asked for all the time.
     private var heights: [Int: CGFloat] = [:]
     private var measuredWidth: CGFloat = 0
@@ -154,9 +155,19 @@ final class EpisodesView: UIView {
         updateStrip()
     }
 
+    /// The page closes.
+    func leave() {
+        isLeaving = true
+        updateStrip()
+    }
+
     /// Up from the first episode leads to the picked season's tab, Down from any tab to the
     /// episodes. Between the rows themselves nothing is in the way.
     private func updateStrip() {
+        if isLeaving {
+            between?.lead(to: [])
+            return
+        }
         let focused = UIFocusSystem.focusSystem(for: self)?.focusedItem as? UIView
         let isInTabs = focused?.isDescendant(of: tabs) ?? false
         if isInTabs {

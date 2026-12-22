@@ -189,3 +189,11 @@ Append only: what, why, how it was checked.
 - A theme shows at once; the pages under Settings are made anew when it closes.
 - plan.md says in one place what waits for the owner: to decide, to get, to try.
 - **Not compiled yet.**
+
+## 2026-12-22: focus after a series' page, second attempt
+
+- kiln job 2016 (tvos, 78fb5b6): focus still had to be brought back after a series, so the table was not the
+  reason, or not the only one. A film from the same row comes back by itself.
+- What only the series page has: focus guides that are aimed anew as focus moves. As focus leaves the page they
+  were switched on again, leading into it. A closing page switches them off now and takes no focus. Not proven.
+- Should this not settle it, bringing focus back stays, as a known deviation (the lead's decision).

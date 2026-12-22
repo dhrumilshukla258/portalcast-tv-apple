@@ -20,6 +20,8 @@ final class SeriesViewController: UIViewController {
     private let back = UITapGestureRecognizer()
     private var hasPlacedFocus = false
     private var isMoreShown = false
+    /// The page closes for good: nothing in it takes focus any more.
+    private var isLeaving = false
 
     private static let moreHeight = Layout.points(290)
 
@@ -104,6 +106,17 @@ final class SeriesViewController: UIViewController {
         model.appear()
     }
 
+    /// The strips are aimed anew whenever focus moves, so also as it leaves: they would lead it back into a
+    /// page that is being taken away.
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        guard isMovingFromParent else { return }
+        isLeaving = true
+        episodes.leave()
+        updateStrips()
+        view.isUserInteractionEnabled = false
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         placeFocus()
@@ -155,6 +168,11 @@ final class SeriesViewController: UIViewController {
     /// Left and Right between the two sides, whatever lies level with what; Up from the row
     /// underneath to the page.
     private func updateStrips() {
+        if isLeaving {
+            between?.lead(to: [])
+            overMore?.lead(to: [])
+            return
+        }
         between?.lead(to: isFocus(in: episodes) ? aboutPage : episodes.entrance.isEmpty ? [] : [episodes])
         overMore?.lead(to: isMoreShown && isFocus(in: more?.view) ? aboutPage : [])
     }
