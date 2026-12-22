@@ -43,6 +43,12 @@ public actor AnswerCache {
         return v
     }
 
+    /// What is there, however old; asks for nothing.
+    func known<T: Sendable>(_ key: String, owner: String?, as type: T.Type = T.self) -> T? {
+        guard let e = entries[key], e.owner == owner else { return nil }
+        return e.value as? T
+    }
+
     /// What a change answered, in place of the last answer.
     func put(_ value: some Sendable, for key: String, owner: String?) {
         entries[key] = Entry(owner: owner, at: now(), value: value)

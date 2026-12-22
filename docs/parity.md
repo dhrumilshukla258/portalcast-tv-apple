@@ -37,7 +37,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | done (no program can close itself: the second Back is passed to tvOS) |
 | Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | done |
 | Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | done for Home; the player and category pages with their steps |
-| Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | to do |
+| Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | done, one after another; not once the app is left |
 | "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | core (text) |
 | A title's page grows out of its card (380 ms) and back into it (260 ms) | ui/nav/TitleTransitions.kt:23-50 | to do |
 

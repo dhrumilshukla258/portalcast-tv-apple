@@ -351,8 +351,14 @@ public struct PortalApi: Sendable {
     /// that too.
     public func sports(fresh: Bool = false) async throws -> SportsSchedule {
         let moment = fresh ? String(Int64(Date().timeIntervalSince1970 * 1000)) : nil
-        return try await client.get("/api/v2/sports", [("days", String(SportsRules.days)), ("t", moment)])
+        let viewer = await owner()
+        let schedule: SportsSchedule = try await client.get("/api/v2/sports", [("days", String(SportsRules.days)), ("t", moment)])
+        await cache.put(schedule, for: "sports", owner: viewer)
+        return schedule
     }
+
+    /// The last answer, to show while a new one is on its way.
+    public func knownSports() async -> SportsSchedule? { await cache.known("sports", owner: await owner()) }
 
     public func sportsLeagues() async throws -> SportsLeagues { try await client.get("/api/v2/sports/leagues") }
 

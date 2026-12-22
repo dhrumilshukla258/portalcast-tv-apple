@@ -265,3 +265,9 @@ Append only: what, why, how it was checked.
 
 - Every kind that is set, by name, as on the web and Android (shared cases filter-line.json). Android had left out mood,
   channel and rating and shown "hi" for Hindi, and so had this app. **Not compiled yet.**
+
+## 2026-12-22: Live TV and Sports fetched ahead
+
+- Three seconds after Home: channels, groups, guide, Sports, one after another and with low priority (Android asks for all
+  at once). Leaving the app ends it. Sports is shown as it was last while the new answer is on its way.
+  **Not compiled yet.**

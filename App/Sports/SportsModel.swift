@@ -47,6 +47,7 @@ final class SportsModel {
             }
         }
         Task {
+            if state.schedule == nil, let known = await api.knownSports(), state.schedule == nil { state.schedule = known }
             do {
                 let schedule = try await api.sports(fresh: fresh)
                 var next = state

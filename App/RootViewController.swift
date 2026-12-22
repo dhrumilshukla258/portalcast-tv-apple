@@ -13,6 +13,7 @@ final class RootViewController: UIViewController {
 
     private let app: AppEnvironment
     private var watching: Task<Void, Never>?
+    private let ahead = FetchAhead()
     private(set) var part: Part?
     private(set) var signIn: SignInFlow?
 
@@ -44,12 +45,14 @@ final class RootViewController: UIViewController {
         self.part = part
         switch part {
         case .signIn:
+            ahead.stop()
             let flow = SignInFlow(account: app.account, server: state.server)
             signIn = flow
             replaceChild(with: UIHostingController(rootView: SignInView(flow: flow)))
         case .home:
             signIn = nil
             showHome(server: state.server)
+            ahead.start(app.portal)
             // The account's look, picked on any device; Home is drawn again when it is another one.
             Task { [weak self, app] in
                 if await app.loadTheme(), self?.part == .home { self?.showHome(server: state.server) }
