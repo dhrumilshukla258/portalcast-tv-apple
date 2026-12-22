@@ -23,7 +23,7 @@ final class MyListPage: UIViewController, ShellPage {
     private let notice = PillLabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.load() }
     private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
-    private var source: UICollectionViewDiffableDataSource<Int, Card>?
+    private var source: ListSource<Int, Card>?
     private var shownSection: MyListModel.Section?
     private var lastFocused: Card?
     private var under: FocusStrip?
@@ -148,7 +148,7 @@ final class MyListPage: UIViewController, ShellPage {
             cell.show(channel, isFavourite: true, server: server)
             cell.show((nil, nil), at: 0)
         }
-        source = UICollectionViewDiffableDataSource<Int, Card>(collectionView: list) { list, path, card in
+        source = ListSource<Int, Card>(collectionView: list) { list, path, card in
             switch card {
             case .title(let item): return list.dequeueConfiguredReusableCell(using: poster, for: path, item: item)
             case .channel(let item): return list.dequeueConfiguredReusableCell(using: channel, for: path, item: item)
@@ -169,7 +169,7 @@ final class MyListPage: UIViewController, ShellPage {
         var snapshot = NSDiffableDataSourceSnapshot<Int, Card>()
         snapshot.appendSections([0])
         snapshot.appendItems(cards.filter { seen.insert($0).inserted })
-        source?.apply(snapshot, animatingDifferences: false)
+        source?.show(snapshot)
         if shownSection != state.section {
             shownSection = state.section
             lastFocused = nil

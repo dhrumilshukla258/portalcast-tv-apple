@@ -33,7 +33,7 @@ final class SearchPage: UIViewController, ShellPage {
     private let notice = PillLabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.submit() }
     private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
-    private var source: UICollectionViewDiffableDataSource<String, Card>?
+    private var source: ListSource<String, Card>?
     private var parts: [Part] = []
     private var titles: [String: String] = [:]
     private var shownFor: (query: String?, filter: SearchModel.Filter)?
@@ -41,6 +41,8 @@ final class SearchPage: UIViewController, ShellPage {
     /// Where focus goes when it comes back to the results; another search or filter starts at its first.
     private var lastFocused: Card?
     private var under: FocusStrip?
+    /// From the field, which is wider than the filters, to the one in use and not to the one below its middle.
+    private var underField: FocusStrip?
     private var picker: UIViewController?
     private var nowMs = GuideClock.nowMs
 
@@ -136,6 +138,15 @@ final class SearchPage: UIViewController, ShellPage {
             notice.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -Layout.points(24)),
             notice.bottomAnchor.constraint(equalTo: page.bottomAnchor, constant: -Layout.points(24)),
         ])
+        let input: UIView = field
+        underField = FocusStrip(in: page) { guide in
+            [
+                guide.topAnchor.constraint(equalTo: input.bottomAnchor, constant: Layout.points(4)),
+                guide.heightAnchor.constraint(equalToConstant: Layout.points(3)),
+                guide.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+                guide.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            ]
+        }
         let edge: UIView = filters
         under = FocusStrip(in: page) { guide in
             [
@@ -228,7 +239,7 @@ final class SearchPage: UIViewController, ShellPage {
             guard let self else { return }
             cell.show(self.model.guide.nowNext(channel.id, at: self.nowMs), at: self.nowMs)
         }
-        source = UICollectionViewDiffableDataSource<String, Card>(collectionView: list) { list, path, card in
+        source = ListSource<String, Card>(collectionView: list) { list, path, card in
             switch card {
             case .person(let person): return list.dequeueConfiguredReusableCell(using: face, for: path, item: person)
             case .credit(let item): return list.dequeueConfiguredReusableCell(using: poster, for: path, item: (item, item.displayYear))
@@ -311,7 +322,7 @@ final class SearchPage: UIViewController, ShellPage {
         guard let state else {
             guard !parts.isEmpty else { return }
             parts = []
-            source?.apply(NSDiffableDataSourceSnapshot<String, Card>(), animatingDifferences: false)
+            source?.show(NSDiffableDataSourceSnapshot<String, Card>())
             return
         }
         var all: [(part: Part, title: String, cards: [Card])] = []
@@ -352,7 +363,7 @@ final class SearchPage: UIViewController, ShellPage {
             snapshot.appendSections([section.part.rawValue])
             snapshot.appendItems(section.cards)
         }
-        source?.apply(snapshot, animatingDifferences: false)
+        source?.show(snapshot)
         // Another search or filter starts at its top; a page more leaves the place.
         if shownFor?.query != state.searched || shownFor?.filter != state.filter {
             list.collectionViewLayout.invalidateLayout()
@@ -406,13 +417,15 @@ final class SearchPage: UIViewController, ShellPage {
     /// to the results.
     private func updateStrip() {
         let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem
+        let filter: [any UIFocusEnvironment] = filterButtons[model.state.filter].map { [$0] } ?? []
+        underField?.lead(to: field.holds(focused) ? filter : filters.holds(focused) ? [field] : [])
         if filters.holds(focused) {
             under?.lead(to: !parts.isEmpty ? [list] : !retry.isHidden ? [retry] : recent.isHidden ? [] : [recent])
         } else if let cell = focused as? UICollectionViewCell, let path = list.indexPath(for: cell) {
             let isFirst = path.section == 0 && (model.state.filter == .all || path.item < firstRowCount)
-            under?.lead(to: isFirst ? filterButtons[model.state.filter].map { [$0] } ?? [] : [])
+            under?.lead(to: isFirst ? filter : [])
         } else {
-            under?.lead(to: recent.holds(focused) || retry.holds(focused) ? filterButtons[model.state.filter].map { [$0] } ?? [] : [])
+            under?.lead(to: recent.holds(focused) || retry.holds(focused) ? filter : [])
         }
     }
 

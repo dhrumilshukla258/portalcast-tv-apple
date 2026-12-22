@@ -13,7 +13,7 @@ final class SportsPage: UIViewController, ShellPage {
     private let status = UILabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.load() }
     private lazy var list = UICollectionView(frame: .zero, collectionViewLayout: Self.makeLayout())
-    private var source: UICollectionViewDiffableDataSource<Date, SportsGame>?
+    private var source: ListSource<Date, SportsGame>?
     private var days: [SportsRules.Day] = []
     private var shown: SportsModel.State?
     private var lastFocused: SportsGame?
@@ -113,7 +113,7 @@ final class SportsPage: UIViewController, ShellPage {
 
     private func makeSource() {
         let row = UICollectionView.CellRegistration<GameCell, SportsGame> { [weak self] cell, _, game in self?.fill(cell, game) }
-        source = UICollectionViewDiffableDataSource<Date, SportsGame>(collectionView: list) { list, path, game in
+        source = ListSource<Date, SportsGame>(collectionView: list) { list, path, game in
             list.dequeueConfiguredReusableCell(using: row, for: path, item: game)
         }
         let header = UICollectionView.SupplementaryRegistration<RowHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] view, _, path in
@@ -183,7 +183,7 @@ final class SportsPage: UIViewController, ShellPage {
             snapshot.appendSections([day.date])
             snapshot.appendItems(day.games.filter { seen.insert($0).inserted })
         }
-        source?.apply(snapshot, animatingDifferences: false)
+        source?.show(snapshot)
         guard isNew else { return }
         lastFocused = nil
         list.setContentOffset(.zero, animated: false)

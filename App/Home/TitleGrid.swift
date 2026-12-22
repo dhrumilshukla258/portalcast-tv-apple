@@ -13,7 +13,7 @@ final class TitleGrid: UIView {
 
     private let title = UILabel()
     private let list: UICollectionView
-    private var source: UICollectionViewDiffableDataSource<Int, MediaItem>?
+    private var source: ListSource<Int, MediaItem>?
 
     init(title text: String, server: String?) {
         let layout = UICollectionViewFlowLayout()
@@ -51,7 +51,7 @@ final class TitleGrid: UIView {
             cell.show(item, server: server)
             cell.setPictures(shown: true)
         }
-        source = UICollectionViewDiffableDataSource<Int, MediaItem>(collectionView: list) { list, path, item in
+        source = ListSource<Int, MediaItem>(collectionView: list) { list, path, item in
             list.dequeueConfiguredReusableCell(using: poster, for: path, item: item)
         }
     }
@@ -65,7 +65,7 @@ final class TitleGrid: UIView {
         var snapshot = NSDiffableDataSourceSnapshot<Int, MediaItem>()
         snapshot.appendSections([0])
         snapshot.appendItems(items)
-        source?.apply(snapshot, animatingDifferences: false)
+        source?.show(snapshot)
     }
 }
 

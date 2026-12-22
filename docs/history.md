@@ -212,3 +212,12 @@ Append only: what, why, how it was checked.
 - With them: focus on a series waits 3 s at most for the account's progress; a star's answer does not take back
   one that was set after it; a subtitle file is told by its address, not its label.
 - **Not compiled yet.**
+
+## 2026-12-22: a page that comes while the last one is put in
+
+- kiln job 2028 (tvos, e15cf4f): My List and the title menu pass. Search ended the app: a card coming on screen
+  asked for the next page, the model changed at once, and a list was changed while UIKit was still changing it.
+  Home's rows could do the same with a real server. All five lists of cards have one source now, `ListSource`,
+  where the newest change waits; a test asks for pages from within the change.
+- Down from the search field went to the filter under its middle, Live TV, and not to the one in use.
+- Key paths into tuples do compile with this Swift; the change made for that was not needed.

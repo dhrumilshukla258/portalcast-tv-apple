@@ -27,7 +27,7 @@ final class RowView: UIView {
     private let server: String?
     private let title = UILabel()
     private let list: UICollectionView
-    private var source: UICollectionViewDiffableDataSource<Int, Card>?
+    private var source: ListSource<Int, Card>?
     private var isNear = false
 
     init(content: Content, posterWidth: Double, server: String?) {
@@ -115,7 +115,7 @@ final class RowView: UIView {
         }
         let end = UICollectionView.CellRegistration<SeeAllCell, Bool> { cell, _, isEmpty in cell.show(isEmpty: isEmpty) }
         let isFaces = content.kind == .faces
-        source = UICollectionViewDiffableDataSource<Int, Card>(collectionView: list) { list, path, card in
+        source = ListSource<Int, Card>(collectionView: list) { list, path, card in
             switch card {
             case .watching(let entry): return list.dequeueConfiguredReusableCell(using: wide, for: path, item: entry)
             case .title(let item): return list.dequeueConfiguredReusableCell(using: poster, for: path, item: item)
@@ -133,7 +133,7 @@ final class RowView: UIView {
         var snapshot = NSDiffableDataSourceSnapshot<Int, Card>()
         snapshot.appendSections([0])
         snapshot.appendItems(content.cards)
-        source?.apply(snapshot, animatingDifferences: false)
+        source?.show(snapshot)
     }
 
     /// A row far from the one in use lets go of its pictures.
