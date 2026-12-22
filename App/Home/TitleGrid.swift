@@ -79,8 +79,8 @@ final class TitleGrid: UIView {
     func show(_ filtered: HomeModel.Filtered, hidden: Set<String>) {
         let palette = Theme.current.palette
         title.textColor = UIColor(palette.textMuted)
-        title.text = filtered.filter.label + (filtered.isLoading ? "" : "  (\(filtered.total))")
         let isError = filtered.error != nil
+        title.text = filtered.filter.line(total: filtered.isLoading || isError ? nil : filtered.total)
         status.text = filtered.isLoading ? Copy.loading : filtered.error ?? (filtered.items.isEmpty ? Copy.Home.noMatch : nil)
         status.textColor = UIColor(isError ? palette.error : palette.textMuted)
         if filtered.isLoading { list.contentOffset = .zero }

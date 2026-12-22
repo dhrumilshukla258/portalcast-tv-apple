@@ -260,3 +260,8 @@ Append only: what, why, how it was checked.
 - Home, Movies and Series keep their last rows and Continue Watching in a file each, in Caches (tvOS lets an app keep
   nothing larger elsewhere), and show them until the new ones are there. Written only when something changed. Signing out
   deletes them, and a file of another viewer or server is not used. **Not compiled yet.**
+
+## 2026-12-22: the line over filtered titles
+
+- Every kind that is set, by name, as on the web and Android (shared cases filter-line.json). Android had left out mood,
+  channel and rating and shown "hi" for Hindi, and so had this app. **Not compiled yet.**

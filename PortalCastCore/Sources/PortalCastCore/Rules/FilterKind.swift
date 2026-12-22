@@ -83,9 +83,11 @@ extension DiscoverFilter {
         return f
     }
 
-    /// Over the titles it finds: "Drama + not Horror · India · hi" (Android: DiscoverScreen.kt FilterGridContent).
-    public var label: String {
-        let all = genres + notGenres.map { "not \($0)" }
-        return [all.isEmpty ? nil : all.joined(separator: " + "), country, language].compactMap { $0 }.joined(separator: " · ")
+    /// Over the titles it finds: "Drama, not Horror · Hindi · IMDb 7+ (1234)". `total`: nil until it is known.
+    public func line(total: Int?) -> String {
+        let parts = FilterKind.allCases.compactMap { kind in
+            value(of: kind).map { (kind == .imdb ? "IMDb " : "") + kind.display($0) }
+        }
+        return parts.joined(separator: " · ") + (total.map { " (\($0))" } ?? "")
     }
 }
