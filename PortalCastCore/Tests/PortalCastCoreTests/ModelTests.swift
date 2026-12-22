@@ -127,6 +127,18 @@ final class ModelTests: XCTestCase {
         XCTAssertTrue(unknown.isAtEnd, "a page with nothing new is the last")
     }
 
+    func testSubtitleAccountsInWords() throws {
+        func read(_ json: String) throws -> SubtitleAccounts { try JSONDecoder().decode(SubtitleAccounts.self, from: Data(json.utf8)) }
+        let old = try read(#"{"linked":false}"#)
+        XCTAssertEqual(SubtitleAccounts.openSubtitlesLine(nil), "Loading…")
+        XCTAssertEqual(SubtitleAccounts.openSubtitlesLine(old), "OpenSubtitles: not signed in")
+        XCTAssertEqual(old.openSubtitlesKeyLine, "No API key yet: add one (free at opensubtitles.com/consumers)")
+        XCTAssertEqual(SubtitleAccounts.subdlLine(old), "SubDL: no API key")
+        let own = try read(#"{"linked":true,"username":"me","hasOwnApiKey":true,"serverHasApiKey":true,"subdl":{"serverHasApiKey":true}}"#)
+        XCTAssertEqual(own.openSubtitlesKeyLine, "Using your own API key")
+        XCTAssertEqual(SubtitleAccounts.subdlLine(own), "SubDL: using the server's API key")
+    }
+
     func testAPreferenceChangeLeavesOutWhatIsNotSet() throws {
         var change = Preferences()
         change.favorites = ["1", "2"]

@@ -21,6 +21,7 @@ final class AppEnvironment {
     let streams: StreamResolver
     let watched: WatchReporter
     private let userAgent: String
+    private let directLive: DirectLive
     /// What this device remembers: the last tab, the last look.
     let defaults: UserDefaults
 
@@ -36,7 +37,9 @@ final class AppEnvironment {
         let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent)
         account = AccountApi(client: client)
         portal = PortalApi(client: client)
-        streams = StreamResolver(api: portal)
+        let choice = DirectLive(defaults: defaults)
+        directLive = choice
+        streams = StreamResolver(api: portal, wantsDirectLive: { choice.isOn })
         watched = WatchReporter(api: portal, kept: UnsentProgress(defaults))
     }
 
@@ -65,6 +68,36 @@ final class AppEnvironment {
     func signOut() async {
         await watched.outbox.signedOut()
         await account.signOut()
+    }
+
+    /// Settings: Live TV straight from the provider, where the server allows it. This device's own.
+    var isDirectLive: Bool {
+        get { directLive.isOn }
+        set { directLive.isOn = newValue }
+    }
+
+    /// Read where the streams are asked for, which is on no particular thread; UserDefaults allows that.
+    private final class DirectLive: @unchecked Sendable {
+        private static let key = "directLive"
+        private let defaults: UserDefaults
+
+        init(defaults: UserDefaults) { self.defaults = defaults }
+
+        var isOn: Bool {
+            get { defaults.bool(forKey: Self.key) }
+            set { defaults.set(newValue, forKey: Self.key) }
+        }
+    }
+
+    /// Picked in Settings: shown at once, kept on this device and with the account.
+    func choose(_ theme: ThemeId) {
+        guard theme != Theme.current.id else { return }
+        Theme.current.use(theme)
+        defaults.set(theme.rawValue, forKey: Self.themeKey)
+        var change = Preferences()
+        change.theme = theme.rawValue
+        let sent = change
+        Task { _ = try? await portal.update(sent) }
     }
 
     private static let themeKey = "theme"

@@ -129,9 +129,27 @@ surface of the remote. The app does not go to the App Store before these are che
 None are needed for M0 to M3. Useful, not required: `container_extension` (or the content type) in
 movie-link's answer, so that the right player is picked without a failed first try.
 
-## Only the owner can
+## What only the owner can do
 
-- Create the Apple Developer account (decided 2026-12-22); needed for TestFlight and the App Store.
-- Get or borrow an Apple TV before M5, best the oldest one supported. Until then the list above stays open.
-- Choose the bundle id for good (now `com.portalcast.tv`, as on Android) before the first upload.
-- Provide a demo server for App Review (M5), and approve AetherEngine (M7).
+**Decide**
+
+| What | Before |
+|---|---|
+| Apple Developer account (decided 2026-12-22, still to be made) | TestFlight, App Store |
+| The bundle id for good; now `com.portalcast.tv`, as on Android | the first upload |
+| A demo server with free films for App Review | the App Store |
+| AetherEngine as second player (LGPL-3.0 with an App Store exception), for MKV and HEVC in TS | M7 |
+
+**Get:** an Apple TV, best the oldest one supported. Without it everything below stays open, and the app does
+not go to the App Store.
+
+**Try on it**, as the simulator cannot show it:
+
+1. Smoothness: Home up and down, 10,000 channels, a long season.
+2. Swiping on the remote's surface, in lists and in the player; holding OK.
+3. One film and one channel of each provider in use: does it start, seek, go on where another device left it?
+4. A provider that allows one connection: does a film still play? AVPlayer asks for several parts at once.
+5. HDR, Dolby sound through a receiver, and the TV changing its frame rate.
+6. An hour of use: does tvOS close the app?
+
+The app has no code of others in it, so there are no licences to show. AetherEngine would bring some.

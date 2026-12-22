@@ -21,8 +21,12 @@ final class ShellViewController: UIViewController {
     private let back = UITapGestureRecognizer()
     /// Where the next focus update goes; the tabs at the start.
     private var isTabsWanted = true
+    /// Settings was opened from its button: focus is on it again afterwards.
+    private var isSettingsWanted = false
 
     private(set) var current: HomeTab
+    /// Another theme was picked in Settings: these pages are drawn in the old one.
+    var onNewTheme: (() -> Void)?
 
     init(app: AppEnvironment, server: String?) {
         self.app = app
@@ -204,7 +208,9 @@ final class ShellViewController: UIViewController {
 
     private func openSettings() {
         pendingSwitch?.cancel()
-        navigationController?.pushViewController(SettingsPage(app: app, server: server), animated: true)
+        isSettingsWanted = true
+        let page = SettingsViewController(app: app, server: server) { [weak self] in self?.onNewTheme?() }
+        navigationController?.pushViewController(page, animated: true)
     }
 
     // MARK: Focus
@@ -241,6 +247,7 @@ final class ShellViewController: UIViewController {
     private var currentTab: [any UIFocusEnvironment] { tabs[current.topTab].map { [$0] } ?? [] }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        if isSettingsWanted, navigationController?.topViewController === self { return [settings] + currentTab }
         guard !isTabsWanted, let page = pages[current], !page.entrance.isEmpty else { return currentTab }
         return [page as any UIFocusEnvironment] + currentTab
     }
@@ -248,6 +255,8 @@ final class ShellViewController: UIViewController {
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         isTabsWanted = isFocusInTabs
+        // Not while it is still the button that is being pressed.
+        if navigationController?.topViewController === self, isFocusInTabs { isSettingsWanted = false }
         updateStrips()
     }
 

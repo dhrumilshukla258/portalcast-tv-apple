@@ -42,6 +42,27 @@ public struct AccountApi: Sendable {
         }
     }
 
+    // MARK: The viewer's own subtitle accounts
+
+    public func subtitleAccounts() async throws -> SubtitleAccounts { try await client.get("/api/user/opensubtitles") }
+
+    /// What is nil is left as it is.
+    public func linkOpenSubtitles(userName: String?, password: String?, apiKey: String?) async throws {
+        let body = ["username": userName, "password": password, "apiKey": apiKey].compactMapValues { $0 }
+        _ = try await client.put("/api/user/opensubtitles", body)
+    }
+
+    public func unlinkOpenSubtitles() async throws { try await client.send("DELETE", "/api/user/opensubtitles") }
+
+    /// nil takes it away.
+    public func setSubdlKey(_ key: String?) async throws {
+        if let key {
+            _ = try await client.put("/api/user/subdl", ["apiKey": key])
+        } else {
+            try await client.send("DELETE", "/api/user/subdl")
+        }
+    }
+
     /// Ends the session on the server too; leaving never waits for that to work.
     public func signOut() async {
         if let token = await client.keeper.state.session?.refreshToken,

@@ -243,6 +243,28 @@ final class FocusTests: XCTestCase {
         leaveFromAlpha(2, app)
     }
 
+    /// Another theme, and back to the tabs in it.
+    func testSettings() {
+        let app = launch()
+        press(.right, times: 5)
+        expectFocus("Settings", in: app)
+        press(.select)
+        expectFocus("Classic", in: app)
+        press(.menu)
+        expectFocus("Settings", in: app)
+        press(.select)
+        expectFocus("Classic", in: app)
+        press(.down)
+        expectFocus("Minimal", in: app)
+        press(.select)
+        press(.down, times: 2)
+        expectFocus("Direct live streams", in: app)
+        keepScreen("settings-minimal")
+        press(.menu)
+        expectFocus("Home", in: app)
+        keepScreen("home-minimal")
+    }
+
     func testMyList() {
         let app = launch()
         press(.right, times: 4)

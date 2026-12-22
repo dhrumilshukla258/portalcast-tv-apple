@@ -58,7 +58,9 @@ final class RootViewController: UIViewController {
     }
 
     private func showHome(server: String?) {
-        let navigation = UINavigationController(rootViewController: ShellViewController(app: app, server: server))
+        let shell = ShellViewController(app: app, server: server)
+        shell.onNewTheme = { [weak self] in self?.showHome(server: server) }
+        let navigation = UINavigationController(rootViewController: shell)
         navigation.isNavigationBarHidden = true
         view.backgroundColor = UIColor(Theme.current.palette.background)
         replaceChild(with: navigation)

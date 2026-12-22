@@ -181,3 +181,11 @@ Append only: what, why, how it was checked.
   and off Continue Watching. After a change Home and My List read again.
 - A favourite is set to what the viewer chose, not turned over, as on Android since today.
 - **Not compiled yet.**
+
+## 2026-12-22: Settings
+
+- Server, account, theme, direct live streams, subtitle accounts, sign out, version. Not the choice of a player:
+  tvOS cannot hand a stream to another app.
+- A theme shows at once; the pages under Settings are made anew when it closes.
+- plan.md says in one place what waits for the owner: to decide, to get, to try.
+- **Not compiled yet.**

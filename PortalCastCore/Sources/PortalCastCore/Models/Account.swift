@@ -114,6 +114,46 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
 }
 
+/// `GET /api/user/opensubtitles`; older servers send only the first two.
+public struct SubtitleAccounts: Decodable, Equatable, Sendable {
+    public var isLinked: Bool
+    public var userName: String?
+    public var hasOwnKey: Bool
+    public var hasServerKey: Bool
+    public var hasOwnSubdlKey: Bool
+    public var hasServerSubdlKey: Bool
+
+    enum CodingKeys: String, CodingKey { case linked, username, hasOwnApiKey, serverHasApiKey, subdl }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        isLinked = c.flag(.linked) ?? false
+        userName = c.text(.username)
+        hasOwnKey = c.flag(.hasOwnApiKey) ?? false
+        hasServerKey = c.flag(.serverHasApiKey) ?? false
+        let subdl = try? c.nestedContainer(keyedBy: CodingKeys.self, forKey: .subdl)
+        hasOwnSubdlKey = subdl?.flag(.hasOwnApiKey) ?? false
+        hasServerSubdlKey = subdl?.flag(.serverHasApiKey) ?? false
+    }
+
+    /// nil: not read yet (Android: ui/settings/SettingsScreen.kt SubtitleAccountsSection).
+    public static func openSubtitlesLine(_ own: SubtitleAccounts?) -> String {
+        guard let own else { return Copy.loading }
+        return own.isLinked ? "OpenSubtitles: signed in as \(own.userName ?? "")" : "OpenSubtitles: not signed in"
+    }
+
+    public var openSubtitlesKeyLine: String {
+        if hasOwnKey { return "Using your own API key" }
+        return hasServerKey ? "Using the server's API key" : "No API key yet: add one (free at opensubtitles.com/consumers)"
+    }
+
+    public static func subdlLine(_ own: SubtitleAccounts?) -> String {
+        guard let own else { return "SubDL" }
+        if own.hasOwnSubdlKey { return "SubDL: using your own API key" }
+        return own.hasServerSubdlKey ? "SubDL: using the server's API key" : "SubDL: no API key"
+    }
+}
+
 struct Profile: Decodable, Sendable {
     let user: User
     let preferences: Preferences?
