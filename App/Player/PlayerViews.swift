@@ -67,6 +67,10 @@ final class PlayerButton: FocusControl {
     private let circle = UIView()
     private let symbol = UIImageView()
     private let name = UILabel()
+    private let line = UIView()
+
+    /// Something is on: a line under the button.
+    var isOn = false { didSet { line.isHidden = !isOn } }
 
     init(title: String, symbolName: String, onSelect: @escaping () -> Void) {
         super.init(frame: .zero)
@@ -78,6 +82,10 @@ final class PlayerButton: FocusControl {
         symbol.contentMode = .center
         circle.layer.cornerRadius = Layout.points(20)
         circle.addSubview(symbol)
+        line.backgroundColor = UIColor(Theme.current.palette.primary)
+        line.layer.cornerRadius = Layout.points(1.5)
+        line.isHidden = true
+        addSubview(line)
         addSubview(circle)
         addSubview(name)
         show(title: title, symbolName: symbolName)
@@ -94,7 +102,7 @@ final class PlayerButton: FocusControl {
         setNeedsLayout()
     }
 
-    override var intrinsicContentSize: CGSize { CGSize(width: Layout.points(64), height: Layout.points(68)) }
+    override var intrinsicContentSize: CGSize { CGSize(width: Layout.points(64), height: Layout.points(76)) }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -103,7 +111,8 @@ final class PlayerButton: FocusControl {
         // Wider than its place when it has to be.
         name.frame = CGRect(x: (bounds.width - nameSize.width) / 2, y: 0, width: nameSize.width, height: Layout.points(24))
         circle.bounds = CGRect(x: 0, y: 0, width: side, height: side)
-        circle.center = CGPoint(x: bounds.midX, y: bounds.height - side / 2)
+        circle.center = CGPoint(x: bounds.midX, y: bounds.height - Layout.points(8) - side / 2)
+        line.frame = CGRect(x: bounds.midX - Layout.points(9), y: bounds.height - Layout.points(3), width: Layout.points(18), height: Layout.points(3))
         symbol.frame = circle.bounds
     }
 
@@ -116,6 +125,38 @@ final class PlayerButton: FocusControl {
         circle.layer.borderColor = UIColor(palette.focus).cgColor
         circle.layer.borderWidth = isFocused ? Layout.points(2) : 0
         circle.transform = isFocused ? CGAffineTransform(scaleX: 1.12, y: 1.12) : .identity
+    }
+}
+
+/// A subtitle line the app draws (Android: ui/player/SubtitlePanel.kt SubtitleLine).
+final class SubtitleLine: UIView {
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor(white: 0, alpha: 0.6)
+        layer.cornerRadius = Layout.points(6)
+        label.font = .app(.headlineSmall)
+        label.textColor = .white
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(14)),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(14)),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(6)),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(6)),
+        ])
+        isHidden = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    func show(_ text: String?) {
+        label.text = text
+        isHidden = text == nil
     }
 }
 

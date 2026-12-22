@@ -113,6 +113,9 @@ public enum PlaybackSession: Equatable, Sendable {
         }
     }
 
+    /// "movie:123", "episode:e4": what the device remembers for a title. nil for Live TV.
+    public var pictureKeyText: String? { pictureKey.map { "\($0.type):\($0.id)" } }
+
     var key: String {
         switch self {
         case .live(let channel, _): return "live:\(channel.id)"

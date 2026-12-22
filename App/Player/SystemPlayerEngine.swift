@@ -24,6 +24,15 @@ final class SystemPlayerEngine: PlayerEngine {
     private var watching: [NSKeyValueObservation] = []
     private var notices: [any NSObjectProtocol] = []
     private var asking: Task<Void, Never>?
+    private var texts: AVMediaSelectionGroup?
+    private var audios: AVMediaSelectionGroup?
+    private var audioFormats: [AudioFormat] = []
+    private var isTextOff = false
+
+    private struct AudioFormat {
+        var codec: String?
+        var channels: Int?
+    }
 
     init(userAgent: String) {
         self.userAgent = userAgent
@@ -95,6 +104,7 @@ final class SystemPlayerEngine: PlayerEngine {
             onEvent?(.ready)
             if wantsToPlay { player.play() } else { onEvent?(.paused) }
             readFacts(of: changed)
+            Task { await self.readTracks(of: changed) }
         case .failed: fail()
         case .unknown: break
         @unknown default: break
@@ -159,6 +169,70 @@ final class SystemPlayerEngine: PlayerEngine {
         }
     }
 
+    // MARK: Tracks
+
+    private func readTracks(of item: AVPlayerItem) async {
+        let asset = item.asset
+        let texts = try? await asset.loadMediaSelectionGroup(for: .legible)
+        let audios = try? await asset.loadMediaSelectionGroup(for: .audible)
+        var formats: [AudioFormat] = []
+        for track in (try? await asset.loadTracks(withMediaType: .audio)) ?? [] {
+            let format = try? await track.load(.formatDescriptions).first
+            formats.append(AudioFormat(
+                codec: format.map { Self.letters($0.mediaSubType.rawValue) },
+                channels: format?.audioStreamBasicDescription.map { Int($0.mChannelsPerFrame) }
+            ))
+        }
+        guard item === self.item else { return }
+        self.texts = texts
+        self.audios = audios
+        audioFormats = formats
+        if isTextOff, let texts { item.select(nil, in: texts) }
+    }
+
+    /// The four letters of a format's number.
+    private static func letters(_ code: FourCharCode) -> String {
+        String(decoding: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: code >> $0) }, as: UTF8.self)
+    }
+
+    private func tracks(of group: AVMediaSelectionGroup?, label: (AVMediaSelectionOption, Int) -> String) -> [EngineTrack] {
+        guard let group, let item else { return [] }
+        let selected = item.currentMediaSelection.selectedMediaOption(in: group)
+        return group.options.enumerated().map { i, option in
+            EngineTrack(id: String(i), label: label(option, i), isSelected: option == selected)
+        }
+    }
+
+    var textTracks: [EngineTrack] {
+        tracks(of: texts) { option, i in option.displayName.isEmpty ? "Track \(i + 1)" : option.displayName }
+    }
+
+    /// A file's tracks are in the order of its choices; a stream says only which codecs a choice has.
+    var audioTracks: [EngineTrack] {
+        let choices = tracks(of: audios) { option, i in
+            let isKnown = audioFormats.count == audios?.options.count
+            let codec = isKnown ? audioFormats[i].codec : option.mediaSubTypes.first.map { Self.letters($0.uint32Value) }
+            return AudioTrackRules.label(name: option.displayName, at: i, channels: isKnown ? audioFormats[i].channels : nil, codec: codec)
+        }
+        guard choices.isEmpty else { return choices }
+        // One track and nothing to choose.
+        return audioFormats.prefix(1).map {
+            EngineTrack(id: "", label: AudioTrackRules.label(name: nil, at: 0, channels: $0.channels, codec: $0.codec), isSelected: true)
+        }
+    }
+
+    func selectText(_ id: String?) {
+        isTextOff = id == nil
+        guard let texts, let item else { return }
+        let option = id.flatMap { Int($0) }.flatMap { texts.options.indices.contains($0) ? texts.options[$0] : nil }
+        item.select(option, in: texts)
+    }
+
+    func selectAudio(_ id: String) {
+        guard let audios, let item, let i = Int(id), audios.options.indices.contains(i) else { return }
+        item.select(audios.options[i], in: audios)
+    }
+
     func play() {
         wantsToPlay = true
         if isReady { player.play() }
@@ -181,6 +255,9 @@ final class SystemPlayerEngine: PlayerEngine {
         watching = Array(watching.prefix(1))
         for notice in notices { NotificationCenter.default.removeObserver(notice) }
         notices = []
+        texts = nil
+        audios = nil
+        audioFormats = []
         item = nil
         isReady = false
         player.pause()

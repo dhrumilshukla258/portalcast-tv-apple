@@ -91,7 +91,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | OK and Play/Pause pause and play, with a large icon that fades in 650 ms | ui/player/PlayerScreen.kt:237, 343-363 | done |
 | Left and Right: 10 s a press; held, the bar moves without seeking (30x, then up to the whole title in 10 s) and seeks once when let go | ui/player/PlayerScreen.kt:244-245; PlayerViewModel.kt:684-727, 996-1011 | done |
 | Movie, Up: the button row, focus on play/pause; Down: the bar; Down or Back from the row returns to the bar | ui/player/PlayerScreen.kt:248-258; PlayerControls.kt:100-108 | done |
-| Buttons in order: play/pause, back 10 s, forward 10 s, next episode, subtitles, audio; the name above the focused one | ui/player/PlayerControls.kt:112-128 | done, except subtitles and audio |
+| Buttons in order: play/pause, back 10 s, forward 10 s, next episode, subtitles, audio; the name above the focused one | ui/player/PlayerControls.kt:112-128 | done |
 | The overlay hides after 4 s, the button row after 6 s without a key; both stay while paused | ui/player/PlayerViewModel.kt:1012, 765-771; PlayerScreen.kt:369, 177-183 | done |
 | Live TV: Down is the next channel, Up the one before, round at the ends; tunes 800 ms after the last press; banner top left with "Switching…", now and next | ui/player/PlayerScreen.kt:248-252, 366, 509-544; PlayerViewModel.kt:730-751, 1018 | done; now and next come with the guide |
 | Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | done |
@@ -106,8 +106,8 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Leaving the app pauses a movie and stops Live TV; coming back plays on, from a new address after 30 s | ui/player/PlayerViewModel.kt:649-681, 960 | done |
 | Times "1:02:03", "-41:10  ·  1:51:10", and "1:10:00  ·  +0:30" over the handle | ui/player/PlayerScreen.kt:447-455, 601 | done |
 | Picture facts "1080p · 23.976 fps · H.264 · 1920×1080", told to the server once per title | ui/player/PlayerViewModel.kt:546-567; VideoStats.kt | done |
-| Subtitles: built in, beside the file, online; best match, timing ±0.25 s kept per title, drawn by the app | ui/player/SubtitlePanel.kt; PlayerViewModel.kt:163-537; playback/SubtitleCues.kt | core (reading, timing, search text) |
-| Audio tracks: "English  ·  5.1  ·  Dolby Digital" | ui/player/PlayerViewModel.kt:239-269 | to do |
+| Subtitles: built in, beside the file, online; best match, timing ±0.25 s kept per title, drawn by the app | ui/player/SubtitlePanel.kt; PlayerViewModel.kt:163-537; playback/SubtitleCues.kt | done |
+| Audio tracks: "English  ·  5.1  ·  Dolby Digital" | ui/player/PlayerViewModel.kt:239-269 | done; channels only for a file, a stream does not say them |
 
 ## Live TV, Sports, Search, My List, Settings
 

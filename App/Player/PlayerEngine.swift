@@ -22,6 +22,13 @@ enum PlayerEvent: Equatable {
     case picture(PictureFacts)
 }
 
+/// A built-in subtitle or an audio track.
+struct EngineTrack: Equatable, Identifiable {
+    let id: String
+    let label: String
+    let isSelected: Bool
+}
+
 /// What plays a stream. The app has Apple's player; another one for formats that it cannot open
 /// goes behind the same protocol (docs/plan.md, M7).
 @MainActor
@@ -40,6 +47,14 @@ protocol PlayerEngine: AnyObject {
     func play()
     func pause()
     func seek(toMs: Int64)
+
+    /// Empty until the stream is open and has been asked for them.
+    var textTracks: [EngineTrack] { get }
+    var audioTracks: [EngineTrack] { get }
+    /// nil: none, for the streams that follow too.
+    func selectText(_ id: String?)
+    func selectAudio(_ id: String)
+
     /// Lets go of the stream and its connection.
     func stop()
 }

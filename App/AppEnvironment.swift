@@ -43,7 +43,7 @@ final class AppEnvironment {
     /// `resumeMs`: 0 starts over, nil goes on where the account left it.
     func makePlayer(for session: PlaybackSession, resumeMs: Int64? = nil) -> PlayerViewController {
         let engine = SystemPlayerEngine(userAgent: userAgent)
-        let model = PlayerModel(session: session, engine: engine, api: portal, resolver: streams, reporter: watched)
+        let model = PlayerModel(session: session, engine: engine, api: portal, resolver: streams, reporter: watched, memory: SubtitleMemory(defaults))
         return PlayerViewController(model: model, resumeMs: resumeMs)
     }
 

@@ -169,6 +169,39 @@ public struct PortalApi: Sendable {
         try await client.send("POST", "/api/v2/media-info", body: try JSONEncoder().encode(body))
     }
 
+    // MARK: Subtitles
+
+    /// `token`: the playing stream's; it names the file, so that exact matches come first.
+    public func subtitles(_ query: SubtitleQuery, language: String, token: String?) async throws -> [SubtitleResult] {
+        let answer: SubtitleSearchAnswer = try await client.get("/api/v2/subtitles/search", [
+            ("title", query.title), ("year", query.year), ("season", query.season.map(String.init)),
+            ("episode", query.episode.map(String.init)), ("lang", language), ("t", token),
+        ])
+        return answer.results
+    }
+
+    /// WebVTT. Older servers know only OpenSubtitles' own number.
+    public func subtitle(_ id: String) async throws -> String {
+        let number = id.hasPrefix("os:") ? id.removingPrefix("os:") : nil
+        let answer = try await client.send("GET", "/api/v2/subtitles/download", [("id", id), ("fileId", number)])
+        return String(decoding: answer.body, as: UTF8.self)
+    }
+
+    /// The subtitle files beside a library's video.
+    public func filesBeside(token: String) async throws -> [FileSubtitle] {
+        let answer: FileTracksAnswer = try await client.get("/api/media/info", [("t", token)])
+        return answer.external.filter { $0.url.hasPrefix("/api/") }
+    }
+
+    /// A text of this server, by its path.
+    public func text(at path: String) async throws -> String {
+        String(decoding: try await client.send("GET", path).body, as: UTF8.self)
+    }
+
+    public func report(kept: SubtitleKept, token: String) async throws {
+        try await client.send("POST", "/api/v2/subtitles/kept", [("t", token)], body: try JSONEncoder().encode(kept))
+    }
+
     // MARK: Live TV
 
     /// Every channel, in TV order. `fresh`: new stream addresses, after one was refused.

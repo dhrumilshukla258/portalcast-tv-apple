@@ -16,6 +16,9 @@ final class PlayerTests: XCTestCase {
         var bufferedMs: Int64 = 0
         var loads: [(url: String, startMs: Int64?)] = []
         var seeks: [Int64] = []
+        var textTracks = [EngineTrack(id: "0", label: "English", isSelected: false), EngineTrack(id: "1", label: "French", isSelected: true)]
+        var audioTracks = [EngineTrack(id: "0", label: "English  ·  5.1  ·  Dolby Digital", isSelected: true)]
+        var texts: [String?] = []
         var isStopped = false
 
         func load(_ stream: ResolvedStream, startMs: Int64?, plays: Bool) {
@@ -29,6 +32,11 @@ final class PlayerTests: XCTestCase {
             positionMs = toMs
         }
         func stop() { isStopped = true }
+        func selectText(_ id: String?) {
+            texts.append(id)
+            textTracks = textTracks.map { EngineTrack(id: $0.id, label: $0.label, isSelected: $0.id == id) }
+        }
+        func selectAudio(_ id: String) {}
 
         /// It opened and plays.
         func open(durationMs: Int64) {
@@ -55,6 +63,15 @@ final class PlayerTests: XCTestCase {
             } else if request.url.contains("/movie-link") {
                 links += 1
                 body = #"{"js":{"cmd":"/api/proxy?t=\#(links)"}}"#
+            } else if request.url.contains("/subtitles/search") {
+                body = #"{"results":[{"downloadId":"os:1","releaseName":"The.Film.2019.1080p","language":"en"},{"downloadId":"gestdown:2","source":"gestdown","releaseName":"The.Film.2019.WEB","kept":3,"keptDelayMs":500}]}"#
+            } else if request.url.contains("/subtitles/download?id=gestdown") {
+                body = "WEBVTT\n\n00:00:10.000 --> 00:00:12.000\nWho opened the door?\n"
+            } else if request.url.contains("/subtitles/download") {
+                return HTTPResponse(status: 502, body: Data(#"{"error":"No"}"#.utf8))
+            } else if request.url.contains("/subtitles/kept"), let sent = request.body {
+                saved.append(String(decoding: sent, as: UTF8.self))
+                body = "{}"
             } else if request.url.contains("/api/v2/channels") {
                 body = #"[{"id":"1","name":"One","number":1,"cmd":"/live.m3u8?t=new1"},{"id":"2","name":"Two","number":2,"cmd":"/live.m3u8?t=new2"}]"#
             } else if request.url.contains("/api/user/progress") {
@@ -80,11 +97,13 @@ final class PlayerTests: XCTestCase {
         return AppEnvironment(storage: storage, transport: server)
     }
 
-    private func rig(_ session: PlaybackSession, server: Server = Server()) -> Rig {
+    private func rig(_ session: PlaybackSession, server: Server = Server(), defaults: UserDefaults? = nil) -> Rig {
+        let memory = SubtitleMemory(defaults ?? UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard)
         let api = makeApp(server).portal
         let engine = FakeEngine()
         let model = PlayerModel(
-            session: session, engine: engine, api: api, resolver: StreamResolver(api: api), reporter: WatchReporter(api: api), wait: { _ in }
+            session: session, engine: engine, api: api, resolver: StreamResolver(api: api), reporter: WatchReporter(api: api),
+            memory: memory, wait: { _ in }
         )
         return Rig(engine: engine, model: model, server: server)
     }
@@ -225,6 +244,73 @@ final class PlayerTests: XCTestCase {
         r.model.leave()
     }
 
+    // MARK: Subtitles
+
+    func testBestMatchLoadsTheFirstThatWorksAndItIsRemembered() async throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
+        let r = rig(movie(), defaults: defaults)
+        var line: String?
+        r.model.subtitles.onLine = { line = $0 }
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 720_000)
+        let subtitles = r.model.subtitles
+        subtitles.open()
+        XCTAssertEqual(subtitles.state.panel?.activeLabel, "French (built-in)")
+        XCTAssertEqual(subtitles.state.panel?.query, "The Film")
+        subtitles.findBest()
+        XCTAssertEqual(subtitles.state.panel?.isFinding, true)
+        try await wait { subtitles.state.panel?.isFinding == false }
+        XCTAssertTrue(subtitles.state.isExternal)
+        XCTAssertEqual(subtitles.state.panel?.failed, ["os:1"])
+        XCTAssertEqual(subtitles.state.panel?.active, "gestdown:2")
+        XCTAssertEqual(r.engine.texts, [nil], "the built-in one goes")
+        XCTAssertEqual(subtitles.state.delayMs, 500, "the timing of those who kept it")
+        r.engine.positionMs = 10_400
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertNil(line)
+        r.engine.positionMs = 10_600
+        try await wait { line == "Who opened the door?" }
+
+        // A quarter of the title is three minutes here. The model's own clock ticks a few times too.
+        for _ in 0..<165 { r.model.tick() }
+        var kept = await r.server.saved.filter { $0.contains("gestdown") }
+        XCTAssertEqual(kept.count, 0)
+        for _ in 0..<20 { r.model.tick() }
+        try await Task.sleep(for: .milliseconds(100))
+        kept = await r.server.saved.filter { $0.contains("gestdown") }
+        XCTAssertEqual(kept.count, 1, "told once")
+        r.model.leave()
+
+        let again = rig(movie(), defaults: defaults)
+        again.model.start(resumeMs: 0)
+        try await wait { again.model.subtitles.state.isExternal }
+        XCTAssertEqual(again.model.subtitles.state.delayMs, 500)
+        again.model.subtitles.turnOff()
+        again.model.leave()
+        let third = rig(movie(), defaults: defaults)
+        third.model.start(resumeMs: 0)
+        try await wait { third.engine.loads.count == 1 }
+        XCTAssertFalse(third.model.subtitles.state.isExternal, "off stays off")
+        third.model.leave()
+    }
+
+    func testAPickThatFailsSaysSo() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        let subtitles = r.model.subtitles
+        subtitles.open()
+        subtitles.searchOnline()
+        try await wait { subtitles.state.panel?.results?.count == 2 && subtitles.state.panel?.isSearching == false }
+        let first = try XCTUnwrap(subtitles.state.panel?.results?.first)
+        subtitles.pick(first)
+        try await wait { subtitles.state.panel?.message != nil }
+        XCTAssertEqual(subtitles.state.panel?.message, "OpenSubtitles didn't send that file. Try one from Gestdown.")
+        XCTAssertFalse(subtitles.state.isExternal)
+        r.model.leave()
+    }
+
     // MARK: On screen
 
     func testTheControlsOnScreen() async throws {
@@ -238,6 +324,15 @@ final class PlayerTests: XCTestCase {
         r.engine.onEvent?(.picture(PictureFacts(width: 1920, height: 1080, fps: 24, codec: "H.264")))
         try await Task.sleep(for: .milliseconds(500))
         try keepPicture(of: window, "player-controls", in: self)
+        r.model.subtitles.open()
+        r.model.subtitles.findBest()
+        try await wait { r.model.subtitles.state.isExternal }
+        r.engine.positionMs = 11_000
+        try await Task.sleep(for: .seconds(1))
+        try keepPicture(of: window, "player-subtitles", in: self)
+        r.model.subtitles.close()
+        try await Task.sleep(for: .seconds(1))
+        try keepPicture(of: window, "player-subtitle-line", in: self)
         r.model.leave()
     }
 

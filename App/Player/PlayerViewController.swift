@@ -33,6 +33,16 @@ final class PlayerViewController: UIViewController {
     private lazy var nextButton = PlayerButton(title: Copy.Player.nextEpisode, symbolName: "forward.end.fill") { [weak self] in
         self?.model.playNextEpisode()
     }
+    private lazy var subtitlesButton = PlayerButton(title: Copy.Player.subtitles, symbolName: "captions.bubble.fill") { [weak self] in
+        self?.model.subtitles.open()
+    }
+    private lazy var audioButton = PlayerButton(title: Copy.Player.audio, symbolName: "music.note") { [weak self] in
+        self?.model.subtitles.open(audio: true)
+    }
+    private let subtitleLine = SubtitleLine(frame: .zero)
+    /// The button in use: the focus is on it again when the panel it opened closes.
+    private weak var lastButton: PlayerButton?
+    private var panelPage: UIViewController?
     private lazy var floatingNext = ActionButton(title: Copy.Player.nextEpisode) { [weak self] in self?.model.playNextEpisode() }
     private lazy var retryButton = ActionButton(title: Copy.retry) { [weak self] in self?.model.retry() }
 
@@ -48,6 +58,8 @@ final class PlayerViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
         model.onChange = { [weak self] in self?.update() }
         model.onFinished = { [weak self] in self?.close() }
+        model.subtitles.onChange = { [weak self] in self?.updateSubtitles() }
+        model.subtitles.onLine = { [weak self] in self?.subtitleLine.show($0) }
     }
 
     @available(*, unavailable)
@@ -105,8 +117,11 @@ final class PlayerViewController: UIViewController {
         let step = PlayerRules.seekStepMs
         let backward = PlayerButton(title: "Back \(step / 1000) s", symbolName: "gobackward.10") { [weak self] in self?.model.seek(byMs: -step) }
         let forward = PlayerButton(title: "Forward \(step / 1000) s", symbolName: "goforward.10") { [weak self] in self?.model.seek(byMs: step) }
-        for button in [playButton, backward, forward, nextButton] {
-            button.onFocus = { [weak self] in self?.buttonsUsed() }
+        for button in [playButton, backward, forward, nextButton, subtitlesButton, audioButton] {
+            button.onFocus = { [weak self, weak button] in
+                self?.lastButton = button
+                self?.buttonsUsed()
+            }
             buttons.addArrangedSubview(button)
         }
         buttons.spacing = Layout.points(4)
@@ -150,11 +165,14 @@ final class PlayerViewController: UIViewController {
         flash.backgroundColor = UIColor(white: 0, alpha: 0.45)
         flash.layer.cornerRadius = Layout.points(56)
         flash.alpha = 0
-        for v in [banner, busy, paused, limited, flash, floatingNext] as [UIView] {
+        for v in [subtitleLine, banner, busy, paused, limited, flash, floatingNext] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
         NSLayoutConstraint.activate([
+            subtitleLine.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            subtitleLine.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Layout.points(64)),
+            subtitleLine.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -Layout.points(192)),
             banner.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Layout.points(40)),
             banner.topAnchor.constraint(equalTo: view.topAnchor, constant: Layout.points(40)),
             banner.widthAnchor.constraint(lessThanOrEqualToConstant: Layout.points(640)),
@@ -263,6 +281,24 @@ final class PlayerViewController: UIViewController {
         updateFocusPlace()
     }
 
+    private func updateSubtitles() {
+        let state = model.subtitles.state
+        subtitlesButton.isOn = state.isExternal
+        subtitlesButton.show(
+            title: state.isExternal ? Copy.Player.subtitlesOnline : Copy.Player.subtitles, symbolName: "captions.bubble.fill"
+        )
+        if state.panel != nil, panelPage == nil {
+            idling?.cancel()
+            let page = SubtitlesPanel.controller(model.subtitles)
+            panelPage = page
+            present(page, animated: true)
+        } else if state.panel == nil, let page = panelPage {
+            panelPage = nil
+            page.dismiss(animated: true)
+            if place == .buttons { buttonsUsed() }
+        }
+    }
+
     /// Only what may have the focus can take it; then it follows by itself.
     private func updateFocusPlace() {
         let hasError = model.state.error != nil
@@ -283,7 +319,7 @@ final class PlayerViewController: UIViewController {
         if model.state.error != nil { return [retryButton] }
         switch place {
         case .video: return [surface]
-        case .buttons: return [playButton]
+        case .buttons: return [lastButton ?? playButton]
         case .next: return [floatingNext]
         }
     }
@@ -386,6 +422,7 @@ final class PlayerViewController: UIViewController {
     private func enterButtons() {
         model.showOverlay(hides: false)
         model.isInControls = true
+        lastButton = playButton
         move(to: .buttons)
         buttonsUsed()
     }
@@ -402,7 +439,7 @@ final class PlayerViewController: UIViewController {
         idling?.cancel()
         idling = Task { [weak self] in
             try? await Task.sleep(for: PlayerRules.controlsHide)
-            guard !Task.isCancelled, let self, self.place == .buttons, self.model.state.status == .playing else { return }
+            guard !Task.isCancelled, let self, self.place == .buttons, self.panelPage == nil, self.model.state.status == .playing else { return }
             self.leaveButtons(hides: true)
         }
     }

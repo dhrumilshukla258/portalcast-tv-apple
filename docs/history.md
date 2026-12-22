@@ -114,3 +114,11 @@ Append only: what, why, how it was checked.
 - Focus waits for the account's progress before it settles; Android settles on the first episode when progress is
   slower than the episodes. A difference to be told to the lead.
 - **Not compiled yet.**
+
+## 2026-12-22: subtitles and audio tracks
+
+- The panel at the right (`SidePanel`, for Filters later): off, files beside the video, built-in tracks, Best
+  match, online search, language, timing. The app draws online ones and files itself; built-in ones are Apple's.
+- `SubtitlesModel` apart from the player; its tests load, fail, remember, shift and report with a made-up server.
+- Not tested with real tracks: the films the tests make have neither built-in subtitles nor sound.
+- **Not compiled yet.**

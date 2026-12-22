@@ -43,6 +43,7 @@ final class PlayerModel {
     }
 
     let engine: any PlayerEngine
+    let subtitles: SubtitlesModel
     private let api: PortalApi
     private let resolver: StreamResolver
     private let reporter: WatchReporter
@@ -67,6 +68,7 @@ final class PlayerModel {
 
     init(
         session: PlaybackSession, engine: any PlayerEngine, api: PortalApi, resolver: StreamResolver, reporter: WatchReporter,
+        memory: SubtitleMemory,
         wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         state = State(session: session)
@@ -75,6 +77,7 @@ final class PlayerModel {
         self.resolver = resolver
         self.reporter = reporter
         self.wait = wait
+        subtitles = SubtitlesModel(engine: engine, api: api, memory: memory)
         engine.onEvent = { [weak self] in self?.handle($0) }
     }
 
@@ -84,6 +87,7 @@ final class PlayerModel {
 
     /// `resumeMs`: 0 starts over, nil goes on where the account left it.
     func start(resumeMs: Int64?) {
+        subtitles.begin(state.session)
         load(from: resumeMs, fresh: false)
         ticking = Task { [weak self] in
             while !Task.isCancelled {
@@ -113,6 +117,7 @@ final class PlayerModel {
 
     private func open(_ stream: ResolvedStream, from startMs: Int64?) {
         self.stream = stream
+        subtitles.streamUrl = stream.url
         state.error = nil
         // Known before the stream opens, so that a retry goes to the same place.
         if !isLive { state.positionMs = startMs ?? 0 }
@@ -208,6 +213,7 @@ final class PlayerModel {
     private func fail(_ message: String) {
         tuning?.cancel()
         pendingIndex = nil
+        subtitles.close()
         engine.stop()
         state.error = message
         state.status = .paused
@@ -235,6 +241,7 @@ final class PlayerModel {
             state.offersNextEpisode = episode.next != nil && isNearEnd
         }
         let session = state.session
+        if state.status == .playing { subtitles.played(ms: Self.ms(PlayerRules.tick), durationMs: duration) }
         if state.status == .playing { Task { await reporter.playing(session, positionMs: position, durationMs: duration) } }
         if !isCompleted, ProgressRules.isWatched(positionMs: position, durationMs: duration) {
             isCompleted = true
@@ -337,6 +344,7 @@ final class PlayerModel {
         hasAskedAnew = false
         failures = 0
         state = State(session: session)
+        subtitles.begin(session)
         load(from: nil, fresh: false)
     }
 
@@ -392,6 +400,7 @@ final class PlayerModel {
         guard !hasLeft else { return }
         hasLeft = true
         savePlace()
+        subtitles.end()
         for task in [loading, hiding, tuning, ticking] { task?.cancel() }
         engine.stop()
     }
