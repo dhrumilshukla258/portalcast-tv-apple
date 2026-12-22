@@ -15,8 +15,10 @@ public struct PlayerFailure: Error, Equatable, Sendable {
 
     public var kind: Kind
     public var status: Int?
-    /// The system's own words, for the log and as a last resort on screen.
+    /// The system's own words, as a last resort on screen. They can hold an address: never logged.
     public var detail: String
+    /// The system's domain and number for it, for the log.
+    public var source = ""
 
     public init(kind: Kind, status: Int? = nil, detail: String = "") {
         self.kind = kind
@@ -31,6 +33,12 @@ public struct PlayerFailure: Error, Equatable, Sendable {
     /// From what AVFoundation reports: the error, and the last line of the item's error log, which
     /// alone names the HTTP answer.
     public static func read(domain: String, code: Int, text: String, logStatus: Int? = nil, logComment: String? = nil) -> PlayerFailure {
+        var failure = meaning(domain: domain, code: code, text: text, logStatus: logStatus, logComment: logComment)
+        failure.source = "\(domain) \(code)"
+        return failure
+    }
+
+    private static func meaning(domain: String, code: Int, text: String, logStatus: Int?, logComment: String?) -> PlayerFailure {
         let inComment = logComment.flatMap { http.first(in: $0)?.groups[1] }.flatMap { Int($0) }
         let numbers = [logStatus, code].compactMap { $0 }
         let status = inComment ?? logStatus.flatMap { (400...599).contains($0) ? $0 : nil }

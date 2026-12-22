@@ -274,7 +274,8 @@ final class PlayerViewController: UIViewController {
             banner.isHidden = true
         }
         busy.isHidden = hasError || !state.isBusy
-        busy.text = state.isReauthorizing ? Copy.Player.reauthorizing : state.status == .loading ? Copy.loading : Copy.Player.buffering
+        busy.text = state.isReauthorizing ? Copy.Player.reauthorizing : state.isReopening ? Copy.Player.reopening
+            : state.status == .loading ? Copy.loading : Copy.Player.buffering
         paused.isHidden = hasError || isLive || state.status != .paused
         limited.isHidden = hasError || !state.isRateLimited
 

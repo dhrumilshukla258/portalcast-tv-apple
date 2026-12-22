@@ -103,8 +103,8 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | What a finished episode writes, how rows are read, sent and kept until stored: one rule for all apps | data/repo/ShowProgress.kt; playback/NextEpisode.kt, ProgressOutbox.kt, DefaultProgressReporter.kt; docs/api-contract.md 6.2 (8b13b48) | done |
 | Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | done |
 | Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | done |
-| End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | done |
-| 401/403: a new address once, from the same spot, paused if it was; 429, 502, 503: 1, 2, 4, 5 s, 10 times; 404, 500: 3 times; server not reached: 0 to 5 s, 10 times | ui/player/PlayerViewModel.kt `handleError`; playback/PlayerFactory.kt `PortalcastLoadErrorPolicy` | done |
+| End of a movie or the last episode closes the player; a live stream that ends is opened again after 1, 2, 4 ... 30 s: "The channel stopped. Trying again…" | ui/player/PlayerViewModel.kt `onEnded`; playback/StreamTries.kt | done |
+| 401/403: a new address once, and again after a minute of playing, from the same spot, paused if it was; 429, 502, 503: 1, 2, 4, 5 s, 10 times; 404, 500: 3 times; server not reached: 0 to 5 s, 10 times | ui/player/PlayerViewModel.kt `handleError`; playback/PlayerFactory.kt `PortalcastLoadErrorPolicy` | done |
 | Retry before anything played starts where it was asked to | ui/player/PlayerViewModel.kt `retry`, `startMs` | done |
 | A channel plays from the newest list, whichever page it is picked on | data/repo/DefaultLiveRepository.kt `newest`; playback/DefaultStreamResolver.kt | done |
 | Error panel "Playback problem", Retry (focused) and Back; the texts per answer | ui/player/PlayerScreen.kt:580-599; PlayerViewModel.kt:917-933 | done |

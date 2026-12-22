@@ -73,6 +73,18 @@ final class ApiTests: XCTestCase {
         XCTAssertNil(session, "refused with a new token: it is over")
     }
 
+    func testPairedAnewMeanwhileTheNewSessionStays() async throws {
+        let transport = PairsMeanwhile()
+        var old = Sample.session()
+        old.refreshIssuedAt = .distantPast
+        let client = Sample.client(over: transport, session: old)
+        await transport.watch(client.keeper)
+        let refused = await apiError { try await AccountApi(client: client).refreshProfile() }
+        XCTAssertEqual(refused, .unauthorized("Unauthorized"))
+        let session = await client.keeper.state.session
+        XCTAssertEqual(session?.refreshToken, "refresh-b")
+    }
+
     func testErrors() async throws {
         let fake = FakeServer { _ in .json("", status: 302) }
         let client = Sample.client(fake)
@@ -315,6 +327,21 @@ final class PairingTests: XCTestCase {
         XCTAssertEqual(state, SessionState(server: "http://tv.example.com:3000", session: nil))
         let bad = await apiError { try await AccountApi(client: client).connect(to: " ") }
         XCTAssertEqual(bad, .noServer)
+    }
+}
+
+/// Refuses everything; before its first answer somebody else is signed in.
+private actor PairsMeanwhile: HTTPTransport {
+    private var keeper: SessionKeeper?
+
+    func watch(_ keeper: SessionKeeper) { self.keeper = keeper }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        if let keeper {
+            self.keeper = nil
+            await keeper.signIn(accessToken: Sample.token(endsIn: 3600, name: "b"), refreshToken: "refresh-b", user: User(id: 2))
+        }
+        return .json("{}", status: request.url.contains("refresh") ? 503 : 401)
     }
 }
 

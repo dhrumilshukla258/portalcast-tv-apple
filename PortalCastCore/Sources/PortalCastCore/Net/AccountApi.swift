@@ -33,15 +33,21 @@ public struct AccountApi: Sendable {
     /// with the old one still there the server could not renew it now, which ends nothing.
     @discardableResult
     public func refreshProfile() async throws -> Preferences {
-        let before = await client.keeper.state.session?.accessToken
+        let before = await client.keeper.state.session
         do {
             let profile = try await client.get("/api/user/profile", as: Profile.self)
-            await client.keeper.setUser(profile.user)
+            if await isStill(before) { await client.keeper.setUser(profile.user) }
             return profile.preferences ?? Preferences()
         } catch ApiError.unauthorized(let message) {
-            if await client.keeper.state.session?.accessToken != before { await client.keeper.signOut() }
+            if await isStill(before), await client.keeper.state.session?.accessToken != before?.accessToken { await client.keeper.signOut() }
             throw ApiError.unauthorized(message)
         }
+    }
+
+    /// Not signed out or paired anew since: an answer is about the session it was asked for.
+    private func isStill(_ session: Session?) async -> Bool {
+        guard let session, let now = await client.keeper.state.session else { return false }
+        return now.refreshIssuedAt == session.refreshIssuedAt
     }
 
     // MARK: The viewer's own subtitle accounts

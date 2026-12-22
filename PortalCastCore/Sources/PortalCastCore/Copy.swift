@@ -160,6 +160,7 @@ public enum Copy {
     public enum Player {
         public static let problem = "Playback problem"
         public static let reauthorizing = "Re-authorizing stream…"
+        public static let reopening = "The channel stopped. Trying again…"
         public static let buffering = "Buffering…"
         public static let paused = "Paused"
         public static let rateLimited = "Server is rate limiting, retrying…"

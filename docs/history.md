@@ -402,3 +402,12 @@ Append only: what, why, how it was checked.
 - A server that cannot renew the token at a start (503, 429) no longer signs the viewer out.
 - Tests: `PlaybackTests`, `PlayerTests`, `LiveTests`, each with "server restarted, channel pressed, new link plays" or its part
   of it. **Not compiled yet.** What AVPlayer reports when a playing stream is refused needs a real device.
+
+## 2026-12-22: after the review of the restart work
+
+- Closing the player ends the search for the next episode; its late answer started one with no player on screen.
+- A stream that opens and is refused each time was asked for without end, a channel that ends at once was opened again without
+  a pause. Both start anew only after a minute of playing now (`StreamTries`); the player says that it tries again.
+- Wound back to the beginning, a stream that fails starts there again. An account's late answer leaves a newer session alone.
+- The system's error text, which can hold an address, is no longer logged: only its domain and number.
+- Tests for each but the log in `PlayerTests`, `PlaybackTests`, `ApiTests`. **Not compiled yet.**

@@ -261,12 +261,66 @@ final class PlayerTests: XCTestCase {
         try await wait { r.engine.loads.count == 2 }
         XCTAssertFalse(r.engine.plays)
         r.model.play()
-        // It stopped by itself this time.
+        // Steady for a minute, then it stopped by itself.
         r.engine.onEvent?(.ready)
+        for _ in 0..<60 { r.model.tick() }
         r.engine.onEvent?(.paused)
         r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
         try await wait { r.engine.loads.count == 3 }
         XCTAssertTrue(r.engine.plays)
+        r.model.leave()
+    }
+
+    func testAStreamThatOpensAndIsRefusedEachTimeIsAskedForOnce() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 0)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 403)))
+        try await wait { r.engine.loads.count == 2 }
+        r.engine.open(durationMs: 0)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 403)))
+        XCTAssertEqual(r.model.state.error, "Stream authorization expired (HTTP 403)")
+        r.model.leave()
+    }
+
+    func testALiveStreamThatEndsIsOpenedAgainAndSaysSo() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 0)
+        r.engine.onEvent?(.ended)
+        XCTAssertTrue(r.model.state.isReopening)
+        XCTAssertTrue(r.model.state.isBusy)
+        try await wait { r.engine.loads.count == 2 }
+        r.engine.open(durationMs: 0)
+        XCTAssertFalse(r.model.state.isReopening)
+        r.model.leave()
+    }
+
+    func testTheNextEpisodeDoesNotStartAfterThePlayerClosed() async throws {
+        let r = rig(episode())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.model.playNextEpisode()
+        r.model.leave()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(r.engine.loads.count, 1)
+        XCTAssertTrue(r.engine.isStopped)
+    }
+
+    func testWoundBackToTheBeginningItStartsThereAgain() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 500_000)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.positionMs = 5_000
+        r.engine.open(durationMs: 3_600_000)
+        r.model.seek(byMs: -10_000)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .unreadable)))
+        XCTAssertNotNil(r.model.state.error)
+        r.model.retry()
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].startMs, 0)
         r.model.leave()
     }
 

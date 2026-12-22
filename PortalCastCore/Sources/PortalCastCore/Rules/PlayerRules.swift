@@ -78,6 +78,40 @@ public enum PlayerRules {
     }
 }
 
+/// What the player does again by itself for one stream, and when that starts anew: after a minute of playing.
+/// That it opened is not enough: one that opens and is refused, or ends, each time would go round without end
+/// (Android: playback/StreamTries.kt).
+public struct StreamTries: Equatable, Sendable {
+    public static let steadyMs: Int64 = 60_000
+
+    private var hasAskedAnew = false
+    private var ends = 0
+    private var playedMs: Int64 = 0
+
+    public init() {}
+
+    public mutating func opened() { playedMs = 0 }
+
+    public mutating func played(ms: Int64) {
+        playedMs += ms
+        guard playedMs >= Self.steadyMs else { return }
+        hasAskedAnew = false
+        ends = 0
+    }
+
+    /// A refused address is asked for anew once.
+    public mutating func mayAskAnew() -> Bool {
+        defer { hasAskedAnew = true }
+        return !hasAskedAnew
+    }
+
+    /// A live stream ended: 1, 2, 4 ... 30 s until it is opened again.
+    public mutating func reopenPauseMs() -> Int64 {
+        defer { ends += 1 }
+        return min(1_000 << Int64(min(ends, 5)), 30_000)
+    }
+}
+
 /// The picture being played, in words (Android: ui/player/VideoStats.kt).
 public enum VideoStats {
     public static func label(width: Int, height: Int) -> String {
