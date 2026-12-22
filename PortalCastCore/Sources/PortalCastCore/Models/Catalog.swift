@@ -160,6 +160,17 @@ struct Variants: Decodable, Sendable {
     }
 }
 
+struct Cards: Decodable, Sendable {
+    let data: [MediaItem]
+
+    enum CodingKeys: String, CodingKey { case data }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        data = c.list(.data)
+    }
+}
+
 struct ContentIds: Decodable, Sendable {
     let ids: [String]
 

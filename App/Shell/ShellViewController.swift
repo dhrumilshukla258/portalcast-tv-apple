@@ -158,17 +158,31 @@ final class ShellViewController: UIViewController {
     private func makePage(for tab: HomeTab) -> any ShellPage {
         switch tab {
         case .discover, .movies, .series:
-            let page = HomeViewController(app: app, server: server, tab: tab) { [weak self] in self?.open($0.displayTitle, $0.overview) }
+            let page = HomeViewController(app: app, server: server, tab: tab) { [weak self] in self?.open($0) }
             page.onChip = { [weak self] in self?.press(chip: $0) }
             page.onOpenPerson = { [weak self] in self?.open($0.name, $0.knownFor) }
             page.onOpenCast = { [weak self] in self?.open(Copy.Home.cast, nil) }
             return page
-        case .live, .sports, .search, .mylist, .people:
+        case .live: return ChannelsPage(app: app)
+        case .sports, .search, .mylist, .people:
             return PagePlaceholder(title: tab.title)
         }
     }
 
-    /// Until title and person pages are built.
+    private func open(_ item: MediaItem) {
+        let isSeries = item.isSeries == true || item.discoverType == "series"
+        guard !isSeries else { return open(item.displayTitle, item.overview) }
+        let page = MovieViewController(
+            item: item, app: app, server: server, onOpen: { [weak self] in self?.open($0) },
+            onOpenPerson: { [weak self] in self?.open($0.name, $0.role) }
+        )
+        navigationController?.pushViewController(page, animated: true)
+    }
+
+    /// The page has something to focus now, or no longer.
+    func pageChanged() { updateStrips() }
+
+    /// Until series and person pages are built.
     private func open(_ title: String, _ text: String?) {
         navigationController?.pushViewController(DetailPlaceholder(title: title, text: text), animated: true)
     }

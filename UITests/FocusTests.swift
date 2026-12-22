@@ -1,9 +1,9 @@
 import XCTest
 
-/// target/screens of this checkout. The last run's pictures of these tests go first.
+/// screens of this checkout. The last run's pictures of these tests go first.
 private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("target/screens")
+        .appendingPathComponent("screens")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     where picture.lastPathComponent.hasPrefix("ui-") {
@@ -16,14 +16,36 @@ private let pictureFolder = Result {
 /// every title is known: rows Watching, Alpha, Beta, Person (Cast), Gamma, Drama, Crime.
 @MainActor
 final class FocusTests: XCTestCase {
+    /// Left running by a test that went back to where it began, for the next one: a start takes
+    /// longer than most of the walks. A test that fails or ends elsewhere leaves nothing.
+    private static var running: XCUIApplication?
+
     private func launch() -> XCUIApplication {
         continueAfterFailure = false
         _ = pictureFolder
+        if let app = Self.running {
+            Self.running = nil
+            if app.state == .runningForeground { return app }
+        }
         let app = XCUIApplication()
         app.launchArguments = ["-canned-answers"]
         app.launch()
         expectFocus("Home", in: app)
         return app
+    }
+
+    /// From a card of the Alpha row: its first card, then up to the tabs. Every row is at its first
+    /// card then, as after a start.
+    private func leaveFromAlpha(_ card: Int, _ app: XCUIApplication) {
+        press(.left, times: card - 1)
+        expectFocus("Alpha 1", in: app)
+        press(.up, times: 3)
+        leaveRunning(app)
+    }
+
+    private func leaveRunning(_ app: XCUIApplication) {
+        expectFocus("Home", in: app)
+        Self.running = app
     }
 
     private func press(_ button: XCUIRemote.Button, times: Int = 1) {
@@ -86,6 +108,7 @@ final class FocusTests: XCTestCase {
             press(.up)
             expectFocus(stop, in: app)
         }
+        leaveRunning(app)
     }
 
     func testARowKeepsItsPlace() {
@@ -101,7 +124,7 @@ final class FocusTests: XCTestCase {
         press(.up)
         expectFocus("Alpha 4", in: app)
         press(.left, times: 5)
-        expectFocus("Alpha 1", in: app)
+        leaveFromAlpha(1, app)
     }
 
     func testFocusComesBackFromATitle() {
@@ -110,10 +133,45 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Alpha 2", in: app)
         press(.select)
-        expectFocus("Back", in: app)
+        expectFocus("Play", in: app)
         XCTAssertTrue(app.staticTexts["Alpha 2"].exists)
+        press(.right)
+        expectFocus("+ My List", in: app)
         press(.menu)
         expectFocus("Alpha 2", in: app)
+        leaveFromAlpha(2, app)
+    }
+
+    /// The canned server has no film to give: the panel says so, and Back leads to the page.
+    func testThePlayerOpensAndCloses() {
+        let app = launch()
+        press(.down, times: 3)
+        press(.select)
+        expectFocus("Play", in: app)
+        press(.select)
+        expectFocus("Retry", in: app)
+        keepScreen("player-problem")
+        press(.menu)
+        expectFocus("Play", in: app)
+        press(.menu)
+        leaveFromAlpha(1, app)
+    }
+
+    func testDownFromLiveTVReachesTheChannels() {
+        let app = launch()
+        press(.right)
+        expectFocus("Live TV", in: app)
+        Thread.sleep(forTimeInterval: 1)
+        press(.down)
+        expectFocus("Channel 1", in: app)
+        press(.down)
+        expectFocus("Channel 2", in: app)
+        press(.up, times: 2)
+        expectFocus("Live TV", in: app)
+        press(.left)
+        // Resting on the tab opens its page.
+        Thread.sleep(forTimeInterval: 1)
+        leaveRunning(app)
     }
 
     func testVersionsAreOffered() {
@@ -126,6 +184,7 @@ final class FocusTests: XCTestCase {
         keepScreen("versions")
         press(.menu)
         expectFocus("Alpha 3", in: app)
+        leaveFromAlpha(3, app)
     }
 
     func testSeeAllAndBack() {
@@ -138,6 +197,7 @@ final class FocusTests: XCTestCase {
         keepScreen("see-all")
         press(.menu)
         expectFocus("See all", in: app)
+        leaveFromAlpha(11, app)
     }
 
     func testAChipKeepsTheFocus() {

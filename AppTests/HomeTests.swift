@@ -104,15 +104,15 @@ final class HomeTests: XCTestCase {
     }
 
     func testACardThatCannotBeOpenedSaysWhy() async throws {
-        let model = HomeModel(api: makeApp(Server(Self.answers)).portal, type: nil)
+        let opener = TitleOpener(api: makeApp(Server(Self.answers)).portal)
         var opened: [MediaItem] = []
-        model.onOpen = { opened.append($0) }
+        opener.onOpen = { opened.append($0) }
         var item = MediaItem(id: "movie_1", name: "The Film")
         item.type = "movie"
-        model.open(item)
-        XCTAssertTrue(model.state.isOpening)
-        try await wait { !model.state.isOpening }
-        XCTAssertEqual(model.state.openError, "Couldn't open \"The Film\": Not Found")
+        opener.open(item)
+        XCTAssertTrue(opener.state.isOpening)
+        try await wait { !opener.state.isOpening }
+        XCTAssertEqual(opener.state.error, "Couldn't open \"The Film\": Not Found")
         XCTAssertTrue(opened.isEmpty)
     }
 

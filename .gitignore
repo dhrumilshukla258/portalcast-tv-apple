@@ -7,3 +7,6 @@ xcuserdata/
 *.xcuserstate
 *.xcresult
 Config/Signing.xcconfig
+
+# Pictures the tests take
+/screens/

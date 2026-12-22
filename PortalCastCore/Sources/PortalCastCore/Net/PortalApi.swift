@@ -91,6 +91,28 @@ public struct PortalApi: Sendable {
         return (try await ask(ChannelGroup.allId), ChannelGroup.allId)
     }
 
+    // MARK: A title's page
+
+    /// `kind`: "movie" or "series", for an item without its catalog id.
+    public func details(of item: MediaItem, kind: String) async throws -> TitleDetails {
+        let query: Query = item.catalogId == nil ? [("type", kind), ("raw", item.rawId)] : [("id", item.catalogId)]
+        return try await client.get("/api/v2/discover/details", query)
+    }
+
+    public func similar(to id: String) async throws -> [MediaItem] {
+        let answer: Cards = try await cached("/api/v2/discover/similar", [("id", id)])
+        return answer.data
+    }
+
+    /// What is in My List. It changes from any device, so it is never kept.
+    public func listIds() async throws -> Set<String> {
+        Set(try await client.get("/api/user/list/ids", as: ContentIds.self).ids)
+    }
+
+    public func setInList(_ id: String, _ isInList: Bool) async throws {
+        try await client.send(isInList ? "PUT" : "DELETE", "/api/user/list/" + WebAddress.escaped(id))
+    }
+
     // MARK: Files and links
 
     /// The file to play for a movie of a list; its id is not always the movie's.

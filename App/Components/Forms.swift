@@ -50,6 +50,44 @@ struct FormError: View {
     }
 }
 
+/// A button as wide as its title.
+struct FittedButton: View {
+    let title: String
+    let kind: FormButtonStyle.Kind
+    let isWorking: Bool
+    let act: () -> Void
+
+    var body: some View {
+        Button(title, action: act)
+            .buttonStyle(FormButtonStyle(kind: kind, isWorking: isWorking))
+            .fixedSize()
+    }
+}
+
+/// A block of the page that can be pressed: a light ground and a ring with focus.
+struct QuietButtonStyle: ButtonStyle {
+    var scale: CGFloat = 1
+
+    func makeBody(configuration: Configuration) -> some View { Look(scale: scale, label: configuration.label) }
+
+    private struct Look: View {
+        let scale: CGFloat
+        let label: ButtonStyleConfiguration.Label
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Layout.points(10))
+            label
+                .background(isFocused ? Color(FixedColor.glassFillFocused) : .clear, in: shape)
+                .overlay {
+                    if isFocused { shape.strokeBorder(Color(Theme.current.palette.focus), lineWidth: Layout.points(2)) }
+                }
+                .scaleEffect(isFocused ? scale : 1)
+                .animation(.easeOut(duration: Design.focusTime), value: isFocused)
+        }
+    }
+}
+
 /// The app's button: with focus it takes the theme's main colour, a ring and a little size
 /// (Android: ui/components/TvButton.kt).
 struct FormButtonStyle: ButtonStyle {

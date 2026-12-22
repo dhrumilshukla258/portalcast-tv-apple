@@ -96,6 +96,16 @@ public enum Copy {
         public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
     }
 
+    public enum Title {
+        public static let addToList = "+ My List"
+        public static let inList = "✓ In My List"
+        public static let listFailed = "Couldn't update My List"
+        public static let castAndCrew = "Cast & crew"
+        public static let moreLikeThis = "More Like This"
+        public static let moreAboutFilm = "OK: more about the film"
+        public static let readHint = "Up / Down to scroll · Back to close"
+    }
+
     public enum Player {
         public static let problem = "Playback problem"
         public static let reauthorizing = "Re-authorizing stream…"

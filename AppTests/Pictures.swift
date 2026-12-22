@@ -1,11 +1,11 @@
 import UIKit
 import XCTest
 
-/// target/screens of this checkout, where the build service lists the pictures as outputs. It stays
+/// screens of this checkout, where the build service lists the pictures as outputs. It stays
 /// between runs, so the last run's go first; UITests looks after its own ("ui-…").
 private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("target/screens")
+        .appendingPathComponent("screens")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     where !picture.lastPathComponent.hasPrefix("ui-") {

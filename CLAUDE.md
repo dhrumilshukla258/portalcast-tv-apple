@@ -18,7 +18,7 @@ The Android TV app (`../portalcast-tv-android`) is the specification: same scree
 | `PortalCastCore/` | Swift package, Foundation only: models, networking behind `HTTPTransport`, session, pairing, progress, all rules, all words (`Copy.swift`), colours and sizes (`Design.swift`) |
 | `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels`, `episode-order`, `season-number` and `rating-label` are the files the Android and web repos run too: never edit them here, copy them again |
 | `App/` | The app: UIKit, SwiftUI for forms |
-| `AppTests/` | Tests that need the app; they leave pictures of the screens in `target/screens/` |
+| `AppTests/` | Tests that need the app; they leave pictures of the screens in `screens/` |
 | `UITests/` | The remote walks through the app, which answers itself then (`App/Debug/CannedServer.swift`, debug builds only) |
 | `PortalCast.xcodeproj` | Hand-kept. `App/`, `AppTests/` and `UITests/` are synchronized folders: adding a file needs no change |
 | `Config/` | Build settings and Info.plist. `Signing.xcconfig` (team id) is not in git |

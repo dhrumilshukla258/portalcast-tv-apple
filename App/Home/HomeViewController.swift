@@ -41,6 +41,7 @@ final class HomeViewController: UIViewController, ShellPage {
     private var wanted: [any UIFocusEnvironment]?
     private var picker: UIViewController?
 
+    private var onOpen: ((MediaItem) -> Void)?
     var onChip: ((HomeTab) -> Void)?
     var onOpenPerson: ((PersonHit) -> Void)?
     var onOpenCast: (() -> Void)?
@@ -50,7 +51,9 @@ final class HomeViewController: UIViewController, ShellPage {
         self.server = server
         model = HomeModel(api: app.portal, type: tab == .movies ? "movie" : tab == .series ? "series" : nil)
         super.init(nibName: nil, bundle: nil)
-        model.onOpen = onOpen
+        self.onOpen = onOpen
+        model.opener.onOpen = onOpen
+        model.opener.onChange = { [weak self] in self?.update() }
         model.onChange = { [weak self] in self?.update() }
     }
 
@@ -187,8 +190,9 @@ final class HomeViewController: UIViewController, ShellPage {
         statusText.textColor = UIColor(state.error != nil && !state.isLoading ? palette.error : palette.textMuted)
         retry.isHidden = state.isLoading || state.error == nil
 
-        notice.text = state.isOpening ? Copy.Home.opening : state.openError
-        notice.textColor = UIColor(state.openError == nil ? palette.text : palette.error)
+        let opening = model.opener.state
+        notice.text = opening.isOpening ? Copy.Home.opening : opening.error
+        notice.textColor = UIColor(opening.error == nil ? palette.text : palette.error)
         notice.isHidden = notice.text == nil
 
         if hero == nil || !isFocusInRows { show(fallbackHero) }
@@ -247,8 +251,9 @@ final class HomeViewController: UIViewController, ShellPage {
 
     private func select(_ card: Card, in row: RowView) {
         switch card {
-        case .watching(let entry): model.open(entry)
-        case .title(let item): model.open(item)
+        // Its page has Resume, so nothing is looked up first.
+        case .watching(let entry): onOpen?(entry.target)
+        case .title(let item): model.opener.open(item)
         case .face(let person): onOpenPerson?(person)
         case .seeAll:
             if row.content.kind == .faces { onOpenCast?() } else { openGrid(of: row.content.id) }
@@ -357,7 +362,7 @@ final class HomeViewController: UIViewController, ShellPage {
     private func openGrid(of id: String) {
         guard let row = model.state.rows.first(where: { $0.id == id }) else { return }
         let grid = TitleGrid(title: row.title, server: server)
-        grid.onSelect = { [weak self] in self?.model.open($0) }
+        grid.onSelect = { [weak self] in self?.model.opener.open($0) }
         grid.onFocus = { [weak self] in self?.show(Hero($0)) }
         grid.onNearEnd = { [weak self] in self?.model.rowNearsItsEnd(id) }
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -397,15 +402,15 @@ final class HomeViewController: UIViewController, ShellPage {
     }
 
     private func updatePicker() {
-        guard let versions = model.state.versions else {
+        guard let versions = model.opener.state.versions else {
             picker?.dismiss(animated: true)
             picker = nil
             return
         }
         guard picker == nil else { return }
         let picker = VersionPicker.controller(
-            versions: versions, server: server, onPick: { [weak self] in self?.model.pick($0) },
-            onDismiss: { [weak self] in self?.model.dismissVersions() }
+            versions: versions, server: server, onPick: { [weak self] in self?.model.opener.pick($0) },
+            onDismiss: { [weak self] in self?.model.opener.dismissVersions() }
         )
         self.picker = picker
         present(picker, animated: true)

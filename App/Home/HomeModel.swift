@@ -13,10 +13,6 @@ final class HomeModel {
         var hidden: Set<String> = []
         var error: String?
         var hint: String?
-        var isOpening = false
-        var openError: String?
-        /// The title's versions, to pick one of.
-        var versions: [MediaItem]?
 
         var visibleRows: [HomeRow] { rows.filter(\.isVisible) }
         var isEmpty: Bool { watching.isEmpty && visibleRows.isEmpty }
@@ -27,8 +23,7 @@ final class HomeModel {
         didSet { if state != oldValue { onChange?() } }
     }
     var onChange: (() -> Void)?
-    /// A title is ready for its page.
-    var onOpen: ((MediaItem) -> Void)?
+    let opener: TitleOpener
 
     private let api: PortalApi
     private var isStarted = false
@@ -39,6 +34,7 @@ final class HomeModel {
     init(api: PortalApi, type: String?) {
         self.api = api
         self.type = type
+        opener = TitleOpener(api: api)
     }
 
     /// On screen: everything the first time, later only what was watched since.
@@ -177,48 +173,5 @@ final class HomeModel {
 
     private func endTurn() {
         if waiting.isEmpty { rowFetches -= 1 } else { waiting.removeFirst().resume() }
-    }
-
-    // MARK: Opening
-
-    /// A card: its versions to pick from when there are several, else its page.
-    func open(_ item: MediaItem) {
-        if state.isOpening { return }
-        state.isOpening = true
-        state.openError = nil
-        Task {
-            let versions = (try? await api.variants(of: item.id)) ?? []
-            if versions.count > 1 {
-                state.isOpening = false
-                state.versions = versions
-            } else {
-                await resolve(item)
-            }
-        }
-    }
-
-    func pick(_ version: MediaItem) {
-        state.versions = nil
-        state.isOpening = true
-        Task { await resolve(version) }
-    }
-
-    func dismissVersions() { state.versions = nil }
-
-    /// Its page has Resume, so nothing is looked up first.
-    func open(_ entry: ContinueEntry) { onOpen?(entry.target) }
-
-    private func resolve(_ item: MediaItem) async {
-        do {
-            let title = try await api.open(item)
-            state.isOpening = false
-            onOpen?(title)
-        } catch {
-            state.isOpening = false
-            let message = Copy.Home.couldNotOpen(item.displayTitle, HomeRules.message(for: error.asApiError))
-            state.openError = message
-            try? await Task.sleep(for: .seconds(4))
-            if state.openError == message { state.openError = nil }
-        }
     }
 }

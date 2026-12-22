@@ -77,6 +77,19 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(try JSONValue.of(meta), try JSONDecoder().decode(JSONValue.self, from: Data(expected.utf8)))
     }
 
+    func testATitleSPageInWords() throws {
+        let json = #"{"ageRating":"PG-13","studios":"One, Two, Three","collection":"The Films","cast":[{"id":1,"name":"Ann","role":"Hero"},{"name":"Bob","role":""}],"directors":[{"id":1,"name":"Ann"}],"writersPeople":[{"id":3,"name":"Cat"}]}"#
+        let details = try JSONDecoder().decode(TitleDetails.self, from: Data(json.utf8))
+        var item = MediaItem(id: "1", name: "The Film")
+        item.description = "About things."
+        item.director = "N/A"
+        item.country = "US"
+        XCTAssertEqual(TitlePageRules.facts(item: item, details: details), "PG-13  ·  One, Two  ·  The Films")
+        XCTAssertEqual(TitlePageRules.credits(item: item, details: details), ["Cast: Ann (Hero), Bob", "Country: US"])
+        XCTAssertEqual(TitlePageRules.people(of: details).map(\.line), ["Hero", nil, "Director", "Writer"])
+        XCTAssertEqual(TitlePageRules.about(item: item, details: details), "About things.\n\nCast: Ann (Hero), Bob\n\nCountry: US\n\nStudio: One, Two, Three")
+    }
+
     func testAPreferenceChangeLeavesOutWhatIsNotSet() throws {
         var change = Preferences()
         change.favorites = ["1", "2"]

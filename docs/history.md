@@ -77,3 +77,17 @@ Append only: what, why, how it was checked.
   start at a place, facts of the picture, seek, end; and a file that is no film.
 - Not there yet: subtitles and audio tracks, now and next in the banner, HLS clips for the tests.
 - **Not compiled, no test has run.**
+
+## 2026-12-22: the movie page, a plain channel list, faster tests
+
+- kiln job 1923 (tvos, 8f17e2f), as the lead reports it: build, app tests and focus tests pass; build 203 s,
+  tests 180 s.
+- The movie page in SwiftUI: file always looked up, Resume / Play from start, My List, the text in full,
+  Cast & crew, More Like This. Opening a card is `TitleOpener` now, shared by Home and this page.
+- Live TV lists every channel and plays it; groups, guide and favourites are M4.
+- kiln builds once (`build-for-testing`, then `test-without-building`), and a focus test that walked back to
+  where it began leaves the app running for the next one. The gain is not measured yet.
+- The tests' pictures go to `screens/`: in kiln's `outputs` a leading `target/` means its cargo folder, which is
+  why none arrived.
+- Open from M2: resuming between Android TV and here on a real server, and HLS clips (fMP4 and TS) in the tests.
+- **This and the player before it are not compiled yet.**

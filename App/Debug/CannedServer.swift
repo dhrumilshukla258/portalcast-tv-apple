@@ -45,6 +45,11 @@ struct CannedServer: HTTPTransport {
         case "/api/user/progress":
             let rows = (1...3).map(Self.watched)
             body = "[" + rows.joined(separator: ",") + "]"
+        case "/api/v2/channels":
+            let channels = (1...4).map { #"{"id":"\#($0)","name":"Channel \#($0)","number":\#($0),"cmd":"/live.m3u8?t=\#($0)"}"# }
+            body = "[" + channels.joined(separator: ",") + "]"
+        case "/api/user/list/ids":
+            body = #"{"ids":[]}"#
         case "/api/user/hidden":
             body = #"{"ids":[]}"#
         case "/api/user/profile":
