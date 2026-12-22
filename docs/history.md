@@ -254,3 +254,9 @@ Append only: what, why, how it was checked.
 - The second try for the series page (525e1c5) did not help: focus is still gone when it closes. The tabs keep bringing
   it back, and the test only tells of it (parity.md).
 - Home's Filters button lies as far from its chips as Settings from the tabs: the same guide.
+
+## 2026-12-22: the last Home at start
+
+- Home, Movies and Series keep their last rows and Continue Watching in a file each, in Caches (tvOS lets an app keep
+  nothing larger elsewhere), and show them until the new ones are there. Written only when something changed. Signing out
+  deletes them, and a file of another viewer or server is not used. **Not compiled yet.**

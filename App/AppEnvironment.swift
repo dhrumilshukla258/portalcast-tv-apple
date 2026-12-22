@@ -12,7 +12,8 @@ final class AppEnvironment {
             return AppEnvironment(storage: CannedServer.Viewer(), transport: CannedServer(), defaults: CannedServer.freshDefaults())
         }
         #endif
-        return AppEnvironment()
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        return AppEnvironment(homes: caches?.appendingPathComponent("homes"))
     }
 
     let account: AccountApi
@@ -22,6 +23,8 @@ final class AppEnvironment {
     let watched: WatchReporter
     /// Of Home, Movies and Series together.
     let filters = SharedFilter()
+    /// The last Home, for the next start; nil keeps none.
+    let homes: SavedHomes?
     private let userAgent: String
     private let directLive: DirectLive
     /// What this device remembers: the last tab, the last look.
@@ -29,13 +32,14 @@ final class AppEnvironment {
 
     init(
         storage: any SessionStorage = KeychainSessionStorage(), transport: any HTTPTransport = URLSessionTransport(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard, homes folder: URL? = nil
     ) {
         self.defaults = defaults
         userAgent = ApiClient.userAgent(
             version: Self.version, system: UIDevice.current.systemVersion, model: UIDevice.current.model
         )
         keeper = SessionKeeper(storage: storage, transport: transport, userAgent: userAgent)
+        if let folder { homes = SavedHomes(folder: folder, keeper: keeper) } else { homes = nil }
         let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent)
         account = AccountApi(client: client)
         portal = PortalApi(client: client)
@@ -70,6 +74,8 @@ final class AppEnvironment {
     func signOut() async {
         await watched.outbox.signedOut()
         await account.signOut()
+        // Last, when nothing can be saved for them any more.
+        await homes?.clear()
     }
 
     /// Settings: Live TV straight from the provider, where the server allows it. This device's own.

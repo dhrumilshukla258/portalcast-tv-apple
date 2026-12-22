@@ -41,6 +41,7 @@ final class HomeModel {
     let opener: TitleOpener
 
     private let api: PortalApi
+    private let homes: SavedHomes?
     private let shared: SharedFilter
     /// The change of the shared filters that is shown here.
     private var sharedSeen = 0
@@ -49,8 +50,9 @@ final class HomeModel {
     private var rowFetches = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    init(api: PortalApi, type: String?, shared: SharedFilter? = nil) {
+    init(api: PortalApi, type: String?, shared: SharedFilter? = nil, homes: SavedHomes? = nil) {
         self.api = api
+        self.homes = homes
         self.shared = shared ?? SharedFilter()
         self.type = type
         opener = TitleOpener(api: api)
@@ -73,13 +75,26 @@ final class HomeModel {
     func reload() {
         generation += 1
         let current = generation
+        let isCold = state.rows.isEmpty
         state.isLoading = true
         state.error = nil
         state.hint = nil
         state.rows = []
+        if isCold { Task { await showSaved(current) } }
         Task { await loadWatching() }
         Task { await loadPeople() }
         Task { await loadRows(current) }
+    }
+
+    /// The last Home, until the new one comes; never over rows that were faster.
+    private func showSaved(_ current: Int) async {
+        guard let saved = await homes?.read(type), current == generation else { return }
+        var next = state
+        if next.watching.isEmpty { next.watching = HomeRules.continueEntries(from: saved.watching, type: type) }
+        if next.isLoading, next.rows.isEmpty {
+            next.rows = HomeRules.rows(home: saved.home, recommendations: nil, whatsNew: saved.whatsNew, facets: nil)
+        }
+        state = next
     }
 
     private func loadRows(_ current: Int) async {
@@ -111,6 +126,12 @@ final class HomeModel {
             next.hint = Copy.Home.nothingYet
         }
         state = next
+        let (newHome, new) = (try? home.get(), try? whatsNew.get())
+        guard newHome != nil || new != nil else { return }
+        await homes?.change(type) {
+            $0.home = newHome
+            $0.whatsNew = new
+        }
     }
 
     private static func result<T: Sendable>(_ call: @Sendable () async throws -> T) async -> Result<T, ApiError> {
@@ -124,7 +145,9 @@ final class HomeModel {
     /// A failure keeps what is shown.
     private func loadWatching() async {
         guard let records = try? await api.progress() else { return }
-        state.watching = HomeRules.continueEntries(from: ShowProgress.continueRows(records), type: type)
+        let watching = ShowProgress.continueRows(records)
+        state.watching = HomeRules.continueEntries(from: watching, type: type)
+        await homes?.change(type) { $0.watching = watching }
     }
 
     private func loadPeople() async {

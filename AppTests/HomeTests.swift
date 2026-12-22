@@ -103,6 +103,35 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(broken.state.error, "Not Found")
     }
 
+    /// A second start shows the last Home before the server has said anything, and then the new one.
+    func testTheLastHomeIsShownAtOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("homes-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func start(_ server: Server) -> (AppEnvironment, HomeModel) {
+            let app = AppEnvironment(storage: CannedServer.Viewer(), transport: server, homes: folder)
+            return (app, HomeModel(api: app.portal, type: nil, homes: app.homes))
+        }
+        let (app, first) = start(Server(Self.answers))
+        first.appear()
+        try await wait { !first.state.isLoading && !first.state.watching.isEmpty }
+        for _ in 0..<300 {
+            if let saved = await app.homes?.read(nil), saved.home != nil, !saved.watching.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        let (again, second) = start(Server(Self.answers, slow: "/api/v2/home"))
+        second.appear()
+        try await wait { !second.state.rows.isEmpty }
+        XCTAssertTrue(second.state.isLoading, "the new one is still on its way")
+        XCTAssertEqual(second.state.rows.map(\.title), ["Top picks for you", "What's new"])
+        XCTAssertEqual(second.state.watching, first.state.watching)
+        try await wait { !second.state.isLoading }
+        XCTAssertEqual(second.state.rows.count, 6)
+        await again.homes?.clear()
+        let gone = await again.homes?.read(nil)
+        XCTAssertNil(gone)
+    }
+
     /// Set on one page, taken over by the next one with the genre's other name; Movies knows no channels.
     func testFiltersGoFromPageToPage() async throws {
         let server = Server(Self.answers)

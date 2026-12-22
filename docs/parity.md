@@ -21,7 +21,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | done |
 | A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | done (tvOS does this itself) |
 | Token renewed 5 min before its end and once after a 401, one request for all callers; a refused one signs out | data/net/AuthInterceptor.kt; TokenRefresher.kt; TokenAuthenticator.kt | core |
-| Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | done (nothing else is saved yet) |
+| Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | done |
 
 ## Tabs, chips, Back
 
@@ -65,7 +65,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | done |
 | Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | done |
 | Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | done |
-| The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | to do |
+| The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | done |
 | Empty and error texts | ui/discover/DiscoverViewModel.kt:462, 463 | done |
 
 ## Title pages
