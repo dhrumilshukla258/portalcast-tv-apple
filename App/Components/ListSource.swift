@@ -14,8 +14,17 @@ final class ListSource<Section: Hashable & Sendable, Card: Hashable & Sendable>:
         isShowing = true
         while let next = waiting {
             waiting = nil
+            // Often only "the next page is on its way" changed, told while a card is being shown.
+            if isShown(next) { continue }
             apply(next, animatingDifferences: false)
         }
         isShowing = false
+    }
+
+    /// Cards are compared whole, so equal ones look the same.
+    private func isShown(_ other: NSDiffableDataSourceSnapshot<Section, Card>) -> Bool {
+        let now = snapshot()
+        return now.sectionIdentifiers == other.sectionIdentifiers
+            && now.sectionIdentifiers.allSatisfy { now.itemIdentifiers(inSection: $0) == other.itemIdentifiers(inSection: $0) }
     }
 }

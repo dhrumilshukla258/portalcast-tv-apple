@@ -35,6 +35,7 @@ final class ListSourceTests: XCTestCase {
             source.show(snapshot)
         }
         pages.onNearEnd = show
+        list.layoutIfNeeded()
         show()
         list.layoutIfNeeded()
         XCTAssertEqual(source.snapshot().numberOfItems, 12, "every page came in, the newest last")
