@@ -41,11 +41,20 @@ Repos, side by side in one folder: [portalcast-tv-apple](https://github.com/dhru
 
 ## Build and test
 
-`kiln.toml` has the commands: platform `core` for the package (no simulator), `tvos` for the app and its
-tests. No package is downloaded. The simulator build is signed ad hoc, which needs no account and gives
-the tests a Keychain.
+Everything runs on kiln's Mac worker; `kiln.toml` has the commands. No package is downloaded. The simulator build is
+signed ad hoc, which needs no account and gives the tests a Keychain. What is built stays in `$CARGO_TARGET_DIR`.
+
+| Platform | When | Tests |
+|---|---|---|
+| `core` | `PortalCastCore/` changed | all of the package's (seconds, no simulator) |
+| `tvos` | `App/`, `AppTests/` or `UITests/` changed | those whose code changed since they last passed |
+| `tvos-all` | before a release | every one |
+
+`scripts/tvos-check.mjs` chooses for `tvos` and prints what it left out (`--list`: only prints). A test class runs again when
+a declaration it reaches changed. A walk (`UITests`) is tied to the pages it visits, the table `WALKS` in that script: **a new
+walk, or one that visits another page, gets its line there**; a walk without a line always runs.
 
 ## Where we differ (from the baseline)
 
-- Swift, not Rust: the gate is both platforms in `kiln.toml`, run by kiln's Mac worker (the lead submits).
+- Swift, not Rust: the gate is `core` and `tvos`, before a release `core` and `tvos-all` (the lead submits).
 - Work goes to the branch `beta`; the lead pushes.
