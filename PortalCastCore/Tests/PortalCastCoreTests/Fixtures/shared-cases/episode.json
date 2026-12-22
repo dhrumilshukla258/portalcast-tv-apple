@@ -1,0 +1,28 @@
+{
+  "about": "Number, title and air date read out of an episode's name. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "number", "in": {"name": "Episode 13. Friends and Family", "index": 0}, "out": 13, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "Episode 10.  Who's Pranking Who?", "index": 3}, "out": 10, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "S01E04 The Pilot", "index": 0}, "out": 4, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "Ep 7 - Night", "index": 0}, "out": 7, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "3. Third", "index": 0}, "out": 3, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "Some Title", "index": 0, "episode_num": 5}, "out": 5, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "Some Title", "index": 8}, "out": 9, "from": "EpisodeInfoTest.kt"},
+    {"rule": "number", "in": {"name": "Episode 1294. 25-07-2026 : Ep. 1294 - A Tough Time For Pushpa", "index": 0}, "out": 1294, "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 13. Friends and Family", "index": 0}, "out": "Friends and Family", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 10.  Who's Pranking Who?", "index": 3}, "out": "Who's Pranking Who?", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "S01E04 The Pilot", "index": 0}, "out": "The Pilot", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Ep 7 - Night", "index": 0}, "out": "Night", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 2", "index": 0}, "out": "Episode 2", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 15. Two and a Half Men: Season 12", "index": 14, "series": "Two and a Half Men"}, "out": "Episode 15", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 4. Season Finale", "index": 3, "series": "Lost"}, "out": "Season Finale", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "2026-05-26 - Kamini Secretly Plots", "index": 0, "series": "Kamali"}, "out": "Kamini Secretly Plots", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "2026-05-30 - Kamali", "index": 2, "series": "Kamali"}, "out": "Episode 3", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Episode 1294. 25-07-2026 : Ep. 1294 - A Tough Time For Pushpa", "index": 0}, "out": "A Tough Time For Pushpa", "from": "EpisodeInfoTest.kt"},
+    {"rule": "title", "in": {"name": "Kamali - October 19, 2026", "index": 461, "series": "Kamali"}, "out": "Episode 462", "from": "EpisodeInfoTest.kt"},
+    {"rule": "airDate", "in": {"name": "2026-05-26 - Kamini Secretly Plots", "index": 0}, "out": "26 May 2026", "from": "EpisodeInfoTest.kt"},
+    {"rule": "airDate", "in": {"name": "Episode 1294. 25-07-2026 : Ep. 1294 - A Tough Time For Pushpa", "index": 0}, "out": "25 Jul 2026", "from": "EpisodeInfoTest.kt"},
+    {"rule": "airDate", "in": {"name": "Episode 6. The Kim Cup", "index": 0}, "out": null, "from": "EpisodeInfoTest.kt"},
+    {"rule": "airDate", "in": {"name": "Kamali - October 19, 2026", "index": 0, "series": "Kamali"}, "out": "19 Oct 2026", "from": "EpisodeInfoTest.kt"}
+  ]
+}

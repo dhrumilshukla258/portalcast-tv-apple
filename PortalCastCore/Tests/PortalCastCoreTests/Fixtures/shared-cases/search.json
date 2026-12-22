@@ -1,0 +1,9 @@
+{
+  "about": "Grouping of versions and the recent searches. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "grouped", "in": ["Batman Begins Hindi", "Joker", "Batman Begins 4K", "Batman Begins"], "out": [{"title": "Batman Begins", "label": "3 versions", "versions": [0, 2, 3]}, {"title": "Joker", "versions": [1]}], "from": "SearchGroupingTest.kt"},
+    {"rule": "recent", "in": {"recent": ["q6", "q5", "q4", "q3", "q2", "q1"], "query": "Q3"}, "out": ["Q3", "q6", "q5", "q4", "q2", "q1"], "from": "SearchGroupingTest.kt"},
+    {"rule": "cleanedRecent", "in": ["Chhel", "Chhe", "Ch", "C", "weak hero"], "out": ["Chhel", "weak hero"], "from": "SearchGroupingTest.kt"},
+    {"rule": "cleanedRecent", "in": ["Batman", "batman", "Bat", "Joker", "J"], "out": ["Batman", "Joker"], "from": "SearchGroupingTest.kt"}
+  ]
+}

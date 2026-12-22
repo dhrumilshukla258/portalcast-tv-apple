@@ -1,0 +1,153 @@
+import Foundation
+import XCTest
+@testable import PortalCastCore
+
+/// The Android app's DefaultProgressReporterTest and DefaultStreamResolverTest.
+final class PlaybackTests: XCTestCase {
+    private let hour: Int64 = 3_600_000
+
+    private actor Rows {
+        var saved: [ProgressRecord] = []
+        var stored: [ProgressRecord] = []
+        func save(_ r: ProgressRecord) { saved.append(r) }
+        func store(_ rows: [ProgressRecord]) { stored = rows }
+        var ids: [String] { saved.map(\.mediaId) }
+        var positions: [Double] { saved.map(\.progress) }
+    }
+
+    private final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var seconds = 1_000.0
+        func pass(_ s: Double) { lock.withLock { seconds += s } }
+        var now: Date { lock.withLock { Date(timeIntervalSince1970: seconds) } }
+    }
+
+    private let rows = Rows()
+    private let clock = Clock()
+
+    private func reporter() -> ProgressReporter {
+        let (rows, clock) = (rows, clock)
+        return ProgressReporter(save: { await rows.save($0) }, read: { await rows.stored }, now: { clock.now })
+    }
+
+    private var movie: PlaybackSession {
+        var item = MediaItem(id: "m1", name: "Inception")
+        item.categoryId = "12"
+        return .movie(.init(item: item, file: MediaItem(id: "file-77"), category: "12"))
+    }
+
+    private var episode: PlaybackSession {
+        var third = MediaItem(id: "e3", name: "Secrets")
+        third.seriesNumber = 2
+        third.episodeNum = 3
+        var fourth = MediaItem(id: "e4", name: "Lies")
+        fourth.episodeNum = 4
+        var file = MediaItem(id: "ef-5")
+        file.containerExtension = "mkv"
+        return .episode(.init(
+            series: MediaItem(id: "s9", name: "Dark"), seasonId: "sea2", episode: third, file: file,
+            siblings: [third, fourth], category: "44", seasonNumber: 2
+        ))
+    }
+
+    func testSavesEvery30SecondsAndNotWhilePaused() async {
+        let r = reporter()
+        await r.playing(movie, positionMs: 5_000, durationMs: hour)
+        clock.pass(10)
+        await r.playing(movie, positionMs: 15_000, durationMs: hour)
+        var saved = await rows.positions
+        XCTAssertEqual(saved, [])
+        clock.pass(20)
+        await r.playing(movie, positionMs: 35_000, durationMs: hour)
+        clock.pass(30)
+        await r.playing(movie, positionMs: 36_000, durationMs: hour)
+        saved = await rows.positions
+        XCTAssertEqual(saved, [35], "it hardly moved")
+        clock.pass(30)
+        await r.playing(movie, positionMs: 66_000, durationMs: hour)
+        saved = await rows.positions
+        XCTAssertEqual(saved, [35, 66])
+    }
+
+    func testLeavingSavesAtOnceAndStartsThe30SecondsAgain() async {
+        let r = reporter()
+        await r.playing(movie, positionMs: 3_000, durationMs: hour)
+        clock.pass(25)
+        await r.flush(movie, positionMs: 28_000, durationMs: hour)
+        clock.pass(10)
+        await r.playing(movie, positionMs: 38_000, durationMs: hour)
+        let saved = await rows.positions
+        XCTAssertEqual(saved, [28])
+        await r.flush(movie, positionMs: 2_000, durationMs: hour)
+        await r.flush(movie, positionMs: hour * 95 / 100, durationMs: hour)
+        let after = await rows.positions
+        XCTAssertEqual(after, [28], "too early and too late are no positions")
+    }
+
+    func testAnEpisodeHasTwoRowsAndLiveNone() async {
+        let r = reporter()
+        await r.flush(episode, positionMs: 600_000, durationMs: 2_400_000)
+        await r.completed(episode, durationMs: 2_400_000)
+        await r.flush(.live(Channel(id: "1"), list: []), positionMs: 600_000, durationMs: hour)
+        let saved = await rows.saved
+        XCTAssertEqual(saved.map(\.mediaId), ["ef-5", "s9", "ef-5", "s9"])
+        XCTAssertEqual(saved.map(\.completed), [false, false, true, true])
+        XCTAssertEqual(saved[0].meta, saved[1].meta)
+        XCTAssertEqual(saved[0].meta.seriesNumber, 2)
+        XCTAssertEqual(saved[2].progress, 2400)
+    }
+
+    func testWhereToGoOn() async {
+        let r = reporter()
+        await rows.store([ProgressRecord(mediaId: "s9", progress: 999), ProgressRecord(mediaId: "m1", progress: 2)])
+        var at = await r.resumeMs(for: episode)
+        XCTAssertNil(at, "the series' row can be another episode's")
+        at = await r.resumeMs(for: movie)
+        XCTAssertNil(at)
+
+        var meta = ProgressMeta()
+        meta.catalogId = "movie_m1"
+        await rows.store([ProgressRecord(mediaId: "old-file", progress: 120.5, meta: meta)])
+        at = await r.resumeMs(for: movie)
+        XCTAssertEqual(at, 120_500, "found by the title it names")
+        await r.flush(movie, positionMs: 130_000, durationMs: hour)
+        let ids = await rows.ids
+        XCTAssertEqual(ids, ["m1", "old-file"], "and kept in step")
+    }
+
+    func testWhatThePlayerSays() {
+        XCTAssertEqual(episode.label, "Dark - Secrets")
+        XCTAssertEqual(episode.subtitle, "Season 2 · E3 · Secrets")
+        guard case .episode(let e) = episode else { return XCTFail("no episode") }
+        XCTAssertEqual(e.nextTitle, "E4 · Lies")
+        XCTAssertEqual(PlayerRules.scrubLabel(toMs: 60_000, fromMs: 90_000), "1:00  ·  −0:30")
+        XCTAssertEqual(PlayerRules.remainingLabel(positionMs: 0, durationMs: 3_723_000), "-1:02:03  ·  1:02:03")
+    }
+
+    func testAPlayLinkIsAskedOnceAndAgainWhenRefused() async throws {
+        let fake = FakeServer { _ in .json(#"{"js":{"cmd":"/api/proxy?t=abc"}}"#) }
+        let resolver = StreamResolver(api: PortalApi(client: Sample.client(fake)))
+        let stream = try await resolver.resolve(episode)
+        XCTAssertEqual(stream, ResolvedStream(url: Sample.server + "/api/proxy?t=abc", isHls: false, container: "mkv"))
+        XCTAssertEqual(StreamFormat.isForSystemPlayer(stream), false)
+        _ = try await resolver.resolve(episode)
+        var urls = await fake.requests.map(\.url)
+        XCTAssertEqual(urls, [
+            Sample.server + "/api/v2/movie-link?id=ef-5&series=2&title=Dark%20-%20Secrets&category=44&itemId=e3&itemType=episode",
+        ])
+        await fake.set { _ in .json(#"{"js":{"cmd":"/api/proxy?t=def&m3u8=1"}}"#) }
+        let again = try await resolver.resolve(episode, fresh: true)
+        XCTAssertTrue(again.isHls)
+        urls = await fake.requests.map(\.url)
+        XCTAssertEqual(urls.count, 2)
+    }
+
+    func testAChannelPlaysItsOwnAddress() async throws {
+        let fake = FakeServer { _ in .json("{}") }
+        let resolver = StreamResolver(api: PortalApi(client: Sample.client(fake)))
+        let stream = try await resolver.resolve(.live(Channel(id: "1", cmd: "/live.m3u8?t=x"), list: []))
+        XCTAssertEqual(stream, ResolvedStream(url: Sample.server + "/live.m3u8?t=x", isHls: true, container: nil))
+        let none = await apiError { _ = try await resolver.resolve(.live(Channel(id: "1"), list: [])) }
+        XCTAssertEqual(none, .malformed("Channel has no stream URL"))
+    }
+}

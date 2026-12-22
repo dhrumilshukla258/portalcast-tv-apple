@@ -1,0 +1,27 @@
+{
+  "about": "The key that groups a title's versions, its cleaned name, and a version's label. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "key", "in": "ABC", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC Hindi", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC hin 4K", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC - Tamil", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC (ES)", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC South Dub", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "ABC Eng Sub", "out": "abc", "from": "TitleKeyTest.kt"},
+    {"rule": "key", "in": "Murdaugh Murders: Deadly Dynasty", "out": "murdaugh murders deadly dynasty", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Murdaugh Murders: Deadly Dynasty HD", "out": "Murdaugh Murders: Deadly Dynasty", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Sunrise", "out": "Sunrise", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Starship Troopers", "out": "Starship Troopers", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Zee TV - Kundali Bhagya", "out": "Kundali Bhagya", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Narco Sub", "out": "Narco Sub", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Star Wars: Visions", "out": "Star Wars: Visions", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Colors of Love", "out": "Colors of Love", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Star Plus : Anupamaa", "out": "Anupamaa", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Colors Marathi Swamini", "out": "Swamini", "from": "TitleKeyTest.kt"},
+    {"rule": "cleaned", "in": "Dangal - Telugu", "out": "Dangal", "from": "TitleKeyTest.kt"},
+    {"rule": "versionLabel", "in": "ABC Hindi 4K", "out": "Hindi · 4K", "from": "TitleKeyTest.kt"},
+    {"rule": "versionLabel", "in": "ABC - Tamil", "out": "Tamil", "from": "TitleKeyTest.kt"},
+    {"rule": "versionLabel", "in": "ABC South Dub", "out": "Hindi", "from": "TitleKeyTest.kt"},
+    {"rule": "versionLabel", "in": "ABC", "out": "ABC", "from": "TitleKeyTest.kt"}
+  ]
+}

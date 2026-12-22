@@ -1,0 +1,166 @@
+# Parity with the Android TV app
+
+The Android TV app's code is the specification: this app looks, reads and behaves the same.
+Lines are of `portalcast-tv-android` commit `1e0ed42`, under `app/src/main/java/com/portalcast/tv/`.
+Where a doc and the code differ, the code counts.
+
+State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done** = on screen ·
+**to do** · **no** = not possible on tvOS, see the last section but one. Nothing has been compiled yet.
+
+## Start and sign-in
+
+| Behaviour | Android | State |
+|---|---|---|
+| Which screen comes first: session → Home, server known → pairing, neither → server address; a session that ends later goes back to pairing by itself | ui/nav/AppNavHost.kt:55, 65 | done (shell shows the part's title only) |
+| Intro: logo 1.84 s with a tone, any key skips it, Home is built from 1.3 s | MainActivity.kt:24, 27, 52-90 | to do |
+| Server address: no scheme means http, slash at the end dropped; any HTTP answer to `provider-key` counts as reached; another server ends the session | data/net/DynamicBaseUrlInterceptor.kt `normalize`; data/repo/DefaultAuthRepository.kt `setServerUrl` | core |
+| Server screen: focus in the field, Go connects, "Connecting…", its two error texts | ui/auth/ServerUrlScreen.kt:40-73; ServerUrlViewModel.kt:46 | core (texts) |
+| Pairing: QR and code side by side, code in 72 sp monospace, asks every 4 s one at a time, stops when left and goes on with the same code | ui/auth/PairingScreen.kt:93-164; PairingViewModel.kt:46-108 | core |
+| Pairing buttons: "Generate new code" (only after expired or failed, focused first), "Use email and password instead", "Change server" | ui/auth/PairingScreen.kt:174-200 | core (texts) |
+| Back on pairing leaves the app; it does not go to the server form | ui/nav/AppNavHost.kt:107 | to do |
+| Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | core |
+| A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | to do (tvOS does this itself) |
+| Token renewed 5 min before its end and once after a 401, one request for all callers; a refused one signs out | data/net/AuthInterceptor.kt; TokenRefresher.kt; TokenAuthenticator.kt | core |
+| Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | core (no saved pages yet) |
+
+## Tabs, chips, Back
+
+| Behaviour | Android | State |
+|---|---|---|
+| Tabs in order: Home, Live TV, Sports, Search, My List; the logo before them, a Settings icon at the right | ui/home/HomeScreen.kt:101, 332-352 | core (order) |
+| Resting on a tab for 350 ms opens it, OK at once; the last one is remembered on the device | ui/home/HomeScreen.kt:91, 242-260 | core (time) |
+| Resting on Home while Movies, Series or Cast is open does nothing: they are Home's | ui/home/HomeScreen.kt:259 | core |
+| Current tab in `text` with a 2 dp `primary` line, others `textMuted`; focused: white 12 %, ring 2 dp, 1.04 | ui/home/HomeScreen.kt:485-512 | to do |
+| Focus at start is on the current tab; Up from the content always lands on the current tab | ui/home/HomeScreen.kt:219-222, 325, 390 | to do |
+| Left at the first tab, Right at Settings, Up on the tabs, and Left, Right, Down at the content's edges do nothing | ui/home/HomeScreen.kt:303-305, 391 | to do |
+| Chips Movies · Series: both on at Home; one narrows to it; the next press on either brings both back; the chip keeps focus | ui/home/HomeScreen.kt:115-123, 358-373 | core |
+| Back from content → tabs → Home → notice "Press Back again to exit" → out within 2 s | ui/home/HomeScreen.kt:266-284 | to do (no program can close itself: the second Back is passed to tvOS) |
+| Back in Cast goes to the page it was opened from; in a category browse to that page's rows | ui/home/HomeScreen.kt:410, 428, 435 | to do |
+| Coming back from a title, a person or the player puts focus on the card it was opened from | ui/home/HomeScreen.kt:207-224; ui/discover/DiscoverScreen.kt:424-433 | to do |
+| Three seconds after start: channels, groups, guide and sports are fetched ahead | ui/nav/AppNavHost.kt:89-99 | to do |
+| "IPTV is offline · your library still plays", IPTV cards at 35 %; read from `X-IPTV`, asked for after 5 quiet minutes | ui/components/IptvStatus.kt:49-89 | core (text) |
+| A title's page grows out of its card (380 ms) and back into it (260 ms) | ui/nav/TitleTransitions.kt:23-50 | to do |
+
+## Home, Movies, Series
+
+| Behaviour | Android | State |
+|---|---|---|
+| Order: Continue Watching, the server's rows, What's new, genres; Cast after the second row | ui/discover/DiscoverViewModel.kt:247-268, 208; DiscoverScreen.kt:474-498 | core |
+| A title shows once on the page, and not when it is in Continue Watching | ui/discover/DiscoverViewModel.kt:255, 278-286 | core |
+| Genres: the viewer's own first, then by size, 10 at most, no "Uncategorized"; two rows load at a time, when they come near | ui/discover/DiscoverViewModel.kt:300, 458, 472-480 | core |
+| Older server without `/home`: "Because you watched X" or "Recommended for you" | ui/discover/DiscoverViewModel.kt:260-263 | core |
+| Hero 42 % of the height: title (32 sp bold, 1 line), meta line, 3 lines of overview; follows focus at once, its picture after 400 ms | ui/discover/DiscoverScreen.kt:110; DiscoverHero.kt:55, 104-221 | core (sizes, meta line) |
+| Hero until something is focused: what was watched last, with bar and "S1·Pilot · 23 min left" | ui/discover/DiscoverScreen.kt:221-228; DiscoverHero.kt:194-208 | core |
+| The focused row moves to the top; Left and Right never move the page; a held Down moves a row per 120 ms | ui/components/Scrolling.kt:78-120 | to do |
+| Poster width from the free height, 96 to 150 dp (118.9 on a TV); ring 3 dp, 1.08, radius 14 | ui/discover/DiscoverScreen.kt:118; DiscoverCards.kt:219, 268-272 | core |
+| On a poster: channel logo top left; "Local" or else "★ 8.4" top right; the title under it, brighter with focus | ui/discover/DiscoverCards.kt:299-333 | core (texts) |
+| Continue Watching card: 300 dp wide 16:9, backdrop, bar, title, detail; ring 3 dp, 1.05 | ui/discover/DiscoverCards.kt:94, 116-188 | core |
+| "See all" as last card from 8 titles on; opens a grid, Back returns to that card | ui/discover/DiscoverScreen.kt:655, 665, 742-761 | core (number) |
+| Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | core (numbers) |
+| Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | core (numbers) |
+| OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | core |
+| OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | to do |
+| Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | to do |
+| Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | to do |
+| Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | core (choices) |
+| The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | to do |
+| Empty and error texts | ui/discover/DiscoverViewModel.kt:462, 463 | core |
+
+## Title pages
+
+| Behaviour | Android | State |
+|---|---|---|
+| Movie: poster 240 dp, logo or title, meta line, facts, 3 lines of overview with credits (OK opens all of it) | ui/movies/MovieDetailScreen.kt:107-235 | to do |
+| Movie buttons: "Resume from 12:34" and "Play from start", else "Play"; then "+ My List" / "✓ In My List"; focus on the first one | ui/movies/MovieDetailScreen.kt:131-157; ui/discover/TitleExtras.kt:95 | core (texts) |
+| The movie's file is always looked up before playing | ui/movies/MovieDetailViewModel.kt:62-89, 104-130 | core |
+| Cast & crew row (20 cast, creators, directors, 4 writers), then More Like This | ui/components/PeopleRow.kt:53; ui/movies/MovieDetailScreen.kt:168-172 | to do |
+| Series: the show left (380 dp), season tabs and episodes right; focus on the episode being watched, else Resume, else the first | ui/series/SeriesDetailScreen.kt:140-159, 187-350 | to do |
+| Seasons ascending, "Specials" for 0; the season being watched is chosen unless the viewer picked one | ui/series/EpisodeInfo.kt:113-127; SeriesDetailViewModel.kt:84-91, 166-174 | core |
+| Episodes: loaded up to 15 pages of 14, always in episode order | ui/series/SeriesDetailViewModel.kt:209-215 (15 since 2026-12-22) | core |
+| Episode number, title and air date read from the name | ui/series/EpisodeInfo.kt:48-100 | core |
+| Episode row: "▶ Continue watching", date, runtime, "Watched" from 90 % | ui/series/SeriesDetailScreen.kt:548-553 | to do |
+| "Resume S1E3 · 12:34" | ui/series/SeriesProgress.kt:48-60 | core |
+
+## Player
+
+| Behaviour | Android | State |
+|---|---|---|
+| OK and Play/Pause pause and play, with a large icon that fades in 650 ms | ui/player/PlayerScreen.kt:237, 343-363 | to do |
+| Left and Right: 10 s a press; held, the bar moves without seeking (30x, then up to the whole title in 10 s) and seeks once when let go | ui/player/PlayerScreen.kt:244-245; PlayerViewModel.kt:684-727, 996-1011 | core |
+| Movie, Up: the button row, focus on play/pause; Down: the bar; Down or Back from the row returns to the bar | ui/player/PlayerScreen.kt:248-258; PlayerControls.kt:100-108 | to do |
+| Buttons in order: play/pause, back 10 s, forward 10 s, next episode, subtitles, audio; the name above the focused one | ui/player/PlayerControls.kt:112-128 | to do |
+| The overlay hides after 4 s, the button row after 6 s without a key; both stay while paused | ui/player/PlayerViewModel.kt:1012, 765-771; PlayerScreen.kt:369, 177-183 | core (times) |
+| Live TV: Down is the next channel, Up the one before, round at the ends; tunes 800 ms after the last press; banner top left with "Switching…", now and next | ui/player/PlayerScreen.kt:248-252, 366, 509-544; PlayerViewModel.kt:730-751, 1018 | core (time) |
+| Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | to do |
+| Position saved every 30 s, on pause and on leaving; not below 2 s, not after 90 %, not when moved less than 5 s | playback/DefaultProgressReporter.kt:48-88, 203-213 | core |
+| Watched at 90 % or at the end; an episode writes two rows | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | core |
+| Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | core |
+| Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | core (window, title) |
+| End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | to do |
+| 401/403: a new address once, from the same spot; 429, 502, 503: 1, 2, 4, 5 s, 10 times; 404, 500: 3 times | ui/player/PlayerViewModel.kt:876-910; playback/PlayerFactory.kt:88-118 | core |
+| Error panel "Playback problem", Retry (focused) and Back; the texts per answer | ui/player/PlayerScreen.kt:580-599; PlayerViewModel.kt:917-933 | core (texts) |
+| Leaving the app pauses a movie and stops Live TV; coming back plays on, from a new address after 30 s | ui/player/PlayerViewModel.kt:649-681, 960 | core (time) |
+| Times "1:02:03", "-41:10  ·  1:51:10", and "1:10:00  ·  +0:30" over the handle | ui/player/PlayerScreen.kt:447-455, 601 | core |
+| Picture facts "1080p · 23.976 fps · H.264 · 1920×1080", told to the server once per title | ui/player/PlayerViewModel.kt:546-567; VideoStats.kt | core (text) |
+| Subtitles: built in, beside the file, online; best match, timing ±0.25 s kept per title, drawn by the app | ui/player/SubtitlePanel.kt; PlayerViewModel.kt:163-537; playback/SubtitleCues.kt | core (reading, timing, search text) |
+| Audio tracks: "English  ·  5.1  ·  Dolby Digital" | ui/player/PlayerViewModel.kt:239-269 | to do |
+
+## Live TV, Sports, Search, My List, Settings
+
+| Behaviour | Android | State |
+|---|---|---|
+| Live TV: groups (Recent, Favourites, All, the server's), channels by number, details 300 dp; group and channel of last time | ui/live/LiveScreen.kt:133-214; LiveFilter.kt; LiveViewModel.kt:88-107 | core (rules) |
+| Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | core (texts) |
+| Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | to do |
+| Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | to do |
+| Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | core (grouping, recent, channels) |
+| My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | to do |
+| Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
+| Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | to do |
+| Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | core |
+| Answers kept 10 min per viewer; a 1-year address per catalog version | data/repo/KeyedSessionCache.kt (10 since 2026-12-22); data/net/AnswerVersions.kt | core |
+
+## Not possible, or different, on tvOS
+
+1. **Leaving the app.** An app cannot close itself, and Apple's guidelines want Back at the top level
+   to go to the Home Screen ([HIG, Remotes](https://developer.apple.com/design/human-interface-guidelines/remotes)).
+   The notice stays and the second Back within 2 s is passed to the system. If App Review objects,
+   Back on the tabs leaves at once.
+2. **Keys the Siri Remote lacks:** Menu, Info, Captions, Stop, channel up/down. Menu's favourite toggle
+   and Info's overlay toggle go; holding OK already does the first. So "Press OK to watch · Menu:
+   favourite" becomes "Press OK to watch · Hold OK: favourite", and the empty Favourites text loses
+   "(or press Menu)". Remotes that have page up/down keys can change channels.
+3. **Another player app** (Settings › Player). tvOS has no list of installed players, no chooser and
+   no way back with a position. The setting is left out.
+4. **DTS and TrueHD** pass to a receiver only through a second player that decodes them (plan.md).
+5. **What is kept on disk.** tvOS may empty an app's caches; the saved Home can be gone at a start.
+6. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
+   button row of a movie. They do not change channels: a thumb resting on the remote would.
+
+## Found on the way
+
+For the Android and web side; nothing here was chosen.
+
+- **Android: "Direct live streams" does nothing.** The switch is stored (data/store/LocalPrefs.kt:21)
+  and read only by Settings; the resolver never asks for it.
+- **Android: movie-link's `series` for a season without a number** is the first number in its name
+  (ui/series/SeriesProgress.kt:62-67), so "The 100" gives 100. EpisodeInfo.kt:107-119 forbids just
+  that for what is shown. Copied as it is.
+- **Finished episode.** The web app writes the next episode into the series' row
+  (useProgressTracking.ts `completePlayback`), so Continue Watching goes on with it. Android marks both
+  rows watched, and the show leaves Continue Watching.
+- **Rating pill.** Web always one decimal ("8.0", titleFormat.ts `ratingLabel`); Android the server's
+  text ("8").
+- **Continue Watching detail.** Android "S1·Pilot · 23 min left"; web "Pilot · 23 min left".
+- **Sports.** Web puts live games in a section of their own (sportsLayout.ts `splitLiveSchedule`);
+  Android first within their day.
+- **Season number.** Android also reads `number` (EpisodeInfo.kt:115); the web does not.
+- **Cast shown on a title.** Android 20, web 16 (MediaInfoHeader.tsx).
+- **End of a loaded season.** Web loads further episodes to find the next one; Android stops at what
+  is loaded.
+- **Design system doc against Android's code:** poster focus 1.06 and ring 2 (code 1.08 and 3), radius
+  8 (14), hero 56 % and 560 wide (42 %, 620), chips Movies · Series · Cast (Cast is a row), side
+  filters "along the left edge" (right), detail buttons "Resume S1E3" and Trailer on a movie (code
+  "Resume from 12:34", no trailer).
+- **Comments in the Kotlin code:** PlayerScreen.kt:72 (±30 s held), PlayerViewModel.kt:55 (≤ 5 min) and
+  :729 (2 s) describe older values.

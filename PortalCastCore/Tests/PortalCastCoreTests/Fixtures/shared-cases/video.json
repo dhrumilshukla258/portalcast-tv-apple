@@ -1,0 +1,17 @@
+{
+  "about": "The picture being played, in words. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "label", "in": [1920, 1080], "out": "1080p", "from": "VideoStatsTest.kt"},
+    {"rule": "label", "in": [1920, 800], "out": "1080p", "from": "VideoStatsTest.kt"},
+    {"rule": "label", "in": [3840, 1600], "out": "2160p", "from": "VideoStatsTest.kt"},
+    {"rule": "label", "in": [1280, 720], "out": "720p", "from": "VideoStatsTest.kt"},
+    {"rule": "label", "in": [640, 360], "out": "SD", "from": "VideoStatsTest.kt"},
+    {"rule": "codec", "in": "avc1.640028", "out": "H.264", "from": "VideoStatsTest.kt"},
+    {"rule": "codec", "in": "hvc1.2.4.L120", "out": "HEVC", "from": "VideoStatsTest.kt"},
+    {"rule": "codec", "in": "xxxx", "out": null, "from": "VideoStatsTest.kt"},
+    {"rule": "fps", "in": 23.976, "out": "23.976", "from": "VideoStatsTest.kt"},
+    {"rule": "fps", "in": 25, "out": "25", "from": "VideoStatsTest.kt"},
+    {"rule": "fps", "in": 59.94, "out": "59.94", "from": "VideoStatsTest.kt"},
+    {"rule": "describe", "in": {"width": 1920, "height": 1080, "fps": 23.976, "codec": "H.264"}, "out": "1080p · 23.976 fps · H.264 · 1920×1080", "from": "VideoStatsTest.kt"}
+  ]
+}

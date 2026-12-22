@@ -1,0 +1,9 @@
+.DS_Store
+target/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+Config/Signing.xcconfig

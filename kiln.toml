@@ -1,0 +1,17 @@
+# How kiln (the home build service) builds and tests the Apple TV app, on its Mac (Xcode 27.3).
+# Steps have no shell and no network: the only package is PortalCastCore, in this repo.
+
+[project]
+name = "portalcast-tv-apple"
+
+# The app and its tests in the simulator. target/ stays between jobs, so rebuilds are warm.
+[platform.tvos]
+needs = ["ios"]
+build = '/usr/bin/xcodebuild build -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination "generic/platform=tvOS Simulator" -derivedDataPath target/xcode'
+test.host = '/usr/bin/xcodebuild test -project PortalCast.xcodeproj -scheme PortalCast -destination "platform=tvOS Simulator,name=Apple TV 4K (4th generation)" -derivedDataPath target/xcode'
+
+# The rules, models and networking, as a Mac program: no simulator, so much faster.
+[platform.core]
+needs = ["ios"]
+build = '/usr/bin/xcrun swift build --build-tests --package-path PortalCastCore --scratch-path target/core'
+test.host = '/usr/bin/xcrun swift test --package-path PortalCastCore --scratch-path target/core'

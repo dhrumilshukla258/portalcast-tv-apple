@@ -1,0 +1,116 @@
+import Foundation
+
+/// The words the app shows, each defined once and the same as on Android TV.
+public enum Copy {
+    public static let loading = "Loading…"
+    public static let retry = "Retry"
+    public static let back = "Back"
+    public static let cancel = "Cancel"
+    public static let seeAll = "See all"
+    public static let untitled = "Untitled"
+    public static let play = "Play"
+    public static let pressBackAgain = "Press Back again to exit"
+    public static let iptvOffline = "IPTV is offline · your library still plays"
+
+    public enum Errors {
+        public static let noServer = "No server configured. Enter the server address first."
+        public static let network = "Can't reach the server. Check the address, the network, and that the server is running."
+        public static let rateLimited = "Too many attempts. Wait 5 minutes and try again."
+        public static let coldCache = "The server library hasn't synced yet. Ask the admin to refresh it."
+        public static let coldCachePanel = "Your server's library hasn't been synced yet. Ask the admin to refresh it."
+        public static let coldCacheHome = "Your server's library hasn't been synced yet."
+        public static let unknown = "Something went wrong"
+        /// Android shows its parser's own words here.
+        public static let unreadable = "The server's answer could not be read."
+    }
+
+    public enum Server {
+        public static let title = "Connect to your server"
+        public static let subtitle = "Enter the address of your Portalcast server. The port is needed unless it runs behind https."
+        public static let label = "Server address"
+        public static let hint = "192.168.1.10:3000 or https://iptv.example.com"
+        public static let connect = "Connect"
+        public static let connecting = "Connecting…"
+        public static let empty = "Enter the server address."
+
+        /// Why `input` did not work (Android: ui/auth/ServerUrlViewModel.kt messageFor).
+        public static func message(for error: ApiError, input: String) -> String {
+            switch error {
+            case .noServer:
+                return "\"\(input)\" is not a valid address. Use host:port (192.168.1.10:3000) or a full URL (https://iptv.example.com)."
+            case .network(let reason):
+                let why = reason.nonBlank.map { "\n(\($0))" } ?? ""
+                return "Can't reach \(input). Check the address and that the server is running." + why
+            default:
+                return error.userMessage
+            }
+        }
+    }
+
+    public enum Pair {
+        public static let title = "Pair this TV"
+        public static let subtitle = "On your phone or computer, scan the code or open the link, sign in, and confirm the code shown here."
+        public static let generating = "Generating code…"
+        public static let yourCode = "Your code"
+        public static let waiting = "Waiting for approval…"
+        public static let expired = "This code has expired."
+        public static let authorized = "Approved. Signing in…"
+        public static let newCode = "Generate new code"
+        public static let usePassword = "Use email and password instead"
+        public static let changeServer = "Change server"
+        public static func server(_ address: String) -> String { "Server: \(address)" }
+    }
+
+    public enum Password {
+        public static let title = "Sign in with email"
+        public static let subtitle = "Use the account you created on the Portalcast web app."
+        public static let email = "Email"
+        public static let emailHint = "you@example.com"
+        public static let password = "Password"
+        public static let signIn = "Sign in"
+        public static let signingIn = "Signing in…"
+        public static let signedIn = "Signed in"
+        public static let useCode = "Use the QR code instead"
+        public static let empty = "Enter your email and password."
+
+        /// Android: ui/auth/LoginViewModel.kt messageFor.
+        public static func message(for error: ApiError) -> String {
+            switch error {
+            case .unauthorized: return "Wrong email or password"
+            case .forbidden(let message): return message.nonBlank ?? "Your account can't sign in right now."
+            case .rateLimited: return "Too many attempts, wait 5 minutes"
+            default: return error.userMessage
+            }
+        }
+    }
+
+    public enum Home {
+        public static let filters = "Filters"
+        public static let continueWatching = "Continue Watching"
+        public static let whatsNew = "What's new"
+        public static let recommended = "Recommended for you"
+        public static let cast = "Cast"
+        public static let opening = "Opening…"
+        public static let nothingYet = "Nothing to discover yet. Discover needs TMDB enrichment on the server; ask the admin to run it."
+        public static func becauseYouWatched(_ title: String) -> String { "Because you watched \(title)" }
+        public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
+    }
+
+    public enum Player {
+        public static let problem = "Playback problem"
+        public static let reauthorizing = "Re-authorizing stream…"
+        public static let buffering = "Buffering…"
+        public static let paused = "Paused"
+        public static let rateLimited = "Server is rate limiting, retrying…"
+        public static let switching = "Switching…"
+        public static let nextEpisode = "Next episode"
+        public static let pause = "Pause"
+        public static let networkError = "Network error while streaming"
+        public static let unreadable = "The stream could not be parsed"
+        public static let failed = "Playback failed"
+        public static let noFile = "This movie has no playable file."
+        public static let noEpisode = "Couldn't find the episode to resume."
+        public static let playFromStart = "Play from start"
+        public static let starting = "Starting…"
+    }
+}

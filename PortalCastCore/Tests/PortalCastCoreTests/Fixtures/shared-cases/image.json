@@ -1,0 +1,18 @@
+{
+  "about": "Where a picture is loaded from, and at which width. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "downsized", "in": {"url": "http://s/api/images/tmdb/w500/a.jpg", "size": "w342"}, "out": "http://s/api/images/tmdb/w342/a.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/tmdb/original/b.jpg", "size": "w1280"}, "out": "http://s/api/images/tmdb/w1280/b.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "https://image.tmdb.org/t/p/original/c.jpg", "size": "w780"}, "out": "https://image.tmdb.org/t/p/w780/c.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/tmdb/w185/p.jpg", "size": "w342"}, "out": "http://s/api/images/tmdb/w185/p.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/tmdb/w342/a.jpg", "size": "w342"}, "out": "http://s/api/images/tmdb/w342/a.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/proxy?u=abc&s=def", "size": "w342"}, "out": "http://s/api/images/proxy?u=abc&s=def", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/tmdb/h632/a.jpg", "size": "w342"}, "out": "http://s/api/images/tmdb/h632/a.jpg", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/local?a=12.poster.3&s=sig", "size": "w342"}, "out": "http://s/api/images/local?a=12.poster.3&s=sig&w=342", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "downsized", "in": {"url": "http://s/api/images/local?a=12.poster.3&s=sig&w=780", "size": "w342"}, "out": "http://s/api/images/local?a=12.poster.3&s=sig&w=780", "from": "ImageUrlDownsizeTest.kt"},
+    {"rule": "resolved", "in": {"path": "/misc/a.png", "server": "http://192.168.1.10:3000"}, "out": "http://192.168.1.10:3000/api/images/misc/a.png", "from": "read: util/ImageUrl.kt:11"},
+    {"rule": "resolved", "in": {"path": "misc/a.png", "server": "http://192.168.1.10:3000"}, "out": "http://192.168.1.10:3000/api/images/misc/a.png", "from": "read: util/ImageUrl.kt:11"},
+    {"rule": "resolved", "in": {"path": "https://image.tmdb.org/t/p/w500/a.jpg", "server": "http://192.168.1.10:3000"}, "out": "https://image.tmdb.org/t/p/w500/a.jpg", "from": "read: util/ImageUrl.kt:11"},
+    {"rule": "resolved", "in": {"path": " ", "server": "http://192.168.1.10:3000"}, "out": null, "from": "read: util/ImageUrl.kt:11"}
+  ]
+}

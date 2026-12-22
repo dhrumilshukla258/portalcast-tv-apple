@@ -1,0 +1,10 @@
+{
+  "about": "The server's origin from what was typed. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "address", "in": "192.168.1.10:3000/", "out": "http://192.168.1.10:3000", "from": "LenientJsonTest.kt"},
+    {"rule": "address", "in": "https://iptv.example.com", "out": "https://iptv.example.com", "from": "LenientJsonTest.kt"},
+    {"rule": "address", "in": "   ", "out": null, "from": "LenientJsonTest.kt"},
+    {"rule": "address", "in": " https://iptv.example.com/portalcast/ ", "out": "https://iptv.example.com/portalcast", "from": "read: data/net/DynamicBaseUrlInterceptor.kt normalize"},
+    {"rule": "address", "in": "http://TV.Example.com:80", "out": "http://tv.example.com", "from": "read: data/net/DynamicBaseUrlInterceptor.kt normalize"}
+  ]
+}

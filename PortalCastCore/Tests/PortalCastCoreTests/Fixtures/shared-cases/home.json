@@ -1,0 +1,21 @@
+{
+  "about": "Where a section chip leads, which are on, and the order of genre rows. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "section", "in": {"from": "discover", "chip": "movies"}, "out": "movies", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "discover", "chip": "series"}, "out": "series", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "movies", "chip": "series"}, "out": "discover", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "series", "chip": "movies"}, "out": "discover", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "movies", "chip": "movies"}, "out": "discover", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "discover", "chip": "people"}, "out": "people", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "movies", "chip": "people"}, "out": "people", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "people", "chip": "people"}, "out": "discover", "from": "SectionChipsTest.kt"},
+    {"rule": "section", "in": {"from": "people", "chip": "movies"}, "out": "movies", "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "discover", "chip": "movies"}, "out": true, "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "discover", "chip": "series"}, "out": true, "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "discover", "chip": "people"}, "out": false, "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "movies", "chip": "movies"}, "out": true, "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "movies", "chip": "series"}, "out": false, "from": "SectionChipsTest.kt"},
+    {"rule": "isOn", "in": {"from": "people", "chip": "movies"}, "out": false, "from": "SectionChipsTest.kt"},
+    {"rule": "genres", "in": {"genres": [["Drama", 98], ["Action", 120], ["Uncategorized", 900], ["Crime", 5], ["", 7]], "preferred": ["Crime", "Gone"]}, "out": ["Crime", "Action", "Drama"], "from": "read: ui/discover/DiscoverViewModel.kt:472"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "about": "Times and small labels. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "cases": [
+    {"rule": "clock", "in": 0, "out": "00:00", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": -5000, "out": "00:00", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": 5999, "out": "00:05", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": 754000, "out": "12:34", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": 3599000, "out": "59:59", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": 3600000, "out": "1:00:00", "from": "FormattingTest.kt"},
+    {"rule": "clock", "in": 3723000, "out": "1:02:03", "from": "FormattingTest.kt"},
+    {"rule": "playerTime", "in": 0, "out": "0:00", "from": "read: ui/player/PlayerScreen.kt:601"},
+    {"rule": "playerTime", "in": 303000, "out": "5:03", "from": "read: ui/player/PlayerScreen.kt:601"},
+    {"rule": "playerTime", "in": 754999, "out": "12:34", "from": "read: ui/player/PlayerScreen.kt:601"},
+    {"rule": "playerTime", "in": 3723000, "out": "1:02:03", "from": "read: ui/player/PlayerScreen.kt:601"},
+    {"rule": "playerTime", "in": -1, "out": "0:00", "from": "read: ui/player/PlayerScreen.kt:601"},
+    {"rule": "resumeFrom", "in": 65000, "out": "Resume from 01:05", "from": "FormattingTest.kt"},
+    {"rule": "episodeCode", "in": {"season": 1, "episode": 3}, "out": "S1E3", "from": "FormattingTest.kt"},
+    {"rule": "episodeCode", "in": {"episode": 3}, "out": "E3", "from": "FormattingTest.kt"},
+    {"rule": "episodeCode", "in": {"season": 2}, "out": null, "from": "FormattingTest.kt"},
+    {"rule": "minutes", "in": 112, "out": "1h 52m", "from": "FormattingTest.kt"},
+    {"rule": "minutes", "in": 45, "out": "45m", "from": "FormattingTest.kt"},
+    {"rule": "minutes", "in": 120, "out": "2h", "from": "FormattingTest.kt"},
+    {"rule": "minutes", "in": 0, "out": null, "from": "FormattingTest.kt"},
+    {"rule": "metaLine", "in": {"year": "2019", "rating_imdb": "7.4", "genres_str": "Drama", "runtime": 112}, "out": "2019  ·  ★ 7.4 IMDb  ·  Drama  ·  1h 52m", "from": "FormattingTest.kt"},
+    {"rule": "metaLine", "in": {"year": "2019", "rating_imdb": "7.4", "genres_str": "Drama", "runtime": 112, "rating_best": "8.1", "rating_source": "IMDb", "rt_rating": "94%", "metascore": "74"}, "out": "2019  ·  ★ 8.1 IMDb  ·  🍅 94%  ·  Metacritic 74  ·  Drama  ·  1h 52m", "from": "FormattingTest.kt"},
+    {"rule": "metaLine", "in": {"year": "0", "rating": "-", "genres_str": "-", "duration": "00:00:00"}, "out": "", "from": "FormattingTest.kt"},
+    {"rule": "timeLeft", "in": 59, "out": null, "from": "read: ui/discover/DiscoverViewModel.kt:538"},
+    {"rule": "timeLeft", "in": 60, "out": "1 min left", "from": "read: ui/discover/DiscoverViewModel.kt:538"},
+    {"rule": "timeLeft", "in": 1439, "out": "23 min left", "from": "read: ui/discover/DiscoverViewModel.kt:538"},
+    {"rule": "timeLeft", "in": 4320, "out": "1h 12m left", "from": "read: ui/discover/DiscoverViewModel.kt:538"}
+  ]
+}
