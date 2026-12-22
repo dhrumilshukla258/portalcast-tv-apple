@@ -8,6 +8,7 @@ public actor ApiClient {
     private let userAgent: String
     private let onAnswer: @Sendable (HTTPResponse) -> Void
     private var versions = AnswerVersions()
+    nonisolated let serverTime = ServerTime()
 
     /// `onAnswer` sees every answer (the app reads `X-IPTV` from it).
     public init(
@@ -65,6 +66,8 @@ public actor ApiClient {
             response = try await transport.send(request)
         }
         versions.read(response, path: path)
+        // The account's own answers are never kept on disk, so their date is now.
+        if path.hasPrefix("/api/user/") { serverTime.read(response) }
         onAnswer(response)
         guard (200..<300).contains(response.status) else { throw ApiError.from(response, path: path) }
         return response

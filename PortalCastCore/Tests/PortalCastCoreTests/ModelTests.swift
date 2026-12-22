@@ -30,16 +30,17 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(rows.last?.progress, 44.5)
         XCTAssertEqual(rows.last?.completed, false)
         // The show once (its episode's row has the same id), the film; not Live TV, not what is done.
-        XCTAssertEqual(ProgressRules.continueWatching(rows).map(\.mediaId), ["e1", "m1", "m5"])
+        // The film was stored last, by the server's clock.
+        XCTAssertEqual(ShowProgress.continueRows(rows).map(\.mediaId), ["m1", "e1", "m5"])
     }
 
     func testContinueEntry() throws {
         let rows = try Fixture.read("progress", as: ReadableList<ProgressRecord>.self).items
-        let entries = HomeRules.continueEntries(from: ProgressRules.continueWatching(rows), type: nil)
-        XCTAssertEqual(entries.map(\.title), ["The Show", "Film One"])
-        XCTAssertEqual(entries[0].detail, "S1·Second · 38 min left")
-        XCTAssertEqual(entries[0].target.id, "s1")
-        XCTAssertEqual(entries[1].detail, "1h 30m left")
+        let entries = HomeRules.continueEntries(from: ShowProgress.continueRows(rows), type: nil)
+        XCTAssertEqual(entries.map(\.title), ["Film One", "The Show"])
+        XCTAssertEqual(entries[1].detail, "S1·Second · 38 min left")
+        XCTAssertEqual(entries[1].target.id, "s1")
+        XCTAssertEqual(entries[0].detail, "1h 30m left")
         XCTAssertEqual(HomeRules.continueEntries(from: rows, type: "movie").map(\.isSeries).contains(true), false)
     }
 

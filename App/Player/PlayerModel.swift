@@ -98,7 +98,7 @@ final class PlayerModel {
                 onChange?()
             }
         }
-        load(from: resumeMs, fresh: false)
+        load(from: resumeMs, fresh: false, isNew: true)
         ticking = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: PlayerRules.tick)
@@ -108,12 +108,14 @@ final class PlayerModel {
         }
     }
 
-    private func load(from startMs: Int64?, fresh: Bool) {
+    /// `isNew`: this title begins, it is not only its stream again.
+    private func load(from startMs: Int64?, fresh: Bool, isNew: Bool = false) {
         loading?.cancel()
         state.picture = nil
         let session = state.session
         loading = Task {
             var start = startMs
+            if isNew, start != nil { await reporter.positionChosen(session) }
             if start == nil, !session.isLive { start = await reporter.resumeMs(for: session) }
             do {
                 let stream = try await resolver.resolve(session, fresh: fresh)
@@ -253,6 +255,10 @@ final class PlayerModel {
         let session = state.session
         if state.status == .playing { subtitles.played(ms: Self.ms(PlayerRules.tick), durationMs: duration) }
         if state.status == .playing { Task { await reporter.playing(session, positionMs: position, durationMs: duration) } }
+        // Wound back after its end and playing: it is in progress again, and can be finished once more.
+        if isCompleted, duration > 0, state.status == .playing, !ProgressRules.isWatched(positionMs: position, durationMs: duration) {
+            isCompleted = false
+        }
         if !isCompleted, ProgressRules.isWatched(positionMs: position, durationMs: duration) {
             isCompleted = true
             Task { await reporter.completed(session, durationMs: duration) }
@@ -266,10 +272,9 @@ final class PlayerModel {
         let (session, duration) = (state.session, state.durationMs)
         let isKnown = isCompleted
         isCompleted = true
-        Task {
-            if !isKnown { await reporter.completed(session, durationMs: duration) }
-            if case .episode(let episode) = session, episode.next != nil { playNextEpisode() } else { onFinished?() }
-        }
+        // Not waited for: storing it can take a while, and the outbox keeps the order.
+        if !isKnown { Task { await reporter.completed(session, durationMs: duration) } }
+        if case .episode(let episode) = session, episode.next != nil { playNextEpisode() } else { onFinished?() }
     }
 
     private func report(_ facts: PictureFacts) {
@@ -355,15 +360,17 @@ final class PlayerModel {
         failures = 0
         state = State(session: session)
         subtitles.begin(session)
-        load(from: nil, fresh: false)
+        load(from: nil, fresh: false, isNew: true)
     }
 
     func playNextEpisode() {
         guard case .episode(let episode) = state.session, let next = episode.next, !state.isLoadingNext else { return }
         state.isLoadingNext = true
         let place = (state.positionMs, state.durationMs)
+        let isFinished = isCompleted
         Task {
-            if !isCompleted { await reporter.flush(.episode(episode), positionMs: place.0, durationMs: place.1) }
+            // Told before the next one begins, stored in its own time.
+            if !isFinished { Task { await reporter.flush(.episode(episode), positionMs: place.0, durationMs: place.1) } }
             do {
                 let file = try await api.episodeFile(series: episode.series.id, season: episode.seasonId, episode: next.id)
                 var following = episode

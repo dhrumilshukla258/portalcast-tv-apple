@@ -95,12 +95,12 @@ final class SettingsPage: UIViewController {
             label.textColor = UIColor(color)
             return label
         }
-        let account = app.account
+        let app = app
         let column = UIStackView(arrangedSubviews: [
             label("Settings", .headlineLarge, palette.text),
             label("Server", .labelLarge, palette.textMuted),
             label(server ?? "Not set", .titleMedium, palette.text),
-            ActionButton(title: "Sign out") { Task { await account.signOut() } },
+            ActionButton(title: "Sign out") { Task { await app.signOut() } },
             label("PortalCast \(AppEnvironment.version)", .bodySmall, palette.textMuted),
         ])
         column.axis = .vertical

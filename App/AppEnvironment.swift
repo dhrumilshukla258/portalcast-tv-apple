@@ -37,7 +37,7 @@ final class AppEnvironment {
         account = AccountApi(client: client)
         portal = PortalApi(client: client)
         streams = StreamResolver(api: portal)
-        watched = WatchReporter(api: portal)
+        watched = WatchReporter(api: portal, kept: UnsentProgress(defaults))
     }
 
     /// `resumeMs`: 0 starts over, nil goes on where the account left it.
@@ -45,6 +45,26 @@ final class AppEnvironment {
         let engine = SystemPlayerEngine(userAgent: userAgent)
         let model = PlayerModel(session: session, engine: engine, api: portal, resolver: streams, reporter: watched, memory: SubtitleMemory(defaults))
         return PlayerViewController(model: model, resumeMs: resumeMs)
+    }
+
+    private var owner: String?
+
+    /// Somebody signed in, or the session ended: progress on its way belongs to one viewer (Android:
+    /// di/AppContainer.kt).
+    func sessionChanged(_ state: SessionState) {
+        guard state.owner != owner else { return }
+        owner = state.owner
+        let outbox = watched.outbox
+        Task { [owner] in
+            await outbox.forget()
+            if let owner { await outbox.resume(owner: owner) }
+        }
+    }
+
+    /// The viewer signs out: nothing of theirs stays on this Apple TV.
+    func signOut() async {
+        await watched.outbox.signedOut()
+        await account.signOut()
     }
 
     private static let themeKey = "theme"

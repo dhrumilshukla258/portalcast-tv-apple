@@ -83,7 +83,8 @@ final class SeriesTests: XCTestCase {
     }
 
     func testANewShowStartsAtItsFirstEpisode() async throws {
-        let model = SeriesModel(item: item, api: makeApp(Server()).portal)
+        let app = makeApp(Server())
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
         var played: [(PlaybackSession, Int64?)] = []
         model.onPlay = { played.append(($0, $1)) }
         model.appear()
@@ -108,7 +109,8 @@ final class SeriesTests: XCTestCase {
     }
 
     func testAShowBeingWatchedOpensAtItsEpisode() async throws {
-        let model = SeriesModel(item: item, api: makeApp(Server(progress: Self.watching)).portal)
+        let app = makeApp(Server(progress: Self.watching))
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
         var played: [(PlaybackSession, Int64?)] = []
         model.onPlay = { played.append(($0, $1)) }
         model.appear()
@@ -129,8 +131,30 @@ final class SeriesTests: XCTestCase {
         XCTAssertEqual(played[0].1, 754_000)
     }
 
+    /// Finished on a device that went off before it could look on: this page does.
+    func testAFinishedEpisodeLeadsToTheNext() async throws {
+        let ended = Self.watching
+            .replacingOccurrences(of: #""progress":754,"#, with: #""progress":2700,"#)
+            .replacingOccurrences(of: #""currentTime":754,"#, with: #""ended":true,"episodeCardId":"s2e5","currentTime":2700,"#)
+        let app = makeApp(Server(progress: ended))
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
+        var played: [(PlaybackSession, Int64?)] = []
+        model.onPlay = { played.append(($0, $1)) }
+        model.appear()
+        try await wait { isSettled(model) && model.state.continueEpisode != nil }
+        XCTAssertEqual(model.focusPlace, .episode("s2e6"))
+        XCTAssertEqual(model.state.resumeTitle, "Resume S2E6")
+        XCTAssertEqual(model.state.fractions["s2e5"], 1)
+        model.resume()
+        try await wait { !played.isEmpty }
+        guard case .episode(let episode) = played[0].0 else { return XCTFail("no episode") }
+        XCTAssertEqual(episode.file.id, "file-s2e6", "its file is looked up")
+        XCTAssertNil(played[0].1, "from its file's own place")
+    }
+
     func testSeasonsThatCannotBeLoaded() async throws {
-        let model = SeriesModel(item: item, api: makeApp(Server(hasSeasons: false)).portal)
+        let app = makeApp(Server(hasSeasons: false))
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
         model.appear()
         try await wait { model.state.seasonsError != nil }
         XCTAssertEqual(model.state.seasonsError, "Portal is down")

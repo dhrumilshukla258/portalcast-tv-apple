@@ -82,7 +82,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Episode row: "▶ Continue watching", date, runtime, "Watched" from 90 % | ui/series/SeriesDetailScreen.kt:548-553 | done |
 | "Resume S1E3 · 12:34" | ui/series/SeriesProgress.kt:48-60 | done |
 | Series: Cast & crew over the page, My List, and More Like This under it, opened by its button | ui/series/SeriesDetailScreen.kt; ui/components/PeopleRow.kt:139-166 | done |
-| After a finished episode the page looks up the next one and goes on to its season; the next one starts from its own file | ui/series/SeriesDetailViewModel.kt lookUpNext, resumeContinue | to do, with the finished-episode rule |
+| After a finished episode the page looks up the next one and goes on to its season; the next one starts from its own file | ui/series/SeriesDetailViewModel.kt lookUpNext, resumeContinue | done |
 
 ## Player
 
@@ -97,7 +97,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | done |
 | Position saved every 30 s, on pause and on leaving; not below 2 s, not after 90 %, not when moved less than 5 s | playback/DefaultProgressReporter.kt:48-88, 203-213 | done |
 | Watched at 90 % or at the end | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | done |
-| What a finished episode writes: one rule for all apps is being worked out. Ours still does what Android did, both rows watched | playback/DefaultProgressReporter.kt:90-97 | to do |
+| What a finished episode writes, how rows are read, sent and kept until stored: one rule for all apps | data/repo/ShowProgress.kt; playback/NextEpisode.kt, ProgressOutbox.kt, DefaultProgressReporter.kt; docs/api-contract.md 6.2 (8b13b48) | done; removing a card comes with the title menu |
 | Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | done |
 | Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | done |
 | End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | done |

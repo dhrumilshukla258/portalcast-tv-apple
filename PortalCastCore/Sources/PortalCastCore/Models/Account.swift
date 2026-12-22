@@ -140,6 +140,8 @@ public struct ProgressRecord: Codable, Equatable, Sendable {
     public var meta: ProgressMeta
     /// Added by the server when it answers.
     public var backdropPath: String?
+    /// When the server stored it.
+    public var updatedAt: String?
 
     public init(mediaId: String, progress: Double = 0, completed: Bool = false, meta: ProgressMeta = ProgressMeta()) {
         self.mediaId = mediaId
@@ -149,7 +151,7 @@ public struct ProgressRecord: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case mediaId, progress, completed, meta
+        case mediaId, progress, completed, meta, updatedAt
         case backdropPath = "backdrop_path"
     }
 
@@ -160,6 +162,7 @@ public struct ProgressRecord: Codable, Equatable, Sendable {
         completed = c.flag(.completed) ?? false
         meta = c.object(.meta) ?? ProgressMeta()
         backdropPath = c.text(.backdropPath)
+        updatedAt = c.text(.updatedAt)
     }
 }
 
@@ -185,12 +188,25 @@ public struct ProgressMeta: Codable, Equatable, Sendable {
     public var isSeries: Int?
     public var seriesNumber: Int?
     public var catalogId: String?
+    /// The episode's own id; the file's can be another.
+    public var episodeCardId: String?
+    /// In progress again, finished before.
+    public var watched: Bool?
+    /// The show's row is at a finished episode, whose next one is still to be looked up.
+    public var ended: Bool?
+    /// Watched episodes and files that have no row of their own.
+    public var alsoWatched: [String]?
+    /// The server's copy for another version of the title.
+    public var mirrorOf: String?
+    /// The server's mark for a whole title.
+    public var markedWatched: Bool?
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case id, playbackFileId, mediaId, itemId, seasonId, categoryId, type, title, currentTime, duration
         case progressPercent, timestamp, name, episodeTitle, catalogId
+        case episodeCardId, watched, ended, alsoWatched, mirrorOf, markedWatched
         case screenshotUri = "screenshot_uri"
         case isSeries = "is_series"
         case seriesNumber = "series_number"
@@ -216,5 +232,11 @@ public struct ProgressMeta: Codable, Equatable, Sendable {
         isSeries = c.int(.isSeries)
         seriesNumber = c.int(.seriesNumber)
         catalogId = c.text(.catalogId)
+        episodeCardId = c.text(.episodeCardId)
+        watched = c.flag(.watched)
+        ended = c.flag(.ended)
+        alsoWatched = c.object(.alsoWatched)
+        mirrorOf = c.text(.mirrorOf)
+        markedWatched = c.flag(.markedWatched)
     }
 }

@@ -61,12 +61,17 @@ final class SeriesModel {
     @ObservationIgnored var lastFocusedEpisode: String?
 
     @ObservationIgnored private let api: PortalApi
+    @ObservationIgnored private let reporter: WatchReporter
+    /// The show's row at a finished episode, until its next one is looked up.
+    @ObservationIgnored private var endedRow: ProgressRecord?
+    @ObservationIgnored private var isLookingUp = false
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var generation = 0
     /// Progress that arrives later does not move the viewer's own choice.
     @ObservationIgnored private var hasPickedSeason = false
 
-    init(item: MediaItem, api: PortalApi) {
+    init(item: MediaItem, api: PortalApi, reporter: WatchReporter) {
+        self.reporter = reporter
         state = State(series: item)
         self.api = api
         extras = TitleExtras(item: item, kind: "series", api: api)
@@ -98,7 +103,7 @@ final class SeriesModel {
         // Seasons do not wait for progress. When that lands it moves to the season being watched.
         Task {
             await loadProgress()
-            guard !hasPickedSeason, let wanted = SeasonIds.find(state.continueRow?.meta.seasonId, in: state.seasons)?.id,
+            guard !hasPickedSeason, let wanted = SeasonIds.find(currentSeason, in: state.seasons)?.id,
                   wanted != state.seasonId else { return }
             show(season: wanted)
         }
@@ -123,14 +128,42 @@ final class SeriesModel {
         }
     }
 
+    private var currentSeason: String? { (state.continueRow ?? endedRow)?.meta.seasonId }
+
     private func loadProgress() async {
         let rows = try? await api.progress(fresh: true)
+        let row = rows.flatMap { SeriesProgress.continueRow($0, series: id) }
+        if rows != nil { endedRow = row.flatMap { ShowProgress.isEnded($0) ? $0 : nil } }
         change { state in
-            state.isProgressKnown = true
+            // Where the viewer is comes with the lookup.
+            state.isProgressKnown = endedRow == nil
             guard let rows else { return }
-            state.continueRow = SeriesProgress.continueRow(rows, series: state.series.id)
-            state.fractions = SeriesProgress.fractions(rows, series: state.series.id)
+            state.continueRow = endedRow == nil ? row : nil
+            state.fractions = SeriesProgress.fractions(rows)
             state.findContinueEpisode()
+        }
+        lookUpNext()
+    }
+
+    /// `endedRow` and its season is on screen: finds what comes next, and goes on to its season.
+    private func lookUpNext() {
+        guard let row = endedRow, !isLookingUp, !state.isLoadingEpisodes, state.episodes.hasLoaded else { return }
+        isLookingUp = true
+        let season = state.seasonId
+        let loaded = SeasonIds.matches(season, wanted: row.meta.seasonId) ? state.episodes.items : []
+        Task {
+            let next = await reporter.lookUpNext(series: id, loaded: loaded)
+            isLookingUp = false
+            if next != .unknown { endedRow = nil }
+            change { state in
+                state.isProgressKnown = true
+                guard case .next(let found) = next else { return }
+                state.continueRow = found
+                state.findContinueEpisode()
+            }
+            guard case .next(let found) = next, !hasPickedSeason, state.seasonId == season,
+                  let wanted = SeasonIds.find(found.meta.seasonId, in: state.seasons)?.id, wanted != season else { return }
+            show(season: wanted)
         }
     }
 
@@ -146,7 +179,7 @@ final class SeriesModel {
                     $0.isLoadingSeasons = false
                     $0.seasons = seasons
                 }
-                let wanted = SeasonIds.find(state.continueRow?.meta.seasonId, in: seasons) ?? seasons.first
+                let wanted = SeasonIds.find(currentSeason, in: seasons) ?? seasons.first
                 if let wanted { show(season: wanted.id) }
             } catch {
                 let message = error.asApiError.panelMessage
@@ -195,6 +228,7 @@ final class SeriesModel {
                     }
                 } while !state.episodes.isAtEnd && state.episodes.nextPage <= SeriesProgress.maxEpisodePages
                 change { $0.isLoadingEpisodes = false }
+                lookUpNext()
             } catch {
                 guard current == generation else { return }
                 let message = error.asApiError.panelMessage
@@ -267,8 +301,8 @@ final class SeriesModel {
         }
     }
 
-    /// The episode of `continueRow` from its place. Its file is known, so nothing is looked up
-    /// but the season's episodes when another season is open.
+    /// The episode of `continueRow`: from its place, the next one from the start. Looked up are only the
+    /// season's episodes when another season is open, and the file of one not started.
     func resume() {
         guard let row = state.continueRow, !state.isStarting else { return }
         let meta = row.meta
@@ -281,14 +315,22 @@ final class SeriesModel {
                 let page = try? await api.episodes(of: id, season: seasonId, page: 1, category: category)
                 episodes = EpisodeInfo.sorted(episodes: page?.data ?? [])
             }
-            change { $0.isStarting = false }
             let match = SeriesProgress.episode(for: meta, in: episodes)
             let known = [meta.playbackFileId, meta.id, match?.id, row.mediaId == id ? nil : row.mediaId]
             guard let fileId = known.compactMap({ $0 }).first(where: { !$0.isEmpty }) else {
-                change { $0.playError = Copy.Player.noEpisode }
+                change {
+                    $0.isStarting = false
+                    $0.playError = Copy.Player.noEpisode
+                }
                 return
             }
-            var episode = match ?? MediaItem(id: fileId)
+            let isNotStarted = ShowProgress.isNotStarted(row)
+            var file = MediaItem(id: fileId)
+            if isNotStarted, let found = try? await api.episodeFile(series: id, season: seasonId, episode: match?.id ?? fileId), !found.id.isEmpty {
+                file = found
+            }
+            change { $0.isStarting = false }
+            var episode = match ?? MediaItem(id: meta.episodeCardId.flatMap { $0.isEmpty ? nil : $0 } ?? fileId)
             if match == nil {
                 episode.title = meta.episodeTitle
                 episode.seriesNumber = meta.seriesNumber
@@ -296,10 +338,9 @@ final class SeriesModel {
             }
             lastFocusedEpisode = match?.id ?? lastFocusedEpisode
             // Alone when it is not in the list: "next" would be the season's first.
-            open(
-                episode, file: MediaItem(id: fileId), seasonId: seasonId, siblings: match == nil ? [episode] : episodes,
-                resumeMs: ProgressRules.resumeMs(of: row) ?? meta.currentTime.map { Int64($0 * 1000) }
-            )
+            // The next one may have been begun earlier: the player reads its file's own place.
+            let place = isNotStarted ? nil : ProgressRules.resumeMs(of: row) ?? meta.currentTime.map { Int64($0 * 1000) }
+            open(episode, file: file, seasonId: seasonId, siblings: match == nil ? [episode] : episodes, resumeMs: place)
         }
     }
 }

@@ -27,7 +27,7 @@ final class PlaybackTests: XCTestCase {
 
     private func reporter() -> WatchReporter {
         let (rows, clock) = (rows, clock)
-        return WatchReporter(save: { await rows.save($0) }, read: { await rows.stored }, now: { clock.now })
+        return WatchReporter(save: { await rows.save($0) }, read: { await rows.stored }, timing: ProgressTiming(now: { clock.now }))
     }
 
     private var movie: PlaybackSession {
@@ -55,16 +55,19 @@ final class PlaybackTests: XCTestCase {
         await r.playing(movie, positionMs: 5_000, durationMs: hour)
         clock.pass(10)
         await r.playing(movie, positionMs: 15_000, durationMs: hour)
+        _ = await r.outbox.stored()
         var saved = await rows.positions
         XCTAssertEqual(saved, [])
         clock.pass(20)
         await r.playing(movie, positionMs: 35_000, durationMs: hour)
         clock.pass(30)
         await r.playing(movie, positionMs: 36_000, durationMs: hour)
+        _ = await r.outbox.stored()
         saved = await rows.positions
         XCTAssertEqual(saved, [35], "it hardly moved")
         clock.pass(30)
         await r.playing(movie, positionMs: 66_000, durationMs: hour)
+        _ = await r.outbox.stored()
         saved = await rows.positions
         XCTAssertEqual(saved, [35, 66])
     }
@@ -91,8 +94,10 @@ final class PlaybackTests: XCTestCase {
         await r.flush(.live(Channel(id: "1"), list: []), positionMs: 600_000, durationMs: hour)
         let saved = await rows.saved
         XCTAssertEqual(saved.map(\.mediaId), ["ef-5", "s9", "ef-5", "s9"])
-        XCTAssertEqual(saved.map(\.completed), [false, false, true, true])
+        XCTAssertEqual(saved.map(\.completed), [false, false, true, false], "the show goes on")
         XCTAssertEqual(saved[0].meta, saved[1].meta)
+        XCTAssertEqual(saved[0].meta.episodeCardId, "e3", "its own id beside the file's")
+        XCTAssertEqual(saved[3].meta.ended, true)
         XCTAssertEqual(saved[0].meta.seriesNumber, 2)
         XCTAssertEqual(saved[2].progress, 2400)
     }

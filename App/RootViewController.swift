@@ -29,7 +29,10 @@ final class RootViewController: UIViewController {
         view.backgroundColor = UIColor(Theme.current.palette.background)
         let keeper = app.keeper
         watching = Task { [weak self] in
-            for await state in await keeper.states() { self?.show(state) }
+            for await state in await keeper.states() {
+                self?.app.sessionChanged(state)
+                self?.show(state)
+            }
         }
     }
 

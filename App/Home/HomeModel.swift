@@ -100,7 +100,7 @@ final class HomeModel {
     /// A failure keeps what is shown.
     private func loadWatching() async {
         guard let records = try? await api.progress() else { return }
-        state.watching = HomeRules.continueEntries(from: ProgressRules.continueWatching(records), type: type)
+        state.watching = HomeRules.continueEntries(from: ShowProgress.continueRows(records), type: type)
     }
 
     private func loadPeople() async {

@@ -282,14 +282,21 @@ public struct PortalApi: Sendable {
     public func progress(fresh: Bool = false) async throws -> [ProgressRecord] {
         if fresh { await cache.forget(prefix: "progress") }
         return try await cache.value("progress", owner: await owner(), lifetime: Self.progressLifetime) {
-            try await client.get("/api/user/progress", as: ReadableList<ProgressRecord>.self).items
+            // Whichever app wrote them.
+            ShowProgress.currentRows(try await client.get("/api/user/progress", as: ReadableList<ProgressRecord>.self).items)
         }
     }
 
     func save(_ record: ProgressRecord) async throws {
         await cache.forget(prefix: "progress")
-        _ = try await client.put("/api/user/progress", record)
+        let result: Result<HTTPResponse, any Error>
+        do { result = .success(try await client.put("/api/user/progress", record)) } catch { result = .failure(error) }
+        // Again: a read that began before the write has the rows from before it.
+        await cache.forget(prefix: "progress")
+        _ = try result.get()
     }
+
+    var serverTime: ServerTime { client.serverTime }
 
     public func deleteProgress(of mediaId: String) async throws {
         await cache.forget(prefix: "progress")

@@ -94,15 +94,6 @@ public enum PlaybackSession: Equatable, Sendable {
         }
     }
 
-    /// The progress rows a save writes: a movie's one, an episode's own and its series'.
-    var progressIds: [String] {
-        switch self {
-        case .live: return []
-        case .movie(let m): return [m.item.id]
-        case .episode(let e): return e.file.id == e.series.id ? [e.file.id] : [e.file.id, e.series.id]
-        }
-    }
-
     /// What the server keeps picture facts under: the title or the episode, never the file.
     var pictureKey: (type: String, id: String)? {
         switch self {
@@ -122,6 +113,10 @@ public enum PlaybackSession: Equatable, Sendable {
         case .movie(let m): return "movie:\(m.item.id):\(m.file.id)"
         case .episode(let e): return "episode:\(e.file.id)"
         }
+    }
+
+    static func title(of episode: MediaItem) -> String {
+        episode.displayTitle.nonBlank ?? episode.episodeNum.map { "Episode \($0)" } ?? ""
     }
 
     /// The same for all clients; nil when there is no title yet, as a row without one shows as
@@ -161,7 +156,8 @@ public enum PlaybackSession: Equatable, Sendable {
             m.type = "series"
             m.title = title
             m.name = title
-            m.episodeTitle = p.episode.displayTitle.nonBlank ?? p.episode.episodeNum.map { "Episode \($0)" } ?? ""
+            m.episodeCardId = p.episode.id.nonBlank ?? p.file.id
+            m.episodeTitle = Self.title(of: p.episode)
             m.screenshotUri = p.series.screenshotUri ?? p.episode.screenshotUri ?? ""
             m.isSeries = 1
             m.seriesNumber = p.episode.seriesNumber
@@ -267,89 +263,6 @@ public actor StreamResolver {
                 ("id", e.file.id), ("series", e.episode.seriesNumber.map(String.init)), ("title", session.label.nonBlank),
                 ("category", category?.nonBlank), ("itemId", e.episode.id.nonBlank), ("itemType", "episode"),
             ]
-        }
-    }
-}
-
-/// Saves positions while something plays: at most every 30 seconds, at once on pause and on
-/// leaving, never for Live TV (Android: playback/DefaultProgressReporter.kt).
-public actor WatchReporter {
-    private let save: @Sendable (ProgressRecord) async throws -> Void
-    private let read: @Sendable () async throws -> [ProgressRecord]
-    private let now: @Sendable () -> Date
-    private var active: String?
-    private var savedAt = Date.distantPast
-    private var savedPositionMs: Int64?
-    private var isSaving = false
-    /// A movie's older row under its file's id, kept in step: movie to row.
-    private var olderRows: [String: String] = [:]
-
-    public init(api: PortalApi, now: @escaping @Sendable () -> Date = { Date() }) {
-        self.init(save: { try await api.save($0) }, read: { try await api.progress() }, now: now)
-    }
-
-    init(
-        save: @escaping @Sendable (ProgressRecord) async throws -> Void,
-        read: @escaping @Sendable () async throws -> [ProgressRecord], now: @escaping @Sendable () -> Date
-    ) {
-        self.save = save
-        self.read = read
-        self.now = now
-    }
-
-    /// Once a second while playing.
-    public func playing(_ session: PlaybackSession, positionMs: Int64, durationMs: Int64) async {
-        if session.isLive { return }
-        let time = now()
-        guard session.key == active else {
-            // A new title: its 30 seconds start now.
-            active = session.key
-            savedAt = time
-            savedPositionMs = nil
-            return
-        }
-        guard time.timeIntervalSince(savedAt) * 1000 >= Double(ProgressRules.saveEveryMs), !isSaving,
-              ProgressRules.isSavable(positionMs: positionMs, durationMs: durationMs) else { return }
-        savedAt = time
-        if let last = savedPositionMs, abs(positionMs - last) < ProgressRules.minMoveMs { return }
-        savedPositionMs = positionMs
-        isSaving = true
-        await write(session, positionMs: positionMs, durationMs: durationMs, completed: false)
-        isSaving = false
-    }
-
-    /// Paused, left or stopped.
-    public func flush(_ session: PlaybackSession, positionMs: Int64, durationMs: Int64) async {
-        if session.isLive { return }
-        active = session.key
-        savedAt = now()
-        guard ProgressRules.isSavable(positionMs: positionMs, durationMs: durationMs) else { return }
-        await write(session, positionMs: positionMs, durationMs: durationMs, completed: false)
-    }
-
-    /// Watched to 90 % or to the end.
-    public func completed(_ session: PlaybackSession, durationMs: Int64) async {
-        await write(session, positionMs: durationMs, durationMs: durationMs, completed: true)
-    }
-
-    public func resumeMs(for session: PlaybackSession) async -> Int64? {
-        guard !session.isLive, let rows = try? await read() else { return nil }
-        guard case .movie(let m) = session else {
-            // An episode goes on from its own row: the series' can be another episode's.
-            return ProgressRules.resumeMs(of: rows.first { $0.mediaId == session.progressIds.first })
-        }
-        let row = ProgressRules.movieRow(in: rows, movie: m.item.id)
-        if let row, row.mediaId != m.item.id { olderRows[m.item.id] = row.mediaId }
-        return ProgressRules.resumeMs(of: row)
-    }
-
-    private func write(_ session: PlaybackSession, positionMs: Int64, durationMs: Int64, completed: Bool) async {
-        guard let meta = session.progressMeta(positionMs: positionMs, durationMs: durationMs, now: now()) else { return }
-        var ids = session.progressIds
-        if case .movie(let m) = session, let older = olderRows[m.item.id] { ids.append(older) }
-        for id in ids {
-            // A save that fails is made good by the next one.
-            try? await save(ProgressRecord(mediaId: id, progress: Double(max(positionMs, 0)) / 1000, completed: completed, meta: meta))
         }
     }
 }

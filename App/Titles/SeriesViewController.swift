@@ -26,7 +26,7 @@ final class SeriesViewController: UIViewController {
     init(item: MediaItem, app: AppEnvironment, server: String?, onOpen: @escaping (MediaItem) -> Void, onOpenPerson: @escaping (PersonCredit) -> Void) {
         self.server = server
         self.onOpenPerson = onOpenPerson
-        model = SeriesModel(item: item, api: app.portal)
+        model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
         episodes = EpisodesView(server: server)
         super.init(nibName: nil, bundle: nil)
         model.extras.opener.onOpen = onOpen

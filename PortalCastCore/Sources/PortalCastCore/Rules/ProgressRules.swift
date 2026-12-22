@@ -23,33 +23,11 @@ public enum ProgressRules {
         return Int64(row.progress * 1000)
     }
 
-    /// 0...1 for a card's bar.
-    public static func fraction(of row: ProgressRecord) -> Double? {
-        if row.completed { return 1 }
-        if let p = row.meta.progressPercent, p > 0 { return min(Double(p) / 100, 1) }
-        guard let d = row.meta.duration, d > 0 else { return nil }
-        return min(max(row.progress / d, 0), 1)
-    }
-
     /// A movie's row: under its id, else one under its file's id that names it as its title.
     public static func movieRow(in rows: [ProgressRecord], movie id: String) -> ProgressRecord? {
         if id.isBlank { return nil }
         let title = "movie_" + id.removingPrefix("movie_")
         return rows.first { $0.mediaId == id } ?? rows.first { $0.meta.catalogId == title }
-    }
-
-    /// Unfinished and not Live TV, newest first, one per title.
-    public static func continueWatching(_ rows: [ProgressRecord]) -> [ProgressRecord] {
-        let done = Set(rows.filter(\.completed).map(\.mediaId))
-        var seen: Set<String> = []
-        return rows.enumerated().filter { !$1.completed && $1.meta.type != "tv" }
-            .sorted { ($1.element.meta.timestamp ?? 0, $0.offset) < ($0.element.meta.timestamp ?? 0, $1.offset) }
-            .map { $0.element }
-            .filter { row in
-                let ids = [row.meta.id, row.meta.itemId, row.meta.mediaId, row.mediaId]
-                guard let id = ids.lazy.compactMap({ $0?.nonBlank }).first else { return false }
-                return !done.contains(id) && seen.insert(id).inserted
-            }
     }
 }
 
@@ -58,26 +36,22 @@ public enum SeriesProgress {
     /// Episodes a season is loaded up to, in pages of 14.
     public static let maxEpisodePages = 15
 
-    /// How far each episode is, by its id and its file's.
-    public static func fractions(_ rows: [ProgressRecord], series: String) -> [String: Double] {
-        var out: [String: Double] = [:]
-        for row in rows {
-            guard let f = ProgressRules.fraction(of: row) else { continue }
-            if row.mediaId != series { out[row.mediaId] = f }
-            guard row.meta.type == "series", row.meta.mediaId == series else { continue }
-            for id in [row.meta.id, row.meta.itemId].compactMap({ $0?.nonBlank }) where out[id] == nil { out[id] = f }
+    /// How far each episode is, by its id and its file's: 1 for a finished one, also while it is watched
+    /// again.
+    public static func fractions(_ rows: [ProgressRecord]) -> [String: Double] {
+        ShowProgress.episodeStates(rows).compactMapValues { state in
+            state.isWatched ? 1 : state.percent.map { min(max($0 / 100, 0), 1) }
         }
-        return out
     }
 
-    /// The unfinished row saved under the series itself.
+    /// The show's row while there is an episode to go on with.
     public static func continueRow(_ rows: [ProgressRecord], series: String) -> ProgressRecord? {
-        guard !series.isBlank, let row = rows.first(where: { $0.mediaId == series }), !row.completed else { return nil }
-        return row
+        ShowProgress.continueRow(rows, series: series)
     }
 
-    /// By id, then by title.
+    /// By the episode's id, then its file's, then by title.
     public static func episode(for meta: ProgressMeta, in episodes: [MediaItem]) -> MediaItem? {
+        if let card = meta.episodeCardId, let match = episodes.first(where: { $0.id == card }) { return match }
         let ids = [meta.id, meta.itemId, meta.playbackFileId].compactMap { $0?.nonBlank }
         if let match = episodes.first(where: { ids.contains($0.id) }) { return match }
         guard let title = meta.episodeTitle?.trimmed.nonBlank else { return nil }

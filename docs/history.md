@@ -136,3 +136,15 @@ Append only: what, why, how it was checked.
 - A subtitle file beside the video keeps its check mark when the panel opens again (the lead's decision; Android
   is to follow).
 - Focus waiting for the account's progress on a series stays (the lead's decision; Android is to follow).
+
+## 2026-12-22: the finished-episode rule, for all apps
+
+- From portalcast-tv-android 8b13b48: `ShowProgress` (reading), `NextEpisode` (what follows), `ProgressOutbox` (one
+  at a time, tried until stored, kept over a restart), `WatchReporter` (writing). Its finished-episode.json runs
+  here unchanged: 89 scenarios, on time that the test lets pass.
+- Unsent rows are in the app's settings, not in a file: tvOS clears an app's files when it needs room.
+- The server's time comes from the `Date` of `/api/user/` answers only; others can come from the disk.
+- The player no longer waits for a finished episode to be stored before it goes on, as on Android.
+- `next` as a label's name stopped tvos 1983. The name check had listed it and the line was filtered out as noise;
+  it is stricter now and prints only what clashes.
+- **Not compiled, no scenario has run yet.**
