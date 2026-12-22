@@ -271,3 +271,9 @@ Append only: what, why, how it was checked.
 - Three seconds after Home: channels, groups, guide, Sports, one after another and with low priority (Android asks for all
   at once). Leaving the app ends it. Sports is shown as it was last while the new answer is on its way.
   **Not compiled yet.**
+
+## 2026-12-22: a title grows out of its card
+
+- 380 ms open, 260 ms closed, the curves of the web and Android apps; only size and opacity move. The card is the one with
+  focus when the page opens. With Reduce Motion tvOS changes the page its own way. To watch in the next run: whether focus
+  comes back as before when a page closes, as the closing is another one now. **Not compiled yet.**

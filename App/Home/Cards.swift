@@ -13,6 +13,9 @@ enum Card: Hashable {
 
 /// A card that grows and gets a ring with focus, with text under it that does not move.
 class CardCell: UICollectionViewCell {
+    /// For the page that grows out of it.
+    static weak var lastFocused: CardCell?
+
     let card = UIView()
     let label = UILabel()
     /// A smaller line under the title, where there is one.
@@ -45,6 +48,7 @@ class CardCell: UICollectionViewCell {
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
+        if isFocused { Self.lastFocused = self }
         // Above its neighbours while it is larger.
         layer.zPosition = isFocused ? 1 : 0
         UIView.animate(withDuration: Design.focusTime, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState, .curveEaseOut]) {

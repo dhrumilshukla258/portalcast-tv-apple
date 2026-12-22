@@ -14,6 +14,7 @@ final class RootViewController: UIViewController {
     private let app: AppEnvironment
     private var watching: Task<Void, Never>?
     private let ahead = FetchAhead()
+    private let transitions = TitleTransitions()
     private(set) var part: Part?
     private(set) var signIn: SignInFlow?
 
@@ -65,6 +66,7 @@ final class RootViewController: UIViewController {
         shell.onNewTheme = { [weak self] in self?.showHome(server: server) }
         let navigation = UINavigationController(rootViewController: shell)
         navigation.isNavigationBarHidden = true
+        navigation.delegate = transitions
         view.backgroundColor = UIColor(Theme.current.palette.background)
         replaceChild(with: navigation)
     }
