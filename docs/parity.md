@@ -93,7 +93,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Movie, Up: the button row, focus on play/pause; Down: the bar; Down or Back from the row returns to the bar | ui/player/PlayerScreen.kt:248-258; PlayerControls.kt:100-108 | done |
 | Buttons in order: play/pause, back 10 s, forward 10 s, next episode, subtitles, audio; the name above the focused one | ui/player/PlayerControls.kt:112-128 | done |
 | The overlay hides after 4 s, the button row after 6 s without a key; both stay while paused | ui/player/PlayerViewModel.kt:1012, 765-771; PlayerScreen.kt:369, 177-183 | done |
-| Live TV: Down is the next channel, Up the one before, round at the ends; tunes 800 ms after the last press; banner top left with "Switching…", now and next | ui/player/PlayerScreen.kt:248-252, 366, 509-544; PlayerViewModel.kt:730-751, 1018 | done; now and next come with the guide |
+| Live TV: Down is the next channel, Up the one before, round at the ends; tunes 800 ms after the last press; banner top left with "Switching…", now and next | ui/player/PlayerScreen.kt:248-252, 366, 509-544; PlayerViewModel.kt:730-751, 1018 | done |
 | Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | done |
 | Position saved every 30 s, on pause and on leaving; not below 2 s, not after 90 %, not when moved less than 5 s | playback/DefaultProgressReporter.kt:48-88, 203-213 | done |
 | Watched at 90 % or at the end | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | done |
@@ -113,9 +113,9 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 
 | Behaviour | Android | State |
 |---|---|---|
-| Live TV: groups (Recent, Favourites, All, the server's), channels by number, details 300 dp; group and channel of last time | ui/live/LiveScreen.kt:133-214; LiveFilter.kt; LiveViewModel.kt:88-107 | core (rules); a plain list of all channels plays |
-| Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | core (texts) |
-| Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | to do |
+| Live TV: groups (Recent, Favourites, All, the server's), channels by number, details 300 dp; group and channel of last time | ui/live/LiveScreen.kt:133-214; LiveFilter.kt; LiveViewModel.kt:88-107 | done |
+| Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | done |
+| Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | to do |
 | Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | core (grouping, recent, channels) |
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | to do |

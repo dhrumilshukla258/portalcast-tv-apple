@@ -43,6 +43,12 @@ public actor AnswerCache {
         return v
     }
 
+    /// What a change answered, in place of the last answer.
+    func put(_ value: some Sendable, for key: String, owner: String?) {
+        entries[key] = Entry(owner: owner, at: now(), value: value)
+        touch(key)
+    }
+
     private func touch(_ key: String) {
         order.removeAll { $0 == key }
         order.append(key)

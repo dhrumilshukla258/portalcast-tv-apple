@@ -96,6 +96,16 @@ public enum Copy {
         public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
     }
 
+    public enum Live {
+        public static let noFavourites = "No favourites yet. Hold OK on a channel to add it."
+        public static let noRecent = "Channels you watch will show up here."
+        public static let noChannels = "No channels in this group."
+        public static let pickChannel = "Pick a channel to see what's on."
+        public static let noGuide = "No guide information for this channel."
+        /// The remote has no Menu key for favourites as Android's has.
+        public static let keys = "Press OK to watch · Hold OK: favourite"
+    }
+
     public enum Title {
         public static let addToList = "+ My List"
         public static let inList = "✓ In My List"

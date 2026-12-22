@@ -160,13 +160,16 @@ final class SubtitleLine: UIView {
     }
 }
 
-/// Channel number and name at the top left (Android: PlayerScreen.kt LiveBanner). Now and next
-/// come with the guide.
+/// Channel number and name at the top left, what is on and what comes next (Android:
+/// PlayerScreen.kt LiveBanner).
 final class LiveBanner: UIView {
     private let number = UILabel()
     private let name = UILabel()
     private let facts = UILabel()
     private let hint = UILabel()
+    private let now = UILabel()
+    private let bar = ProgressLine(frame: .zero)
+    private let next = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -186,8 +189,16 @@ final class LiveBanner: UIView {
         let top = UIStackView(arrangedSubviews: [number, name])
         top.spacing = Layout.points(16)
         top.alignment = .center
-        let column = UIStackView(arrangedSubviews: [top, facts, hint])
+        now.font = .app(.bodyLarge)
+        now.textColor = UIColor(palette.text)
+        next.font = .app(.bodyMedium)
+        next.textColor = UIColor(palette.textMuted)
+        let column = UIStackView(arrangedSubviews: [top, facts, hint, now, bar, next])
         column.axis = .vertical
+        column.setCustomSpacing(Layout.points(8), after: hint)
+        column.setCustomSpacing(Layout.points(6), after: now)
+        column.setCustomSpacing(Layout.points(6), after: bar)
+        bar.heightAnchor.constraint(equalToConstant: Layout.points(3)).isActive = true
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
         NSLayoutConstraint.activate([
@@ -201,7 +212,13 @@ final class LiveBanner: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
-    func show(_ channel: Channel, isPending: Bool, picture: String?) {
+    func show(_ channel: Channel, isPending: Bool, picture: String?, programmes: (now: Programme?, next: Programme?), at nowMs: Int64) {
+        now.text = programmes.now?.name
+        now.isHidden = programmes.now == nil
+        bar.isHidden = programmes.now == nil
+        bar.fraction = programmes.now?.progress(at: nowMs) ?? 0
+        next.text = programmes.next.map { "Next: \($0.name ?? "")" }
+        next.isHidden = programmes.next == nil
         number.text = channel.number.map(String.init)
         number.isHidden = channel.number == nil
         name.text = channel.displayName

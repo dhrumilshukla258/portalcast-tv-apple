@@ -98,6 +98,20 @@ public struct Preferences: Codable, Equatable, Sendable {
         sportsLeagues = c.object(.sportsLeagues)
         theme = c.text(.theme)
     }
+
+    /// With the keys `change` sets in place of its own.
+    func merged(with change: Preferences) -> Preferences {
+        var all = self
+        all.favorites = change.favorites ?? favorites
+        all.recentChannels = change.recentChannels ?? recentChannels
+        all.lastSelectedCategory = change.lastSelectedCategory ?? lastSelectedCategory
+        all.lastSelectedTvGroup = change.lastSelectedTvGroup ?? lastSelectedTvGroup
+        all.lastSelectedTvChannel = change.lastSelectedTvChannel ?? lastSelectedTvChannel
+        all.recentSearches = change.recentSearches ?? recentSearches
+        all.sportsLeagues = change.sportsLeagues ?? sportsLeagues
+        all.theme = change.theme ?? theme
+        return all
+    }
 }
 
 struct Profile: Decodable, Sendable {

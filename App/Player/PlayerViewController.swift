@@ -255,7 +255,11 @@ final class PlayerViewController: UIViewController {
 
         if case .live(let channel, _) = state.session {
             banner.isHidden = hasError || !(state.isOverlayShown || state.pendingChannel != nil)
-            banner.show(state.pendingChannel ?? channel, isPending: state.pendingChannel != nil, picture: state.picture)
+            let (shown, nowMs) = (state.pendingChannel ?? channel, GuideClock.nowMs)
+            banner.show(
+                shown, isPending: state.pendingChannel != nil, picture: state.picture,
+                programmes: model.guide.nowNext(shown.id, at: nowMs), at: nowMs
+            )
         } else {
             banner.isHidden = true
         }

@@ -212,6 +212,69 @@ public struct PortalApi: Sendable {
         }
     }
 
+    public func groups(fresh: Bool = false) async throws -> [ChannelGroup] {
+        if fresh { await cache.forget(prefix: "groups") }
+        return try await cache.value("groups", owner: await owner(), lifetime: .infinity) {
+            try await client.get("/api/v2/groups", as: ReadableList<ChannelGroup>.self).items
+        }
+    }
+
+    static let guideLifetime: TimeInterval = 30 * 60
+
+    /// The guide for the next six hours; `ApiError.coldCache` while the server has none.
+    public func guide(fresh: Bool = false) async throws -> Guide {
+        if fresh { await cache.forget(prefix: "guide") }
+        return try await cache.value("guide", owner: await owner(), lifetime: Self.guideLifetime) {
+            let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+            guard let guide = Guide(answer: try await guideAnswer(), nowMs: nowMs) else { throw ApiError.coldCache }
+            return guide
+        }
+    }
+
+    /// Servers without the six hours' route answer 404, older ones with their web page: then the
+    /// whole guide.
+    private func guideAnswer() async throws -> Data {
+        do {
+            let window = try await client.send("GET", "/api/v2/epg/window", [("hours", "6")])
+            if window.headers["content-type"]?.lowercased().contains("json") == true { return window.body }
+        } catch ApiError.http(let status, _, _) where status == 404 {}
+        return try await client.send("GET", "/api/v2/epg").body
+    }
+
+    /// Which provider's channels these are: the account keeps its last channel per provider.
+    public func providerKey() async -> String {
+        struct Answer: Decodable, Sendable { let providerKey: String? }
+        let key = try? await cache.value("provider-key", owner: await owner()) {
+            try await client.get("/api/v2/provider-key", as: Answer.self).providerKey?.nonBlank ?? "stalker_unknown"
+        }
+        return key ?? "stalker_unknown"
+    }
+
+    /// The favourites after it. The list is sent whole.
+    public func toggleFavourite(_ channel: String) async throws -> [String] {
+        let now = try await preferences(fresh: true).favorites ?? []
+        var change = Preferences()
+        change.favorites = now.contains(channel) ? now.filter { $0 != channel } : now + [channel]
+        return try await update(change).favorites ?? change.favorites ?? []
+    }
+
+    /// A channel was opened: the account's recent ones, its last channel and group. Nothing waits
+    /// for it, and nothing is said when it fails. Without the account's own lists nothing is sent:
+    /// a list is replaced whole, and the others in it would be gone.
+    public func remember(channel: String, group: String?) async {
+        guard !channel.isBlank, let own = try? await preferences(fresh: true) else { return }
+        let key = await providerKey()
+        func with(_ map: [String: String]?, _ key: String, _ value: String) -> [String: String] {
+            (map ?? [:]).merging([key: value]) { _, new in new }
+        }
+        var change = Preferences()
+        change.recentChannels = LiveRules.recent(own.recentChannels ?? [], playing: channel)
+        change.lastSelectedTvChannel = with(own.lastSelectedTvChannel, key, channel)
+        if let group = group?.nonBlank { change.lastSelectedTvGroup = with(own.lastSelectedTvGroup, key, group) }
+        change.lastSelectedCategory = with(own.lastSelectedCategory, "lastPlayedTvChannelId", channel)
+        _ = try? await update(change)
+    }
+
     // MARK: Progress
 
     static let progressLifetime: TimeInterval = 4
@@ -235,9 +298,21 @@ public struct PortalApi: Sendable {
 
     // MARK: Preferences
 
+    /// `fresh`: before a list of it is changed, as another device may have changed it too.
+    public func preferences(fresh: Bool = false) async throws -> Preferences {
+        if fresh { await cache.forget(prefix: "preferences") }
+        return try await cache.value("preferences", owner: await owner()) {
+            try await client.get("/api/user/profile", as: Profile.self).preferences ?? Preferences()
+        }
+    }
+
     /// Sends the keys that are set; the answer is all of them.
+    @discardableResult
     public func update(_ change: Preferences) async throws -> Preferences {
         let response = try await client.put("/api/user/preferences", change)
-        return try ApiClient.decode(response, as: PreferencesAnswer.self).preferences ?? change
+        let own = (try? await preferences()) ?? Preferences()
+        let all = try ApiClient.decode(response, as: PreferencesAnswer.self).preferences ?? own.merged(with: change)
+        await cache.put(all, for: "preferences", owner: await owner())
+        return all
     }
 }

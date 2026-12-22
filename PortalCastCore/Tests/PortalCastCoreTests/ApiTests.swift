@@ -139,6 +139,75 @@ final class ApiTests: XCTestCase {
         ])
     }
 
+    func testTheGuideIsReadAndOldServersHaveOne() async throws {
+        let now = Int(Date().timeIntervalSince1970)
+        let guide = #"{"timestamp":1,"data":{"5":[{"start_timestamp":"\#(now + 600)","stop_timestamp":"\#(now + 1200)","name":"Later"},{"start_timestamp":\#(now - 600),"stop_timestamp":\#(now + 600),"name":"News"},{"start_timestamp":"\#(now - 9000)","stop_timestamp":"\#(now - 600)","name":"Over"},{"start_timestamp":"\#(now + 90000)","stop_timestamp":"\#(now + 99000)","name":"Tomorrow"}],"6":"none","7":[]}}"#
+        let json = ["Content-Type": "application/json; charset=utf-8"]
+        for old in ["none", "404", "page"] {
+            let fake = FakeServer { request in
+                guard request.url.contains("/epg/window") else { return .json(guide, headers: json) }
+                switch old {
+                case "404": return .json("{}", status: 404)
+                case "page": return .json("<html></html>", headers: ["Content-Type": "text/html"])
+                default: return .json(guide, headers: json)
+                }
+            }
+            let read = try await PortalApi(client: Sample.client(fake)).guide()
+            XCTAssertEqual(read["5"].map(\.name), ["News", "Later"], old)
+            XCTAssertEqual(read["6"], [], old)
+            let asked = await fake.asked("/api/v2/epg").count
+            XCTAssertEqual(asked, old == "none" ? 1 : 2, old)
+        }
+        let cold = FakeServer { _ in .json("[]", headers: json) }
+        do {
+            _ = try await PortalApi(client: Sample.client(cold)).guide()
+            XCTFail("a cold server has no guide")
+        } catch { XCTAssertEqual(error.asApiError, .coldCache) }
+    }
+
+    func testAChannelIsRememberedWithItsGroup() async throws {
+        let fake = FakeServer { request in
+            if request.url.contains("provider-key") { return .json(#"{"providerKey":"p1"}"#) }
+            if request.method == "PUT" { return .json("{}") }
+            return .json(#"{"id":1,"email":"a@example.com","preferences":{"recentChannels":["2","1"],"lastSelectedTvChannel":{"p0":"9"},"favorites":["4"]}}"#)
+        }
+        let api = PortalApi(client: Sample.client(fake))
+        await api.remember(channel: "1", group: "g")
+        let sent = await fake.requests.last { $0.method == "PUT" }?.body
+        let change = try JSONDecoder().decode(Preferences.self, from: XCTUnwrap(sent))
+        XCTAssertEqual(change.recentChannels, ["1", "2"])
+        XCTAssertEqual(change.lastSelectedTvChannel, ["p0": "9", "p1": "1"])
+        XCTAssertEqual(change.lastSelectedTvGroup, ["p1": "g"])
+        XCTAssertNil(change.favorites, "only what changed is sent")
+        let own = try await api.preferences()
+        XCTAssertEqual(own.recentChannels, ["1", "2"], "a server that answers nothing: put together here")
+        let after = try await api.toggleFavourite("5")
+        XCTAssertEqual(after, ["4", "5"])
+
+        let broken = FakeServer { request in
+            if request.url.contains("provider-key") { return .json(#"{"providerKey":"p1"}"#) }
+            return .json("{}", status: 500)
+        }
+        await PortalApi(client: Sample.client(broken)).remember(channel: "1", group: "g")
+        let changes = await broken.requests.filter { $0.method == "PUT" }
+        XCTAssertTrue(changes.isEmpty, "a list that could not be read is not replaced")
+    }
+
+    /// Measured, as this many are real: 10,000 channels with eight programmes each.
+    func testALargeGuideIsReadQuickly() throws {
+        let channels = (0..<10_000).map { c in
+            let list = (0..<8).map { #"{"start_timestamp":"\#(1_000 + $0 * 1_800)","stop_timestamp":"\#(2_800 + $0 * 1_800)","name":"Programme \#($0)","descr":"Some text."}"# }
+            return "\"\(c)\":[" + list.joined(separator: ",") + "]"
+        }
+        let data = Data((#"{"data":{"# + channels.joined(separator: ",") + "}}").utf8)
+        let clock = ContinuousClock()
+        var guide: Guide?
+        let took = clock.measure { guide = Guide(answer: data, nowMs: 1_000_000) }
+        print("A guide of \(data.count / 1024) KB with 10,000 channels: read in \(took)")
+        XCTAssertEqual(guide?["9999"].count, 4)
+        XCTAssertLessThan(took, .seconds(3))
+    }
+
     func testChannelsComeInTvOrder() async throws {
         let body = try Fixture.data("channels")
         let fake = FakeServer { _ in HTTPResponse(status: 200, body: body) }

@@ -31,6 +31,9 @@ final class PlayerModel {
         var isBusy: Bool { status == .loading || status == .buffering }
     }
 
+    /// For Live TV's banner; empty until it is there.
+    private(set) var guide = Guide()
+
     private(set) var state: State {
         didSet { if state != oldValue { onChange?() } }
     }
@@ -88,6 +91,13 @@ final class PlayerModel {
     /// `resumeMs`: 0 starts over, nil goes on where the account left it.
     func start(resumeMs: Int64?) {
         subtitles.begin(state.session)
+        if isLive {
+            Task {
+                guard let read = try? await api.guide() else { return }
+                guide = read
+                onChange?()
+            }
+        }
         load(from: resumeMs, fresh: false)
         ticking = Task { [weak self] in
             while !Task.isCancelled {

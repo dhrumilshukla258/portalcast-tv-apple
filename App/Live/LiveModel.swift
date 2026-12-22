@@ -1,0 +1,161 @@
+import Foundation
+import PortalCastCore
+
+/// Groups, channels and guide of Live TV (Android: ui/live/LiveViewModel.kt).
+@MainActor
+final class LiveModel {
+    struct State: Equatable {
+        var isLoading = true
+        var error: String?
+        var groups = LiveRules.groups(from: [])
+        var groupId = ChannelGroup.allId
+        var favourites: Set<String> = []
+        /// Counts up when `visible` is another list: comparing 10,000 channels is not free.
+        var listVersion = 0
+        var guideVersion = 0
+        /// A favourite could not be saved; shown for four seconds.
+        var notice: String?
+
+        var group: ChannelGroup? { groups.first { $0.id == groupId } }
+    }
+
+    static let guideEvery: Duration = .seconds(30 * 60)
+    static let clockEvery: Duration = .seconds(30)
+
+    private(set) var state = State() {
+        didSet { if state != oldValue { onChange?() } }
+    }
+    private(set) var channels: [Channel] = []
+    /// The picked group's channels.
+    private(set) var visible: [Channel] = []
+    private(set) var guide = Guide()
+    var onChange: (() -> Void)?
+    /// Where the list starts: the channel in use, at first the account's last one.
+    var lastFocused: String?
+
+    private let api: PortalApi
+    private var recent: [String] = []
+    private var guideRead: ContinuousClock.Instant?
+    private var isRefreshing = false
+
+    init(api: PortalApi) { self.api = api }
+
+    // MARK: Loading
+
+    func load(fresh: Bool = false) {
+        state.isLoading = true
+        state.error = nil
+        // Beside the channels, not after them.
+        Task { await loadGuide(fresh: fresh) }
+        Task {
+            async let groups = try? api.groups(fresh: fresh)
+            async let preferences = try? api.preferences()
+            async let provider = api.providerKey()
+            let all: [Channel]
+            do {
+                all = try await api.channels(fresh: fresh)
+            } catch {
+                state.isLoading = false
+                state.error = error.asApiError.panelMessage
+                return
+            }
+            let (own, key) = (await preferences, await provider)
+            let isFirst = channels.isEmpty
+            let shown = LiveRules.groups(from: await groups ?? [])
+            channels = all
+            recent = own?.recentChannels ?? []
+            if lastFocused == nil { lastFocused = own?.lastSelectedTvChannel?[key] }
+            var next = state
+            next.isLoading = false
+            next.groups = shown
+            // A group picked meanwhile stays; else the account's last one.
+            if isFirst || next.group == nil { next.groupId = LiveRules.restoredGroup(own?.lastSelectedTvGroup?[key], in: shown) }
+            next.favourites = Set(own?.favorites ?? [])
+            state = refiltered(next)
+        }
+    }
+
+    /// Every half hour while the page is on screen, and at once when it comes back after longer.
+    func refreshGuideIfOld() async {
+        if let guideRead, ContinuousClock.now - guideRead < Self.guideEvery { return }
+        await loadGuide(fresh: true)
+    }
+
+    /// A server that has none yet leaves the last one.
+    private func loadGuide(fresh: Bool) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        guard let read = try? await api.guide(fresh: fresh) else { return }
+        guide = read
+        guideRead = .now
+        state.guideVersion += 1
+    }
+
+    private func refiltered(_ state: State) -> State {
+        var next = state
+        let list = LiveRules.channels(channels, in: next.groupId, favourites: next.favourites, recent: recent)
+        guard list.count != visible.count || list != visible else { return next }
+        visible = list
+        next.listVersion += 1
+        return next
+    }
+
+    // MARK: Choosing
+
+    func select(group: String) {
+        guard group != state.groupId else { return }
+        var next = state
+        next.groupId = group
+        state = refiltered(next)
+    }
+
+    /// What the player gets; the account remembers the channel and its group.
+    func play(_ channel: Channel) -> PlaybackSession {
+        lastFocused = channel.id
+        let own = [ChannelGroup.recentId, ChannelGroup.favouritesId]
+        let group = own.contains(state.groupId) ? channel.groupId : state.groupId
+        let list = visible.isEmpty ? [channel] : visible
+        Task {
+            await api.remember(channel: channel.id, group: group)
+            // Only now, so that Recent does not move under the viewer's thumb.
+            recent = LiveRules.recent(recent, playing: channel.id)
+            state = refiltered(state)
+        }
+        return .live(channel, list: list)
+    }
+
+    /// At once, and back when the server says no.
+    func toggleFavourite(_ channel: Channel) {
+        let before = state.favourites
+        var next = state
+        next.notice = nil
+        if before.contains(channel.id) { next.favourites.remove(channel.id) } else { next.favourites.insert(channel.id) }
+        state = refiltered(next)
+        Task {
+            var saved = before
+            var problem: String?
+            do {
+                saved = Set(try await api.toggleFavourite(channel.id))
+            } catch {
+                problem = "Couldn't update favourites: \(error.asApiError.panelMessage)"
+            }
+            // As it is now: another group may have been picked meanwhile.
+            var after = state
+            after.favourites = saved
+            after.notice = problem
+            state = refiltered(after)
+            guard let notice = problem else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if state.notice == notice { state.notice = nil }
+        }
+    }
+
+    var emptyText: String {
+        switch state.groupId {
+        case ChannelGroup.favouritesId: return Copy.Live.noFavourites
+        case ChannelGroup.recentId: return Copy.Live.noRecent
+        default: return Copy.Live.noChannels
+        }
+    }
+}

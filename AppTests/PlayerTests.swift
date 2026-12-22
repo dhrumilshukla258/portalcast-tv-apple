@@ -63,6 +63,10 @@ final class PlayerTests: XCTestCase {
             } else if request.url.contains("/movie-link") {
                 links += 1
                 body = #"{"js":{"cmd":"/api/proxy?t=\#(links)"}}"#
+            } else if request.url.contains("/api/media/info") {
+                body = #"{"external":[{"label":"English","url":"/api/local/sub?f=1"}]}"#
+            } else if request.url.contains("/api/local/sub") {
+                body = "1\n00:00:01,000 --> 00:00:02,000\nHello\n"
             } else if request.url.contains("/subtitles/search") {
                 body = #"{"results":[{"downloadId":"os:1","releaseName":"The.Film.2019.1080p","language":"en"},{"downloadId":"gestdown:2","source":"gestdown","releaseName":"The.Film.2019.WEB","kept":3,"keptDelayMs":500}]}"#
             } else if request.url.contains("/subtitles/download?id=gestdown") {
@@ -293,6 +297,23 @@ final class PlayerTests: XCTestCase {
         try await wait { third.engine.loads.count == 1 }
         XCTAssertFalse(third.model.subtitles.state.isExternal, "off stays off")
         third.model.leave()
+    }
+
+    func testAFileBesideTheVideoKeepsItsCheckMark() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        let subtitles = r.model.subtitles
+        subtitles.streamUrl = "http://tv.example.com/api/local/stream?t=1"
+        subtitles.open()
+        try await wait { subtitles.state.panel?.files.count == 1 }
+        subtitles.pick(try XCTUnwrap(subtitles.state.panel?.files.first))
+        try await wait { subtitles.state.isExternal }
+        XCTAssertEqual(subtitles.state.panel?.activeLabel, "File · English")
+        subtitles.close()
+        subtitles.open()
+        XCTAssertEqual(subtitles.state.panel?.activeLabel, "File · English", "also when it opens again")
+        r.model.leave()
     }
 
     func testAPickThatFailsSaysSo() async throws {

@@ -88,6 +88,9 @@ final class SubtitlesModel {
     @ObservationIgnored private var results: [SubtitleResult]?
     @ObservationIgnored private var failed: Set<String> = []
     @ObservationIgnored private var active: String?
+    /// "File · English", "Online · <release>": what the app draws. Android forgets it when the panel
+    /// closes, and with it the file's check mark; the lead has that corrected there.
+    @ObservationIgnored private var externalLabel: String?
     @ObservationIgnored private var activeRelease: String?
     @ObservationIgnored private var activeLanguage: String?
     // The one kept on is told to the server, once per timing.
@@ -159,7 +162,7 @@ final class SubtitlesModel {
             panel.embedded = engine.textTracks
             panel.audio = engine.audioTracks
             panel.activeLabel = state.isExternal
-                ? "Online subtitles" : panel.embedded.first(where: \.isSelected).map { "\($0.label) (built-in)" } ?? Self.off
+                ? externalLabel ?? "Online subtitles" : panel.embedded.first(where: \.isSelected).map { "\($0.label) (built-in)" } ?? Self.off
             panel.active = active
             state.panel = panel
         }
@@ -256,6 +259,7 @@ final class SubtitlesModel {
         engine.selectText(nil)
         cues = parsed
         active = id
+        externalLabel = label
         change { state in
             state.isExternal = true
             state.panel?.loading = nil

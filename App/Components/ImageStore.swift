@@ -74,8 +74,9 @@ final class RemoteImageView: UIImageView {
     private var url: String?
     private var loading: Task<Void, Never>?
 
-    /// `size` in points. `onResult`: whether there is a picture.
-    func show(_ url: String?, size: CGSize, fade: TimeInterval = 0, onResult: ((Bool) -> Void)? = nil) {
+    /// `size` in points. `delay`: how long it has to stay wanted before it is loaded. `onResult`:
+    /// whether there is a picture.
+    func show(_ url: String?, size: CGSize, fade: TimeInterval = 0, delay: Duration = .zero, onResult: ((Bool) -> Void)? = nil) {
         if url == self.url, image != nil || loading != nil { return }
         loading?.cancel()
         loading = nil
@@ -94,6 +95,8 @@ final class RemoteImageView: UIImageView {
         }
         if fade == 0 { image = nil }
         loading = Task { [weak self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            guard !Task.isCancelled else { return }
             let image = await ImageStore.shared.image(url, pixels: pixels)
             guard let self, !Task.isCancelled, self.url == url else { return }
             self.loading = nil

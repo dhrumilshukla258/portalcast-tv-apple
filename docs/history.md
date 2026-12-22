@@ -122,3 +122,17 @@ Append only: what, why, how it was checked.
 - `SubtitlesModel` apart from the player; its tests load, fail, remember, shift and report with a made-up server.
 - Not tested with real tracks: the films the tests make have neither built-in subtitles nor sound.
 - **Not compiled yet.**
+
+## 2026-12-22: Live TV with guide
+
+- kiln job 1953 (tvos, 98ad548), as the lead reports it, passes whole: AVKit was why the player closed the app.
+- Groups, channels with now and next, the channel in use at the right, favourites by holding OK, the account's
+  last channel and group; now and next in the player's banner too.
+- The account's channel lists are only changed after they were read: a list is replaced whole, so a failed read
+  must not end in a list of one. Android sends that list (DefaultLiveRepository.kt recordRecent); told to the lead.
+- 10,000 channels: rows of one height placed by hand, logos only for rows that stay 120 ms, the guide read with
+  Foundation's plain JSON reader. Two tests measure and print it: reading a guide of that size, and scrolling
+  the list. **No numbers yet: not compiled.**
+- A subtitle file beside the video keeps its check mark when the panel opens again (the lead's decision; Android
+  is to follow).
+- Focus waiting for the account's progress on a series stays (the lead's decision; Android is to follow).
