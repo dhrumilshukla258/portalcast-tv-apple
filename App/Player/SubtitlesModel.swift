@@ -66,7 +66,8 @@ final class SubtitlesModel {
         var panel: Panel?
     }
 
-    static let off = "Off"
+    /// Also a default of `Panel`, which belongs to no actor.
+    nonisolated static let off = "Off"
 
     private(set) var state = State()
     @ObservationIgnored var onChange: (() -> Void)?
