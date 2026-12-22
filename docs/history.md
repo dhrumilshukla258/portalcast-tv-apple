@@ -348,3 +348,16 @@ Append only: what, why, how it was checked.
   while the server still loads. The store of the last Home does it (`SavedAnswers`, before `SavedHomes`).
 - parity.md: Android puts focus back on the opening button now, keeps it on a busy form and names holding OK: no
   differences any more. **Not compiled yet.**
+
+## 2026-12-22: focus after a series page was a wrong alarm
+
+- The entry above is wrong: tvOS's page change is not the condition. kiln 2174 (f55a119) said "focus had to be brought back"
+  with our own change too. The note for it was made whenever the tabs appeared without focus after 0.15 s, so also at a
+  start, and stayed until the test looked. That fits every run: noted in 2028, 2043, 2090 and 2174, where the app started
+  without an intro; not in 2143, the one run in which the intro held the focus at the start. There a film and the series
+  were closed as well, and nothing was noted. The note is made only for a return now.
+- The walk prints what the focus system does from Back on (`App/Debug/FocusTrace.swift`; "FOCUS" in the log), so the next run
+  shows it and does not only infer it.
+- With Reduce Motion a title's page did not fade in: nothing changed its size, so the change ended at once and cut the
+  fade. The test of f55a119 found it.
+- kiln 2174: the focus tests take 150 s (388 s before). **Not compiled yet.**

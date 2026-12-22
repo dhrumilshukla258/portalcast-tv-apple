@@ -310,18 +310,29 @@ final class ShellViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         watch.start()
+        let isStart = !hasAppeared
+        hasAppeared = true
+        #if DEBUG
+        FocusTrace.shared?.onChange = { [weak self] in self?.settings.accessibilityValue = $0 }
+        FocusTrace.shared?.note(isStart ? "tabs appear, start" : "tabs appear again")
+        #endif
         Task { [weak self] in
             // The system moves it by itself, a moment later.
             try? await Task.sleep(for: .milliseconds(150))
-            self?.bringFocusBack()
+            self?.bringFocusBack(isStart: isStart)
         }
     }
 
-    /// Without focus the remote is dead, so a page that closed must never leave none behind.
-    private func bringFocusBack() {
+    /// Without focus the remote is dead, so a page that closed must never leave none behind. At a start there was none to
+    /// lose: the system may only not have placed it yet.
+    private func bringFocusBack(isStart: Bool) {
         guard let window = viewIfLoaded?.window, navigationController?.topViewController === self, presentedViewController == nil,
               let system = UIFocusSystem.focusSystem(for: window) else { return }
         if window.holds(system.focusedItem) { return }
+        #if DEBUG
+        FocusTrace.shared?.note("no focus after 150 ms, on \(FocusTrace.name(system.focusedItem))")
+        #endif
+        if isStart { return system.requestFocusUpdate(to: self) }
         Self.log.error("focus was gone when the tabs came back")
         #if DEBUG
         // For the focus tests, which fail on it: the page that closed is what needs correcting.
@@ -329,6 +340,8 @@ final class ShellViewController: UIViewController {
         #endif
         system.requestFocusUpdate(to: self)
     }
+
+    private var hasAppeared = false
 
     private static let log = Logger(subsystem: "com.portalcast.tv", category: "focus")
 
@@ -340,6 +353,9 @@ final class ShellViewController: UIViewController {
     private var currentTab: [any UIFocusEnvironment] { tabs[current.topTab].map { [$0] } ?? [] }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        #if DEBUG
+        FocusTrace.shared?.note("tabs asked")
+        #endif
         if isSettingsWanted, navigationController?.topViewController === self { return [settings] + currentTab }
         guard !isTabsWanted, let page, !page.entrance.isEmpty else { return currentTab }
         return [page as any UIFocusEnvironment] + currentTab

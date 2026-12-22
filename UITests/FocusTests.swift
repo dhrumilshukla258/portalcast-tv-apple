@@ -246,7 +246,10 @@ final class FocusTests: XCTestCase {
         expectFocus("Part 1", in: app)
         press(.menu)
         expectPage("Gamma 1", in: app)
-        XCTAssertFalse(app.descendants(matching: .any)["focus-was-gone"].exists, "focus had to be brought back")
+        let settings = app.descendants(matching: .any).matching(labelled("Settings")).firstMatch
+        let trace = settings.exists ? settings.value as? String ?? "" : ""
+        print("FOCUS from Back on: \(trace)")
+        XCTAssertFalse(app.descendants(matching: .any)["focus-was-gone"].exists, "focus had to be brought back: \(trace)")
         press(.up, times: 6)
         leaveRunning(app)
     }

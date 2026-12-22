@@ -111,6 +111,9 @@ final class SeriesViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         guard isMovingFromParent else { return }
+        #if DEBUG
+        FocusTrace.shared?.restart("series page closes, focus on \(FocusTrace.name(UIFocusSystem.focusSystem(for: view)?.focusedItem))")
+        #endif
         isLeaving = true
         episodes.leave()
         updateStrips()
@@ -152,6 +155,9 @@ final class SeriesViewController: UIViewController {
     private var aboutPage: [any UIFocusEnvironment] { about.map { [$0] } ?? [] }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        #if DEBUG
+        FocusTrace.shared?.note("series page asked")
+        #endif
         if isMoreShown, let more { return [more] }
         if model.focusPlace == .resume || episodes.entrance.isEmpty { return aboutPage }
         return [episodes as any UIFocusEnvironment] + aboutPage

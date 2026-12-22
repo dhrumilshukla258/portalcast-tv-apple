@@ -10,9 +10,6 @@ extension SeriesViewController: TitlePage {}
 /// A title's page grows out of its card and shrinks back into it, over the page below, which stays as it
 /// is. Only size and opacity move; with Reduce Motion only opacity. Other pages come as tvOS does it (Android:
 /// ui/nav/TitleTransitions.kt, ui/components/CardOrigin.kt).
-///
-/// Never tvOS's own change for a title: when a series' page closed with it, focus was nowhere for a moment. Here the page
-/// below is on screen from the start of the change, and focus has somewhere to go.
 @MainActor
 final class TitleTransitions: NSObject, UINavigationControllerDelegate {
     /// The card: its middle as parts of the screen, and its width over the screen's.
@@ -124,16 +121,18 @@ final class TitleTransitions: NSObject, UINavigationControllerDelegate {
                 ? UICubicTimingParameters(controlPoint1: CGPoint(x: 0.05, y: 0.7), controlPoint2: CGPoint(x: 0.1, y: 1))
                 : UICubicTimingParameters(controlPoint1: CGPoint(x: 0.3, y: 0), controlPoint2: CGPoint(x: 0.8, y: 0.15))
             let sizing = UIViewPropertyAnimator(duration: duration, timingParameters: curve)
+            // Growing, a page is there in half the time. Without a change of size the opacity is all there is to wait for.
+            let fadesApart = isOpening && origin != nil
             sizing.addAnimations { [isOpening] in
                 page.transform = isOpening ? .identity : small
-                if !isOpening { page.alpha = 0 }
+                if !fadesApart { page.alpha = isOpening ? 1 : 0 }
             }
             sizing.addCompletion { _ in
                 page.transform = .identity
                 page.alpha = 1
                 context.completeTransition(!context.transitionWasCancelled)
             }
-            if isOpening {
+            if fadesApart {
                 let fading = UIViewPropertyAnimator(duration: duration / 2, curve: .easeInOut) { page.alpha = 1 }
                 fading.startAnimation()
             }
