@@ -147,6 +147,9 @@ final class PlaybackTests: XCTestCase {
         let resolver = StreamResolver(api: PortalApi(client: Sample.client(fake)))
         let stream = try await resolver.resolve(.live(Channel(id: "1", cmd: "/live.m3u8?t=x"), list: []))
         XCTAssertEqual(stream, ResolvedStream(url: Sample.server + "/live.m3u8?t=x", isHls: true, container: nil))
+        let direct = StreamResolver(api: PortalApi(client: Sample.client(fake)), wantsDirectLive: { true })
+        let asked = try await direct.resolve(.live(Channel(id: "1", cmd: "/live.m3u8?t=x&proxy=1&id=1"), list: []))
+        XCTAssertEqual(asked.url, Sample.server + "/live.m3u8?t=x&proxy=0&id=1")
         let none = await apiError { _ = try await resolver.resolve(.live(Channel(id: "1"), list: [])) }
         XCTAssertEqual(none, .malformed("Channel has no stream URL"))
     }

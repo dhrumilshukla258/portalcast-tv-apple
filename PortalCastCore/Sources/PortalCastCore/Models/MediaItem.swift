@@ -181,16 +181,18 @@ extension MediaItem {
         return g
     }
 
+    /// A rating as the server writes it; nil for blank, "-" and a number not above 0.
+    static func ratingText(_ rating: String?) -> String? {
+        guard let rating, !rating.isBlank, rating != "-" else { return nil }
+        if let number = rating.asDouble, number <= 0 { return nil }
+        return rating
+    }
+
     /// The one rating a title shows, with whose it is: "★ 7.8 IMDb".
     public var displayRating: String? {
-        func real(_ r: String?) -> String? {
-            guard let r, !r.isBlank, r != "-" else { return nil }
-            if let d = r.asDouble, d <= 0 { return nil }
-            return r
-        }
-        if let r = real(ratingBest) { return "★ \(r)" + (ratingSource.map { " \($0)" } ?? "") }
-        if let r = real(ratingImdb) { return "★ \(r) IMDb" }
-        if let r = real(rating) { return "★ \(r)" }
+        if let r = Self.ratingText(ratingBest) { return "★ \(r)" + (ratingSource.map { " \($0)" } ?? "") }
+        if let r = Self.ratingText(ratingImdb) { return "★ \(r) IMDb" }
+        if let r = Self.ratingText(rating) { return "★ \(r)" }
         return nil
     }
 

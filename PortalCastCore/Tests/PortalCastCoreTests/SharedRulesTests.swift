@@ -3,7 +3,7 @@ import XCTest
 @testable import PortalCastCore
 
 /// Runs Fixtures/shared-cases: what goes in and what must come out, taken from the Android app.
-/// scrub-speed, variant-labels and episode-order are the files the Android and web apps run too,
+/// The files with a test of their own below are the ones the Android and web apps run too,
 /// unchanged; the others can be run by them the same way.
 final class SharedRulesTests: XCTestCase {
     private struct File<Case: Decodable>: Decodable { let cases: [Case] }
@@ -58,6 +58,25 @@ final class SharedRulesTests: XCTestCase {
             XCTAssertEqual(got.primary, c.primary)
             XCTAssertEqual(got.chips.map { [$0.text, $0.kind.rawValue] }, c.chips, c.primary)
         }
+    }
+
+    func testSeasonNumbers() throws {
+        struct Season: Decodable { let name: String, seasonNumber: Int?, number: Int?, result: Int? }
+        let cases = try Fixture.read("shared-cases/season-number", as: File<Season>.self).cases
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            var season = MediaItem(id: "s", name: c.name)
+            season.seasonNumber = c.seasonNumber
+            season.number = c.number
+            XCTAssertEqual(EpisodeInfo.realSeasonNumber(of: season), c.result, c.name)
+        }
+    }
+
+    func testRatings() throws {
+        struct Rating: Decodable { let value: String?, label: String? }
+        let cases = try Fixture.read("shared-cases/rating-label", as: File<Rating>.self).cases
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases { XCTAssertEqual(MediaItem.ratingText(c.value), c.label, c.value ?? "null") }
     }
 
     func testEpisodeOrder() throws {
@@ -136,7 +155,6 @@ final class SharedRulesTests: XCTestCase {
         case "season.number": return out(EpisodeInfo.seasonNumber(of: try c.item(), at: c.int("index") ?? 0))
         case "season.label": return out(EpisodeInfo.seasonLabel(of: try c.item(), at: c.int("index") ?? 0))
         case "season.matches": return out(SeasonIds.matches(c.list[0].text, wanted: c.list[1].text))
-        case "season.linkNumber": return out(SeriesProgress.linkSeason(of: try c.item(), at: c.int("index") ?? 0))
         case "title.key": return out(TitleKey.key(for: c.string))
         case "title.cleaned": return out(TitleKey.cleaned(c.string))
         case "title.versionLabel": return out(TitleKey.versionLabel(for: c.string))

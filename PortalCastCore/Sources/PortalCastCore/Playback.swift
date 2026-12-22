@@ -195,14 +195,24 @@ public enum StreamFormat {
 /// (Android: playback/DefaultStreamResolver.kt).
 public actor StreamResolver {
     private let api: PortalApi
+    private let wantsDirectLive: @Sendable () async -> Bool
     private var known: [String: ResolvedStream] = [:]
 
-    public init(api: PortalApi) { self.api = api }
+    /// `wantsDirectLive`: Settings, "Direct live streams". Live TV then asks to be sent straight to
+    /// the provider; the server decides whether it does.
+    public init(api: PortalApi, wantsDirectLive: @escaping @Sendable () async -> Bool = { false }) {
+        self.api = api
+        self.wantsDirectLive = wantsDirectLive
+    }
+
+    private static let relayed = Pattern(#"([?&])proxy=1(?=&|$)"#)
 
     public func resolve(_ session: PlaybackSession, fresh: Bool = false) async throws -> ResolvedStream {
         if case .live(let channel, _) = session {
             guard let cmd = channel.cmd?.trimmed.nonBlank else { throw ApiError.malformed("Channel has no stream URL") }
-            return ResolvedStream(url: ImageAddress.stream(cmd, server: try await api.server()), isHls: true)
+            var url = ImageAddress.stream(cmd, server: try await api.server())
+            if await wantsDirectLive() { url = Self.relayed.replacingAll(in: url) { ($0.groups[1] ?? "") + "proxy=0" } }
+            return ResolvedStream(url: url, isHls: true)
         }
         let server = try await api.server()
         let key = server + session.key

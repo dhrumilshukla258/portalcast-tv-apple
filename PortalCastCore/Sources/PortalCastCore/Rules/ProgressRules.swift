@@ -98,13 +98,4 @@ public enum SeriesProgress {
         guard let resumeMs, resumeMs > 0 else { return start }
         return "\(start) · \(Formatting.clock(ms: resumeMs))"
     }
-
-    private static let digits = Pattern(#"(\d+)"#)
-
-    /// What movie-link gets as `series` when the episode has none of its own.
-    public static func linkSeason(of season: MediaItem?, at index: Int) -> Int {
-        if let n = season?.number, n > 0 { return n }
-        if let n = season.flatMap({ digits.first(in: $0.displayTitle)?.groups[1] }).flatMap({ Int($0) }) { return n }
-        return index + 1
-    }
 }

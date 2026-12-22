@@ -16,7 +16,7 @@ The Android TV app (`../portalcast-tv-android`) is the specification: same scree
 | Path | What |
 |---|---|
 | `PortalCastCore/` | Swift package, Foundation only: models, networking behind `HTTPTransport`, session, pairing, progress, all rules, all words (`Copy.swift`), colours and sizes (`Design.swift`) |
-| `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels` and `episode-order` are the files the Android and web repos run too: never edit them here, copy them again |
+| `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels`, `episode-order`, `season-number` and `rating-label` are the files the Android and web repos run too: never edit them here, copy them again |
 | `App/` | The app: UIKit, SwiftUI for forms |
 | `AppTests/` | Tests that need the app |
 | `PortalCast.xcodeproj` | Hand-kept. `App/` and `AppTests/` are synchronized folders: adding a file needs no change |

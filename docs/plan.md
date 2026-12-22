@@ -42,11 +42,21 @@ look and behave like Android TV). **Fallback: AetherEngine**, as it keeps AVPlay
 where it can; MPVKit if it disappoints. Both stand behind one `PlayerEngine` protocol. The file's
 `container_extension` picks the player; without one AVPlayer tries first.
 
-Until the owner approves the dependency, an MKV says it cannot be played yet. How much of a catalog is
-MKV or HEVC is counted from what the server has stored already (container, video facts); no provider is
-asked. The lead brings the numbers, and they decide how soon the fallback is needed.
+**How much needs the fallback.** Counted by the lead in a stored catalog of one Stalker portal
+(2026-12-04), no provider asked:
 
-**Dependency to approve before M4:** AetherEngine, pinned to one release, LGPL-3.0 with exception;
+| | `.m3u8` | `.mp4` | `.mov` | MKV, bare TS |
+|---|---|---|---|---|
+| Films (103,749) | all | | | none |
+| Episodes | 961,143 | 921 | 1 | none |
+
+Of 198 titles played so far the codec is known for 93 (up to 2160p), all H.264; for 105 none was noted, so
+HEVC in TS stays possible. AVPlayer alone covers this kind of provider. The second player is for Xtream and
+M3U providers with MKV, for own libraries, and for HEVC in TS if it turns up; so it comes **after the App
+Store**. Until then the player says plainly that it cannot open such a format, and names the case in its
+error so that it can be counted.
+
+**Dependency to approve before M7:** AetherEngine, pinned to one release, LGPL-3.0 with exception;
 brings FFmpeg and dav1d. Its size in the app is not measured. (For scale, MPVKit's archives for all
 Apple platforms are about 120 MB zipped.) kiln builds without network, so it has to be in kiln's vault.
 
@@ -61,7 +71,7 @@ Apple platforms are about 120 MB zipped.) kiln builds without network, so it has
 | **Session in the Keychain, this device only** | Android keeps it in plain app storage; the Keychain costs nothing |
 | **`NSAllowsArbitraryLoads`** | Servers are the viewer's own and often plain http, also by name from outside. `NSAllowsLocalNetworking` covers [IP addresses, `.local` and bare names](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) only, and with both keys the wide one is ignored. App Review wants a [reason](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowsarbitraryloads): the server is chosen by the user |
 | **Pictures** decoded to the size shown, off the main thread, 60 MB in memory, the rest on disk | An Apple TV HD has 2 GB; tvOS closes apps that take too much. The limit is a first guess, to be measured |
-| **Top Shelf** (Continue Watching) after M6 | It is an extension of its own and needs the session in a shared Keychain group; Android has no counterpart |
+| **Top Shelf** (Continue Watching) after the App Store | It is an extension of its own and needs the session in a shared Keychain group; Android has no counterpart |
 
 ### App Review
 
@@ -84,11 +94,12 @@ Read for ideas and facts, no code taken: Swiftfin (MPL-2.0 as far as known, not 
 |---|---|---|
 | **M0** | Core package, app shell, tests, project | Both compile; all tests pass on kiln's Mac |
 | **M1** | Server, pairing, password; tabs and chips; Home with hero and rows | Paired on the simulator; Home has the rows of Android TV in the same order; focus comes back to its card |
-| **M2** | Player on AVPlayer; movie page; a plain channel list | A film resumes where Android TV left it and the other way round. What the simulator can show (below) is written down for H.264 and HEVC, each in MP4, HLS with fMP4 and HLS with TS |
+| **M2** | Player on AVPlayer; movie page; a plain channel list | A film resumes where Android TV left it and the other way round. What the simulator can show (below) is written down for H.264 and HEVC, each in MP4, HLS with fMP4 and HLS with TS. A format it cannot open is named on screen and in the error |
 | **M3** | Series page, next episode, subtitles, audio tracks | Every player row in parity.md is done |
-| **M4** | Second player | The titles M2 could not open play, with HDR and sound right |
-| **M5** | Live TV with guide, Sports, Search, My List, categories, Settings, themes | parity.md has no "to do" left |
-| **M6** | Speed, icon, TestFlight, App Store | On an Apple TV HD: no hitch over 5 ms/s while browsing Home, memory under 300 MB (both to be confirmed by a first measurement) |
+| **M4** | Live TV with guide, Sports, Search, My List, categories, Settings, themes | parity.md has no "to do" left |
+| **M5** | Speed, icon, TestFlight, App Store | On an Apple TV HD: no hitch over 5 ms/s while browsing Home, memory under 300 MB (both to be confirmed by a first measurement) |
+| **M6** | Top Shelf | Continue Watching shows there and opens its title |
+| **M7** | Second player | MKV and HEVC in TS play, with HDR and sound right |
 
 ### What the simulator shows, and what waits for an Apple TV
 
@@ -102,16 +113,16 @@ There is no Apple TV yet. In the simulator, with short clips made for it (invent
 
 The simulator decodes with the Mac's hardware, so "opens here" is no promise for an Apple TV. **Not
 verified until there is one:** HDR and Dolby Vision, Dolby sound and what a receiver gets, frame rate
-matching, HEVC and AV1 in the Apple TV's hardware, smoothness (M6's numbers), memory limits, the touch
+matching, HEVC and AV1 in the Apple TV's hardware, smoothness (M5's numbers), memory limits, the touch
 surface of the remote. The app does not go to the App Store before these are checked.
 
 ## Risks
 
-- **AVPlayer refuses many of the provider's streams.** Then M4 moves before M3.
+- **AVPlayer refuses streams of another provider.** Then M7 moves forward.
 - **A provider with one connection:** AVPlayer opens several requests for an MP4. To be watched in M2.
 - **Focus on tvOS** can fight the pinned rows; M1 tries that first.
 - **App Review** refuses the app. TestFlight and own devices still work.
-- **LGPL and the App Store:** to be read by the owner before M4.
+- **LGPL and the App Store:** to be read by the owner before M7.
 
 ## Server changes
 
@@ -121,6 +132,6 @@ movie-link's answer, so that the right player is picked without a failed first t
 ## Only the owner can
 
 - Create the Apple Developer account (decided 2026-12-22); needed for TestFlight and the App Store.
-- Get or borrow an Apple TV before M6, best the oldest one supported. Until then the list above stays open.
+- Get or borrow an Apple TV before M5, best the oldest one supported. Until then the list above stays open.
 - Choose the bundle id for good (now `com.portalcast.tv`, as on Android) before the first upload.
-- Approve AetherEngine (M4), and provide a demo server for App Review (M6).
+- Provide a demo server for App Review (M5), and approve AetherEngine (M7).

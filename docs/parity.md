@@ -93,7 +93,8 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Live TV: Down is the next channel, Up the one before, round at the ends; tunes 800 ms after the last press; banner top left with "Switching…", now and next | ui/player/PlayerScreen.kt:248-252, 366, 509-544; PlayerViewModel.kt:730-751, 1018 | core (time) |
 | Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | to do |
 | Position saved every 30 s, on pause and on leaving; not below 2 s, not after 90 %, not when moved less than 5 s | playback/DefaultProgressReporter.kt:48-88, 203-213 | core |
-| Watched at 90 % or at the end; an episode writes two rows | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | core |
+| Watched at 90 % or at the end | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | core |
+| What a finished episode writes: one rule for all apps is being worked out. Ours still does what Android did, both rows watched | playback/DefaultProgressReporter.kt:90-97 | to do |
 | Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | core |
 | Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | core (window, title) |
 | End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | to do |
@@ -141,19 +142,13 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 
 ## Found on the way
 
-For the Android and web side; nothing here was chosen.
+For the Android and web side; nothing here was chosen. Settled 2026-12-22 and taken over here: direct live
+streams ask for `proxy=0`, movie-link's `series` is left out when no number is known, a rating is the
+server's own text, "S1·Pilot · 23 min left" everywhere.
 
-- **Android: "Direct live streams" does nothing.** The switch is stored (data/store/LocalPrefs.kt:21)
-  and read only by Settings; the resolver never asks for it.
-- **Android: movie-link's `series` for a season without a number** is the first number in its name
-  (ui/series/SeriesProgress.kt:62-67), so "The 100" gives 100. EpisodeInfo.kt:107-119 forbids just
-  that for what is shown. Copied as it is.
 - **Finished episode.** The web app writes the next episode into the series' row
   (useProgressTracking.ts `completePlayback`), so Continue Watching goes on with it. Android marks both
   rows watched, and the show leaves Continue Watching.
-- **Rating pill.** Web always one decimal ("8.0", titleFormat.ts `ratingLabel`); Android the server's
-  text ("8").
-- **Continue Watching detail.** Android "S1·Pilot · 23 min left"; web "Pilot · 23 min left".
 - **Sports.** Web puts live games in a section of their own (sportsLayout.ts `splitLiveSchedule`);
   Android first within their day.
 - **Season number.** Android also reads `number` (EpisodeInfo.kt:115); the web does not.

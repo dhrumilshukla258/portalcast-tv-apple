@@ -23,3 +23,10 @@ Append only: what, why, how it was checked.
 - `SessionState` had no public initializer, which the app's tests need.
 - plan.md: there is no Apple TV; what the simulator can show and what stays open are listed apart.
 - Checked: the tvOS version of the new SwiftUI and Core Image calls. **The sign-in screens are not compiled, no test has run.**
+
+## 2026-12-22: rules taken over again
+
+- From Android's fixes of that day: `series` of movie-link, direct live streams, rating text; the shared
+  cases `season-number` and `rating-label` came with them.
+- kiln job 1862 (first commit): the app builds; its tests stopped at the `SessionState` initializer.
+- Counts of a stored catalog are in plan.md. They moved the second player behind the App Store.

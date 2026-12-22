@@ -89,15 +89,21 @@ public enum EpisodeInfo {
         sorted(episodes) { number(of: $0, at: $1) }
     }
 
-    /// `season_number`, else `number`, else "Season 7" or "S07" in the name, else the place in
-    /// the list. Never just a number in the name: "24" and "The 100" are shows.
-    public static func seasonNumber(of season: MediaItem, at index: Int) -> Int {
+    /// `season_number`, else `number`, else "Season 7" or "S07" in the name; nil when nothing says
+    /// it, and movie-link's `series` is then left out. Never just a number in the name: "24" and
+    /// "The 100" are shows.
+    public static func realSeasonNumber(of season: MediaItem) -> Int? {
         if let n = season.seasonNumber, (0...999).contains(n) { return n }
         if let n = season.number, n > 0 { return n }
         for pattern in [seasonInName, seasonShort] {
             if let n = pattern.first(in: season.displayTitle)?.groups[1].flatMap({ Int($0) }) { return n }
         }
-        return index + 1
+        return nil
+    }
+
+    /// The season's number, else its place in the list: to show and to sort by.
+    public static func seasonNumber(of season: MediaItem, at index: Int) -> Int {
+        realSeasonNumber(of: season) ?? index + 1
     }
 
     /// "Season 5"; season 0 is "Specials".

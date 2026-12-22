@@ -1,5 +1,5 @@
 {
-  "about": "A season's number and label, the season a saved position names, and movie-link's series number. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
+  "about": "A season's number and label, and the season a saved position names. Taken from the Android TV app: \"from\" names the test that asserts it, or the line it was read from.",
   "cases": [
     {"rule": "number", "in": {"name": "Season 1. Mylanchi S07", "index": 0, "season_number": 7}, "out": 7, "from": "EpisodeInfoTest.kt"},
     {"rule": "number", "in": {"name": "24", "index": 2}, "out": 3, "from": "EpisodeInfoTest.kt"},
@@ -14,9 +14,6 @@
     {"rule": "matches", "in": ["5601", "5601"], "out": true, "from": "SeasonIdsTest.kt"},
     {"rule": "matches", "in": ["m:7:574273.7~515872.1", "57"], "out": false, "from": "SeasonIdsTest.kt"},
     {"rule": "matches", "in": ["m:7:574273.7", null], "out": false, "from": "SeasonIdsTest.kt"},
-    {"rule": "matches", "in": ["5601", "5602"], "out": false, "from": "SeasonIdsTest.kt"},
-    {"rule": "linkNumber", "in": {"name": "Season 9", "index": 0, "number": 4}, "out": 4, "from": "SeriesProgressTest.kt"},
-    {"rule": "linkNumber", "in": {"name": "Season 2", "index": 0}, "out": 2, "from": "SeriesProgressTest.kt"},
-    {"rule": "linkNumber", "in": {"name": "Specials", "index": 2}, "out": 3, "from": "SeriesProgressTest.kt"}
+    {"rule": "matches", "in": ["5601", "5602"], "out": false, "from": "SeasonIdsTest.kt"}
   ]
 }
