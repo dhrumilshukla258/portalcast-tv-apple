@@ -9,6 +9,9 @@ name = "portalcast-tv-apple"
 needs = ["ios"]
 build = '/usr/bin/xcodebuild build -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination "generic/platform=tvOS Simulator" -derivedDataPath target/xcode'
 test.host = '/usr/bin/xcodebuild test -project PortalCast.xcodeproj -scheme PortalCast -destination "platform=tvOS Simulator,name=Apple TV 4K (4th generation)" -derivedDataPath target/xcode'
+# The pictures the tests take of the screens: `kiln get portalcast-tv-apple tvos <job>` (failed job: --failed).
+outputs = ["target/screens/*.png"]
+fail_outputs = ["target/screens/*.png"]
 
 # The rules, models and networking, as a Mac program: no simulator, so much faster.
 [platform.core]
