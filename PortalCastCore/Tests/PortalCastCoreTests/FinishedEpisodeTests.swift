@@ -568,6 +568,27 @@ final class FinishedEpisodeTests: XCTestCase {
         await reporter.outbox.forget()
     }
 
+    func testRemovingACardKeepsWhatWasWatched() async throws {
+        actor Rows {
+            var all: [ProgressRecord]
+            var steps: [String] = []
+            init(_ all: [ProgressRecord]) { self.all = all }
+            func save(_ row: ProgressRecord) { steps.append("write \(row.mediaId) \(row.completed)") }
+            func delete(_ id: String) { steps.append("delete \(id)") }
+        }
+        var meta = ProgressMeta()
+        (meta.type, meta.mediaId, meta.playbackFileId, meta.itemId, meta.catalogId) = ("series", "s1", "f2", "f2", "series_s1")
+        var file = ProgressRecord(mediaId: "f2", progress: 300, meta: meta)
+        file.meta.watched = true
+        let rows = Rows([ProgressRecord(mediaId: "s1", progress: 300, meta: meta), file])
+        let reporter = WatchReporter(
+            save: { await rows.save($0) }, read: { await rows.all }, store: .init(rows: { await rows.all }, delete: { await rows.delete($0) })
+        )
+        try await reporter.removeCard("s1")
+        let steps = await rows.steps
+        XCTAssertEqual(steps, ["delete s1", "write f2 true"], "seen before: it stays watched")
+    }
+
     func testUnsentRowsAreKeptPerViewer() async throws {
         let suite = "test-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -234,6 +234,27 @@ extension UIFocusEnvironment {
     }
 }
 
+/// OK held down.
+final class HoldRecognizer: UILongPressGestureRecognizer {
+    private let onHold: () -> Void
+
+    init(_ onHold: @escaping () -> Void) {
+        self.onHold = onHold
+        super.init(target: nil, action: nil)
+        addTarget(self, action: #selector(changed))
+        allowedPressTypes = [NSNumber(value: UIPress.PressType.select.rawValue)]
+    }
+
+    @objc private func changed() { if state == .began { onHold() } }
+}
+
+extension UICollectionView {
+    /// Where the card is that has focus.
+    var pathInFocus: IndexPath? {
+        (UIFocusSystem.focusSystem(for: self)?.focusedItem as? UICollectionViewCell).flatMap { indexPath(for: $0) }
+    }
+}
+
 /// A strip across the page that leads focus to a place of our choosing.
 @MainActor
 final class FocusStrip {

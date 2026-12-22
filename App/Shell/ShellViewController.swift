@@ -162,14 +162,19 @@ final class ShellViewController: UIViewController {
             let page = HomeViewController(app: app, server: server, tab: tab) { [weak self] in self?.open($0) }
             page.onChip = { [weak self] in self?.press(chip: $0) }
             page.onOpenPerson = { [weak self] in self?.open($0.name, $0.knownFor) }
+            page.onHold = { [weak self] in self?.openMenu(of: $0) }
             page.onOpenCast = { [weak self] in self?.open(Copy.Home.cast, nil) }
             return page
         case .live: return LivePage(app: app, server: server)
         case .search:
-            return SearchPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onOpenPerson: { [weak self] in
+            let page = SearchPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onOpenPerson: { [weak self] in
                 self?.open($0.name, $0.knownFor)
             })
-        case .sports, .mylist, .people:
+            page.onHold = { [weak self] in self?.openMenu(of: $0) }
+            return page
+        case .mylist:
+            return MyListPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onHold: { [weak self] in self?.openMenu(of: $0) })
+        case .sports, .people:
             return PagePlaceholder(title: tab.title)
         }
     }
@@ -182,6 +187,11 @@ final class ShellViewController: UIViewController {
             ? SeriesViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
             : MovieViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
         navigationController?.pushViewController(page, animated: true)
+    }
+
+    private func openMenu(of target: TitleMenuTarget) {
+        guard presentedViewController == nil else { return }
+        present(TitleMenu.controller(TitleMenuModel(target, api: app.portal, reporter: app.watched)), animated: true)
     }
 
     /// The page has something to focus now, or no longer.

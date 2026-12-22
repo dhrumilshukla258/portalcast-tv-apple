@@ -19,6 +19,8 @@ final class SearchPage: UIViewController, ShellPage {
     }
 
     let model: SearchModel
+    /// OK was held on a title: its menu.
+    var onHold: ((TitleMenuTarget) -> Void)?
     private let app: AppEnvironment
     private let server: String?
     private let onOpenPerson: (PersonHit) -> Void
@@ -98,6 +100,13 @@ final class SearchPage: UIViewController, ShellPage {
         list.contentInsetAdjustmentBehavior = .never
         list.showsVerticalScrollIndicator = false
         list.delegate = self
+        list.addGestureRecognizer(HoldRecognizer { [weak self] in
+            guard let self, let path = self.list.pathInFocus else { return }
+            switch self.source?.itemIdentifier(for: path) {
+            case .credit(let item), .group(_, _, let item, _): self.onHold?(TitleMenuTarget(item: item))
+            default: break
+            }
+        })
         for v in [list, field, filters, recentTitle, recent, status, retry, notice] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)

@@ -61,7 +61,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | done; its page is to do |
 | OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | done |
 | OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done |
-| Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | to do |
+| Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | done |
 | Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | done |
 | Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | core (choices) |
 | The last Home is shown at once at start, then renewed | ui/discover/HomeSnapshot.kt; DiscoverViewModel.kt:184-193 | to do |
@@ -97,7 +97,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Back saves the position and leaves; with the buttons or a panel open it closes those first | ui/player/PlayerScreen.kt:153-165 | done |
 | Position saved every 30 s, on pause and on leaving; not below 2 s, not after 90 %, not when moved less than 5 s | playback/DefaultProgressReporter.kt:48-88, 203-213 | done |
 | Watched at 90 % or at the end | playback/DefaultProgressReporter.kt:90-97, 183; ui/player/PlayerViewModel.kt:848 | done |
-| What a finished episode writes, how rows are read, sent and kept until stored: one rule for all apps | data/repo/ShowProgress.kt; playback/NextEpisode.kt, ProgressOutbox.kt, DefaultProgressReporter.kt; docs/api-contract.md 6.2 (8b13b48) | done; removing a card comes with the title menu |
+| What a finished episode writes, how rows are read, sent and kept until stored: one rule for all apps | data/repo/ShowProgress.kt; playback/NextEpisode.kt, ProgressOutbox.kt, DefaultProgressReporter.kt; docs/api-contract.md 6.2 (8b13b48) | done |
 | Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | done |
 | Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | done |
 | End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | done |
@@ -118,7 +118,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | to do |
 | Search: from 2 letters, 400 ms after typing; All, Movies, Series, Cast, Live TV; people first when one is named; 60 channels; 6 recent | ui/search/SearchViewModel.kt:126-146, 294-357; SearchScreen.kt:154-196 | done; a person's page is to do. Versions are picked in Home's picker, not in a second one |
-| My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | to do |
+| My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | core (sort) |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | to do |
 | Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | done, except picking one |

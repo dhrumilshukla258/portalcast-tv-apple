@@ -174,3 +174,10 @@ Append only: what, why, how it was checked.
 - As Android since today: changes of the account's lists go one after the other, and a provider that is not known
   leaves the maps per provider alone.
 - **Not compiled yet.**
+
+## 2026-12-22: My List and the title menu
+
+- Four sections; a title's menu (hold OK) on Home, in "See all", Search and My List: My List, watched, not interested,
+  and off Continue Watching. After a change Home and My List read again.
+- A favourite is set to what the viewer chose, not turned over, as on Android since today.
+- **Not compiled yet.**

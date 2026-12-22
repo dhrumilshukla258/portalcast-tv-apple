@@ -227,6 +227,38 @@ final class FocusTests: XCTestCase {
         expectFocus("Movies (10)", in: app)
     }
 
+    /// Holding OK on a card opens its menu; Back returns to the card.
+    func testTheTitleMenu() {
+        let app = launch()
+        press(.down, times: 3)
+        press(.right)
+        expectFocus("Alpha 2", in: app)
+        XCUIRemote.shared.press(.select, forDuration: 1.2)
+        expectFocus("Mark as watched", in: app)
+        press(.up)
+        expectFocus("Add to My List", in: app)
+        keepScreen("title-menu")
+        press(.menu)
+        expectFocus("Alpha 2", in: app)
+        leaveFromAlpha(2, app)
+    }
+
+    func testMyList() {
+        let app = launch()
+        press(.right, times: 4)
+        expectFocus("My List", in: app)
+        Thread.sleep(forTimeInterval: 1)
+        press(.down, times: 2)
+        expectFocus("Saved 1", in: app)
+        press(.right, times: 2)
+        press(.down)
+        expectFocus("Saved 9", in: app)
+        press(.up, times: 2)
+        expectFocus("My List", in: app)
+        press(.right)
+        expectFocus("Watched", in: app)
+    }
+
     func testDownFromLiveTVReachesTheChannels() {
         let app = launch()
         press(.right)

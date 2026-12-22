@@ -181,8 +181,10 @@ final class ApiTests: XCTestCase {
         XCTAssertNil(change.favorites, "only what changed is sent")
         let own = try await api.preferences()
         XCTAssertEqual(own.recentChannels, ["1", "2"], "a server that answers nothing: put together here")
-        let after = try await api.toggleFavourite("5")
+        let after = try await api.setFavourite("5", true)
         XCTAssertEqual(after, ["4", "5"])
+        let again = try await api.setFavourite("4", true)
+        XCTAssertEqual(again, ["4"], "already one: it stays, and no other device's is touched")
 
         let broken = FakeServer { request in
             if request.url.contains("provider-key") { return .json(#"{"providerKey":"p1"}"#) }
@@ -202,7 +204,7 @@ final class ApiTests: XCTestCase {
         let transport = SlowAccount(read: { await account.favourites }, write: { await account.set($0) })
         let api = PortalApi(client: Sample.client(over: transport))
         try await withThrowingTaskGroup(of: Void.self) { group in
-            for n in 1...5 { group.addTask { _ = try await api.toggleFavourite("c\(n)") } }
+            for n in 1...5 { group.addTask { try await api.setFavourite("c\(n)", true) } }
             try await group.waitForAll()
         }
         let all = await account.favourites

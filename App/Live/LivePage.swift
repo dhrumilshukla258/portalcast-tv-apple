@@ -114,9 +114,9 @@ final class LivePage: UIViewController, ShellPage {
                 guide.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             ]
         }
-        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
-        hold.allowedPressTypes = [NSNumber(value: UIPress.PressType.select.rawValue)]
-        list.addGestureRecognizer(hold)
+        list.addGestureRecognizer(HoldRecognizer { [weak self] in
+            if let self, let channel = self.focusedChannel { self.model.toggleFavourite(channel) }
+        })
         model.load()
         update()
     }
@@ -223,8 +223,7 @@ final class LivePage: UIViewController, ShellPage {
     }
 
     private var focusedChannel: Channel? {
-        guard let cell = UIFocusSystem.focusSystem(for: view)?.focusedItem as? ChannelCell, let path = list.indexPath(for: cell),
-              model.visible.indices.contains(path.item) else { return nil }
+        guard let path = list.pathInFocus, model.visible.indices.contains(path.item) else { return nil }
         return model.visible[path.item]
     }
 
@@ -260,11 +259,6 @@ final class LivePage: UIViewController, ShellPage {
     private func updateStrip() {
         let isInGroups = UIFocusSystem.focusSystem(for: view)?.focusedItem is SideCell
         between?.lead(to: isInGroups ? (model.visible.isEmpty && retry.isHidden ? [] : entrance) : [groups])
-    }
-
-    @objc private func held(_ press: UILongPressGestureRecognizer) {
-        guard press.state == .began, let channel = focusedChannel else { return }
-        model.toggleFavourite(channel)
     }
 }
 

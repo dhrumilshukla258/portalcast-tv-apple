@@ -24,7 +24,15 @@ public final class WatchReporter {
         var episodes: @Sendable (_ series: String, _ season: String, _ page: Int, _ category: String?) async -> Paged<MediaItem>? = { _, _, _, _ in nil }
     }
 
+    /// For removing a card: the rows as stored, and taking one away.
+    struct Store: Sendable {
+        var rows: @Sendable () async throws -> [ProgressRecord] = { [] }
+        var delete: @Sendable (_ id: String) async throws -> Void = { _ in }
+    }
+
     public nonisolated let outbox: ProgressOutbox
+    private let save: @Sendable (ProgressRecord) async throws -> Void
+    private let store: Store
     private let read: @Sendable () async throws -> [ProgressRecord]
     private let lists: Lists
     private let timing: ProgressTiming
@@ -69,17 +77,20 @@ public final class WatchReporter {
                 seasons: { try? await api.seasons(of: $0, category: $1) },
                 episodes: { try? await api.episodes(of: $0, season: $1, page: $2, category: $3) }
             ),
+            store: Store(rows: { try await api.storedProgress() }, delete: { try await api.deleteProgress(of: $0) }),
             kept: kept, serverNow: { api.serverTime.nowMs() }
         )
     }
 
     nonisolated init(
         save: @escaping @Sendable (ProgressRecord) async throws -> Void, read: @escaping @Sendable () async throws -> [ProgressRecord],
-        lists: Lists = Lists(), kept: (any KeptProgress)? = nil, timing: ProgressTiming = ProgressTiming(),
+        lists: Lists = Lists(), store: Store = Store(), kept: (any KeptProgress)? = nil, timing: ProgressTiming = ProgressTiming(),
         serverNow: (@Sendable () -> Int64)? = nil
     ) {
+        self.save = save
         self.read = read
         self.lists = lists
+        self.store = store
         self.timing = timing
         outbox = ProgressOutbox(
             save: save, read: read, kept: kept, timing: timing, serverNow: serverNow ?? { ServerTime.ms(timing.now()) }
@@ -201,6 +212,17 @@ public final class WatchReporter {
     private func rowIds(of session: PlaybackSession) -> [String] {
         guard case .movie(let m) = session else { return [] }
         return ShowProgress.distinct([m.item.id, olderRows[m.item.id]].compactMap { $0 })
+    }
+
+    // MARK: Continue Watching
+
+    /// Takes a card off Continue Watching; what was watched stays marked. Everything on its way is stored
+    /// first, or it would bring the card back.
+    public func removeCard(_ id: String) async throws {
+        guard await outbox.settle() else { throw ApiError.network(reason: "progress could not be stored") }
+        let removal = ShowProgress.removal(of: id, from: try await store.rows())
+        for id in removal.remove { try await store.delete(id) }
+        for row in removal.write { try await save(row) }
     }
 
     // MARK: Finished

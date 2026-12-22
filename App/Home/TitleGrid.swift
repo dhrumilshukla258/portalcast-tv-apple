@@ -8,6 +8,7 @@ final class TitleGrid: UIView {
 
     var onSelect: ((MediaItem) -> Void)?
     var onFocus: ((MediaItem) -> Void)?
+    var onHold: ((MediaItem) -> Void)?
     var onNearEnd: (() -> Void)?
 
     private let title = UILabel()
@@ -31,6 +32,9 @@ final class TitleGrid: UIView {
         list.remembersLastFocusedIndexPath = true
         list.contentInsetAdjustmentBehavior = .never
         list.delegate = self
+        list.addGestureRecognizer(HoldRecognizer { [weak self] in
+            if let self, let path = self.list.pathInFocus, let item = self.source?.itemIdentifier(for: path) { self.onHold?(item) }
+        })
         for v in [title, list] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)

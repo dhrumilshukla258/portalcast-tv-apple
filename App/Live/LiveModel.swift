@@ -130,13 +130,14 @@ final class LiveModel {
         let before = state.favourites
         var next = state
         next.notice = nil
-        if before.contains(channel.id) { next.favourites.remove(channel.id) } else { next.favourites.insert(channel.id) }
+        let isFavourite = !before.contains(channel.id)
+        if isFavourite { next.favourites.insert(channel.id) } else { next.favourites.remove(channel.id) }
         state = refiltered(next)
         Task {
             var saved = before
             var problem: String?
             do {
-                saved = Set(try await api.toggleFavourite(channel.id))
+                saved = Set(try await api.setFavourite(channel.id, isFavourite))
             } catch {
                 problem = "Couldn't update favourites: \(error.asApiError.panelMessage)"
             }

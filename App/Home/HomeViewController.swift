@@ -45,6 +45,8 @@ final class HomeViewController: UIViewController, ShellPage {
     var onChip: ((HomeTab) -> Void)?
     var onOpenPerson: ((PersonHit) -> Void)?
     var onOpenCast: (() -> Void)?
+    /// OK was held on a title: its menu.
+    var onHold: ((TitleMenuTarget) -> Void)?
 
     init(app: AppEnvironment, server: String?, tab: HomeTab, onOpen: @escaping (MediaItem) -> Void) {
         homeTab = tab
@@ -133,6 +135,9 @@ final class HomeViewController: UIViewController, ShellPage {
         above = strip { $0.topAnchor.constraint(equalTo: window.topAnchor) }
         below = strip { $0.bottomAnchor.constraint(equalTo: window.bottomAnchor) }
         underChips = strip { $0.topAnchor.constraint(equalTo: chips.bottomAnchor, constant: Layout.points(8)) }
+        NotificationCenter.default.addObserver(forName: .titlesChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.titlesChanged() }
+        }
         update()
     }
 
@@ -241,6 +246,13 @@ final class HomeViewController: UIViewController, ShellPage {
         row.onFocus = { [weak self, weak row] card in
             guard let self, let row else { return }
             self.focused(card, in: row)
+        }
+        row.onHold = { [weak self] card in
+            switch card {
+            case .watching(let entry): self?.onHold?(TitleMenuTarget(item: entry.target, continueCard: entry.id))
+            case .title(let item): self?.onHold?(TitleMenuTarget(item: item))
+            case .face, .seeAll, .empty: break
+            }
         }
         row.onNearEnd = { [weak self, weak row] in
             guard let self, let row else { return }
@@ -364,6 +376,7 @@ final class HomeViewController: UIViewController, ShellPage {
         let grid = TitleGrid(title: row.title, server: server)
         grid.onSelect = { [weak self] in self?.model.opener.open($0) }
         grid.onFocus = { [weak self] in self?.show(Hero($0)) }
+        grid.onHold = { [weak self] in self?.onHold?(TitleMenuTarget(item: $0)) }
         grid.onNearEnd = { [weak self] in self?.model.rowNearsItsEnd(id) }
         grid.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(grid, belowSubview: notice)

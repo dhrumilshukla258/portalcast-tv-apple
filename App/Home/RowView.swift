@@ -20,6 +20,8 @@ final class RowView: UIView {
     private(set) var content: Content
     var onSelect: ((Card) -> Void)?
     var onFocus: ((Card) -> Void)?
+    /// OK was held on a card.
+    var onHold: ((Card) -> Void)?
     var onNearEnd: (() -> Void)?
 
     private let server: String?
@@ -64,6 +66,9 @@ final class RowView: UIView {
         list.showsHorizontalScrollIndicator = false
         list.contentInsetAdjustmentBehavior = .never
         list.delegate = self
+        list.addGestureRecognizer(HoldRecognizer { [weak self] in
+            if let self, let path = self.list.pathInFocus, let card = self.card(at: path) { self.onHold?(card) }
+        })
         for v in [title, list] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)

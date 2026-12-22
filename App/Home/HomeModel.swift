@@ -37,6 +37,9 @@ final class HomeModel {
         opener = TitleOpener(api: api)
     }
 
+    /// Watched, not interested, My List: the rows are others then.
+    func titlesChanged() { if isStarted { reload() } }
+
     /// On screen: everything the first time, later only what was watched since.
     func appear() {
         if isStarted {

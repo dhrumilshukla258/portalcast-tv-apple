@@ -129,6 +129,34 @@ public struct PortalApi: Sendable {
         try await client.send(isInList ? "PUT" : "DELETE", "/api/user/list/" + WebAddress.escaped(id))
     }
 
+    // MARK: What the viewer keeps
+
+    private func cards(_ path: String) async throws -> [MediaItem] {
+        let answer: Cards = try await client.get(path)
+        return answer.data
+    }
+
+    public func myList() async throws -> [MediaItem] { try await cards("/api/user/list") }
+    public func watchedTitles() async throws -> [MediaItem] { try await cards("/api/user/watched") }
+    public func hiddenTitles() async throws -> [MediaItem] { try await cards("/api/user/hidden/cards") }
+
+    public func setWatched(_ id: String, _ isWatched: Bool) async throws {
+        try await client.send(isWatched ? "PUT" : "DELETE", "/api/user/watched/" + WebAddress.escaped(id))
+        await forgetHome()
+    }
+
+    /// Not interested: kept off Home.
+    public func setHidden(_ id: String, _ isHidden: Bool) async throws {
+        try await client.send(isHidden ? "PUT" : "DELETE", "/api/user/hidden/" + WebAddress.escaped(id))
+        await forgetHome()
+    }
+
+    /// Both change Home's rows.
+    private func forgetHome() async {
+        await cache.forget(prefix: "/api/v2/")
+        await cache.forget(prefix: "progress")
+    }
+
     // MARK: Files and links
 
     /// The file to play for a movie of a list; its id is not always the movie's.
@@ -271,12 +299,13 @@ public struct PortalApi: Sendable {
         }
     }
 
-    /// The favourites after it. The list is sent whole.
-    public func toggleFavourite(_ channel: String) async throws -> [String] {
+    /// The favourites after it. Told which way, not turned over: another device may have done it already.
+    @discardableResult
+    public func setFavourite(_ channel: String, _ isFavourite: Bool) async throws -> [String] {
         try await changePreferences { own in
             let now = own.favorites ?? []
             var change = Preferences()
-            change.favorites = now.contains(channel) ? now.filter { $0 != channel } : now + [channel]
+            change.favorites = !isFavourite ? now.filter { $0 != channel } : now.contains(channel) ? now : now + [channel]
             return change
         }.favorites ?? []
     }
@@ -313,6 +342,11 @@ public struct PortalApi: Sendable {
             // Whichever app wrote them.
             ShowProgress.currentRows(try await client.get("/api/user/progress", as: ReadableList<ProgressRecord>.self).items)
         }
+    }
+
+    /// The rows as they are stored, for changing them.
+    func storedProgress() async throws -> [ProgressRecord] {
+        try await client.get("/api/user/progress", as: ReadableList<ProgressRecord>.self).items
     }
 
     func save(_ record: ProgressRecord) async throws {
