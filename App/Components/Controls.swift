@@ -147,6 +147,9 @@ final class ActionButton: FocusControl {
         accessibilityTraits = .button
         label.text = title
         label.font = .app(.labelLarge, .medium)
+        // As wide as its words, also beside something that would leave it more room.
+        label.setContentHuggingPriority(UILayoutPriority(999), for: .horizontal)
+        label.setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
         label.translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = Layout.points(8)
         addSubview(label)

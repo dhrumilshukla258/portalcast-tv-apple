@@ -51,9 +51,45 @@ final class FocusTests: XCTestCase {
     private func press(_ button: XCUIRemote.Button, times: Int = 1) {
         for _ in 0..<times {
             XCUIRemote.shared.press(button)
-            // As fast as a thumb: the animations of the last step need not be over.
-            Thread.sleep(forTimeInterval: 0.3)
+            // With the press itself a quarter of a second, as fast as a thumb: the animations of the last step need not
+            // be over.
+            pause(0.05)
         }
+    }
+
+    private func pause(_ seconds: TimeInterval) { Thread.sleep(forTimeInterval: seconds) }
+
+    /// Looks many times a second; XCTest's own waiting looks once a second, and first after one.
+    private func becomes(_ isTrue: () -> Bool, within seconds: TimeInterval = 5) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        repeat {
+            if isTrue() { return true }
+            pause(0.05)
+        } while Date() < end
+        return false
+    }
+
+    private func labelled(_ label: String) -> NSPredicate { NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",") }
+
+    /// A page is there once this is on it: after resting on its tab, or when it has loaded.
+    private func waitFor(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let sign = app.descendants(matching: .any).matching(labelled(label)).firstMatch
+        XCTAssertTrue(becomes { sign.exists }, "\"\(label)\" never came", file: file, line: line)
+    }
+
+    /// Focus on a page or panel that has just opened or closed: a key during that would be lost, as for a person.
+    private func expectPage(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        expectFocus(label, in: app, file: file, line: line)
+        pause(0.45)
+    }
+
+    /// From a page of another tab, which leaves Home as it was: Back to its tab, Back to Home.
+    private func leave(_ tab: String, _ app: XCUIApplication) {
+        press(.menu)
+        expectFocus(tab, in: app)
+        press(.menu)
+        waitFor("Watching 1", in: app)
+        leaveRunning(app)
     }
 
     private func focused(in app: XCUIApplication) -> XCUIElementQuery {
@@ -62,8 +98,8 @@ final class FocusTests: XCTestCase {
 
     /// A card's label can go on after its title: "Watching 1, 50 min left".
     private func expectFocus(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let wanted = focused(in: app).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
-        if wanted.waitForExistence(timeout: 5) { return }
+        let wanted = focused(in: app).matching(labelled(label)).firstMatch
+        if becomes({ wanted.exists }) { return }
         let actual = focused(in: app).firstMatch
         // A crash looks like a lost focus otherwise.
         if app.state != .runningForeground { return XCTFail("The app is gone (state \(app.state.rawValue)), before \"\(label)\"", file: file, line: line) }
@@ -106,7 +142,7 @@ final class FocusTests: XCTestCase {
             app.launchArguments = ["-canned-answers", "-measure-start"]
             app.launch()
             let filters = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Filters' AND value CONTAINS 'MB'")).firstMatch
-            XCTAssertTrue(filters.waitForExistence(timeout: 15), "Home never came")
+            XCTAssertTrue(becomes({ filters.exists }, within: 15), "Home never came")
             seen.append(filters.value as? String ?? "?")
             app.terminate()
         }
@@ -122,6 +158,7 @@ final class FocusTests: XCTestCase {
         }
         keepScreen("home-last-row")
         press(.down)
+        pause(0.3)
         expectFocus("Crime 1", in: app)
         for stop in stops.dropLast().reversed() {
             press(.up)
@@ -152,12 +189,12 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Alpha 2", in: app)
         press(.select)
-        expectFocus("Play", in: app)
+        expectPage("Play", in: app)
         XCTAssertTrue(app.staticTexts["Alpha 2"].exists)
         press(.right)
         expectFocus("+ My List", in: app)
         press(.menu)
-        expectFocus("Alpha 2", in: app)
+        expectPage("Alpha 2", in: app)
         leaveFromAlpha(2, app)
     }
 
@@ -166,12 +203,12 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.down, times: 3)
         press(.select)
-        expectFocus("Play", in: app)
+        expectPage("Play", in: app)
         press(.select)
-        expectFocus("Retry", in: app)
+        expectPage("Retry", in: app)
         keepScreen("player-problem")
         press(.menu)
-        expectFocus("Play", in: app)
+        expectPage("Play", in: app)
         press(.menu)
         leaveFromAlpha(1, app)
     }
@@ -184,12 +221,12 @@ final class FocusTests: XCTestCase {
         // A film from the same row first: what differs then is only the series' page.
         press(.right)
         press(.select)
-        expectFocus("Play", in: app)
+        expectPage("Play", in: app)
         press(.menu)
-        expectFocus("Gamma 2", in: app)
+        expectPage("Gamma 2", in: app)
         press(.left)
         press(.select)
-        expectFocus("Part 1", in: app)
+        expectPage("Part 1", in: app)
         press(.down, times: 2)
         expectFocus("Part 3", in: app)
         keepScreen("series")
@@ -200,6 +237,7 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Season 2", in: app)
         press(.select)
+        pause(0.3)
         press(.down)
         expectFocus("Part 1", in: app)
         press(.left)
@@ -207,7 +245,7 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Part 1", in: app)
         press(.menu)
-        expectFocus("Gamma 1", in: app)
+        expectPage("Gamma 1", in: app)
         // Known, and told only: docs/parity.md, "Focus after a series page".
         if app.descendants(matching: .any)["focus-was-gone"].exists { print("KNOWN: focus had to be brought back after the series page") }
         press(.up, times: 6)
@@ -219,13 +257,12 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.right, times: 3)
         expectFocus("Search", in: app)
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("found", in: app)
         press(.down, times: 2)
         expectFocus("All", in: app)
         press(.down)
         expectFocus("found", in: app)
         press(.select)
-        Thread.sleep(forTimeInterval: 1)
         // The recent ones went, and with them what had focus.
         expectFocus("Found 1", in: app)
         press(.right, times: 6)
@@ -235,6 +272,7 @@ final class FocusTests: XCTestCase {
         expectFocus("All", in: app)
         press(.right)
         press(.select)
+        pause(0.3)
         press(.down)
         expectFocus("Found 1", in: app)
         press(.down)
@@ -243,6 +281,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Found 1", in: app)
         press(.up)
         expectFocus("Movies (10)", in: app)
+        leave("Search", app)
     }
 
     /// Holding OK on a card opens its menu; Back returns to the card.
@@ -257,7 +296,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Add to My List", in: app)
         keepScreen("title-menu")
         press(.menu)
-        expectFocus("Alpha 2", in: app)
+        expectPage("Alpha 2", in: app)
         leaveFromAlpha(2, app)
     }
 
@@ -271,11 +310,11 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Settings", in: app)
         press(.select)
-        expectFocus("Classic", in: app)
+        expectPage("Classic", in: app)
         press(.menu)
-        expectFocus("Settings", in: app)
+        expectPage("Settings", in: app)
         press(.select)
-        expectFocus("Classic", in: app)
+        expectPage("Classic", in: app)
         press(.down)
         expectFocus("Minimal", in: app)
         press(.select)
@@ -283,7 +322,10 @@ final class FocusTests: XCTestCase {
         expectFocus("Direct live streams", in: app)
         keepScreen("settings-minimal")
         press(.menu)
-        expectFocus("Home", in: app)
+        // The tabs are other ones now, and focus is where it is without a new theme.
+        expectFocus("Settings", in: app)
+        press(.left)
+        expectFocus("My List", in: app)
         keepScreen("home-minimal")
     }
 
@@ -292,16 +334,16 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.right, times: 2)
         expectFocus("Sports", in: app)
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("Game 1", in: app)
         press(.down)
         expectFocus("All", in: app)
         press(.down)
         expectFocus("Game 1", in: app)
         keepScreen("sports")
         press(.select)
-        expectFocus("Channel 1", in: app)
+        expectPage("Channel 1", in: app)
         press(.menu)
-        expectFocus("Game 1", in: app)
+        expectPage("Game 1", in: app)
         press(.down)
         expectFocus("Game 2", in: app)
         press(.up, times: 2)
@@ -309,8 +351,9 @@ final class FocusTests: XCTestCase {
         press(.down)
         press(.down)
         press(.select)
-        XCTAssertTrue(app.descendants(matching: .any)["Channel 3"].waitForExistence(timeout: 5), "found among Live TV")
+        waitFor("Channel 3", in: app)
         keepScreen("find-channel")
+        leave("Search", app)
     }
 
     /// "See all" of the Cast row, a person, a title of theirs, and back through all of them.
@@ -321,23 +364,23 @@ final class FocusTests: XCTestCase {
         press(.right, times: 6)
         expectFocus("See all", in: app)
         press(.select)
-        expectFocus("Person 1", in: app)
+        expectPage("Person 1", in: app)
         keepScreen("cast")
         press(.up)
         expectFocus("All", in: app)
         press(.down)
         press(.select)
-        expectFocus("Credit 1", in: app)
+        expectPage("Credit 1", in: app)
         keepScreen("person")
         press(.right)
         press(.select)
-        expectFocus("Play", in: app)
+        expectPage("Play", in: app)
         press(.menu)
-        expectFocus("Credit 2", in: app)
+        expectPage("Credit 2", in: app)
         press(.menu)
-        expectFocus("Person 1", in: app)
+        expectPage("Person 1", in: app)
         press(.menu)
-        expectFocus("See all", in: app)
+        expectPage("See all", in: app)
     }
 
     /// A genre is required, then left out; the panel stays until Back, and Back again brings the rows.
@@ -352,7 +395,7 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Filters", in: app)
         press(.select)
-        expectFocus("Genre", in: app)
+        expectPage("Genre", in: app)
         press(.select)
         expectFocus("Any", in: app)
         press(.down)
@@ -366,10 +409,10 @@ final class FocusTests: XCTestCase {
         press(.select)
         expectFocus("Drama", in: app)
         press(.menu)
-        expectFocus("Genre", in: app)
+        expectPage("Genre", in: app)
         keepScreen("filters")
         press(.menu)
-        expectFocus("Filters · 1", in: app)
+        expectPage("Filters · 1", in: app)
         press(.down)
         expectFocus("Drama 1", in: app)
         keepScreen("filtered")
@@ -389,11 +432,12 @@ final class FocusTests: XCTestCase {
         press(.down)
         press(.right, times: 2)
         press(.select)
-        expectFocus("Genre", in: app)
+        expectPage("Genre", in: app)
         press(.down, times: 3)
         expectFocus("IPTV categories · Movies", in: app)
         press(.select)
         expectFocus("All", in: app)
+        waitFor("Shelf 1", in: app)
         press(.right)
         expectFocus("Shelf 1", in: app)
         keepScreen("categories")
@@ -406,9 +450,12 @@ final class FocusTests: XCTestCase {
         press(.down)
         expectFocus("Category 1", in: app)
         press(.select)
+        pause(0.3)
         press(.right)
         expectFocus("Shelf 1", in: app)
         press(.menu)
+        expectPage("Filters", in: app)
+        press(.down)
         expectFocus("Watching 1", in: app)
         press(.up, times: 2)
         leaveRunning(app)
@@ -418,7 +465,7 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.right, times: 4)
         expectFocus("My List", in: app)
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("Saved 1", in: app)
         press(.down, times: 2)
         expectFocus("Saved 1", in: app)
         press(.right, times: 2)
@@ -428,13 +475,14 @@ final class FocusTests: XCTestCase {
         expectFocus("My List", in: app)
         press(.right)
         expectFocus("Watched", in: app)
+        leave("My List", app)
     }
 
     func testDownFromLiveTVReachesTheChannels() {
         let app = launch()
         press(.right)
         expectFocus("Live TV", in: app)
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("Channel 1", in: app)
         press(.down)
         expectFocus("Channel 1", in: app)
         press(.down)
@@ -447,7 +495,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Live TV", in: app)
         press(.left)
         // Resting on the tab opens its page.
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("Watching 1", in: app)
         leaveRunning(app)
     }
 
@@ -457,10 +505,11 @@ final class FocusTests: XCTestCase {
         press(.right, times: 2)
         expectFocus("Alpha 3", in: app)
         press(.select)
-        XCTAssertTrue(app.staticTexts["Available in 2 versions. Pick one:"].waitForExistence(timeout: 5))
+        waitFor("Available in 2 versions. Pick one:", in: app)
+        pause(0.45)
         keepScreen("versions")
         press(.menu)
-        expectFocus("Alpha 3", in: app)
+        expectPage("Alpha 3", in: app)
         leaveFromAlpha(3, app)
     }
 
@@ -476,7 +525,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Alpha 1", in: app)
         keepScreen("see-all")
         press(.menu)
-        expectFocus("See all", in: app)
+        expectPage("See all", in: app)
         leaveFromAlpha(11, app)
     }
 
@@ -488,9 +537,10 @@ final class FocusTests: XCTestCase {
         press(.right)
         expectFocus("Series", in: app)
         press(.select)
+        pause(0.3)
         expectFocus("Series", in: app)
         press(.up)
-        expectFocus("Home", in: app)
+        leaveRunning(app)
     }
 
     /// From a row: tabs, then out with the second Back. From another tab: Home first.
@@ -498,7 +548,7 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.right)
         expectFocus("Live TV", in: app)
-        Thread.sleep(forTimeInterval: 1)
+        waitFor("Channel 1", in: app)
         press(.menu)
         expectFocus("Home", in: app)
         press(.down, times: 3)

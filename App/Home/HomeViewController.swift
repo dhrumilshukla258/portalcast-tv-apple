@@ -401,6 +401,9 @@ final class HomeViewController: UIViewController, ShellPage {
         wanted = [chips.arrangedSubviews[i]]
     }
 
+    /// Back from the categories: on the button they were opened from.
+    func focusFilters() { wanted = [filtersButton] }
+
     // MARK: See all, versions, Back
 
     private func openGrid(of id: String) {

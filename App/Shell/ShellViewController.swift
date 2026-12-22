@@ -33,7 +33,7 @@ final class ShellViewController: UIViewController {
     /// A page was opened that is still loading: focus goes into it once it can, unless the viewer goes elsewhere.
     private var isPageAwaited = false
     /// Settings was opened from its button: focus is on it again afterwards.
-    private var isSettingsWanted = false
+    private var isSettingsWanted: Bool
 
     private(set) var current: HomeTab
     /// Where Cast was opened: it shows the people of that page, and Back leads there.
@@ -41,7 +41,9 @@ final class ShellViewController: UIViewController {
     /// Another theme was picked in Settings: these pages are drawn in the old one.
     var onNewTheme: (() -> Void)?
 
-    init(app: AppEnvironment, server: String?) {
+    /// `fromSettings`: made anew in another theme, which was picked there; focus is on its button then, as without one.
+    init(app: AppEnvironment, server: String?, fromSettings: Bool = false) {
+        isSettingsWanted = fromSettings
         self.app = app
         self.server = server
         watch = IptvWatch(api: app.portal, status: app.iptv)
@@ -227,6 +229,7 @@ final class ShellViewController: UIViewController {
         let tab = current
         catalogs[tab] = CatalogPage(model: model, server: server, onOpen: { [weak self] in self?.open($0) }, onLeave: { [weak self] in
             self?.catalogs[tab] = nil
+            (self?.pages[tab] as? HomeViewController)?.focusFilters()
             self?.showPage()
             self?.focusPage()
         })

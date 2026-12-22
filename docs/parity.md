@@ -151,6 +151,8 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
    tabs then put it back on the card the page was opened from (ShellViewController `bringFocusBack`). A film's page does
    not do this. Two corrections did not help and the cause is not known (history.md, 2026-12-22); the focus test only
    prints it.
+10. **Focus after Settings and the categories** is on the button they were opened from, also when another theme was picked.
+   Android goes into the page there; a button that opened something is where a viewer of tvOS expects to be again.
 
 ## Found on the way
 

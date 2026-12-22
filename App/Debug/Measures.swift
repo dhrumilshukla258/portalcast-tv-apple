@@ -5,7 +5,7 @@ import Foundation
 /// What a start and an open page cost, for the tests that print it. Not part of a release build.
 @MainActor
 enum Measures {
-    /// Opens without the intro and tells how long Home took: the tests read it from the Filters button.
+    /// Tells how long Home took: the tests read it from the Filters button.
     static let launchArgument = "-measure-start"
     static var isMeasuring: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
 

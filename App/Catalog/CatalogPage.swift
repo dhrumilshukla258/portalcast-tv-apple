@@ -78,7 +78,6 @@ final class CatalogPage: UIViewController, ShellPage {
         let header = UIStackView(arrangedSubviews: [texts, sort])
         header.alignment = .bottom
         header.spacing = Layout.points(16)
-        sort.setContentHuggingPriority(.required, for: .horizontal)
         let center = UIStackView(arrangedSubviews: [status, retry])
         center.axis = .vertical
         center.alignment = .center

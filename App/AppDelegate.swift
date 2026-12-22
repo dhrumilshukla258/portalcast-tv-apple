@@ -20,7 +20,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: scene)
         var hasIntro = !UIAccessibility.isReduceMotionEnabled
         #if DEBUG
-        if Measures.isMeasuring { hasIntro = false }
+        // The focus tests start the app many times; the intro has tests of its own.
+        if ProcessInfo.processInfo.arguments.contains(CannedServer.launchArgument) { hasIntro = false }
         #endif
         window.rootViewController = RootViewController(app: AppEnvironment.shared, hasIntro: hasIntro)
         window.makeKeyAndVisible()

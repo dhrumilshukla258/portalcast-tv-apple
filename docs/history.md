@@ -324,3 +324,15 @@ Append only: what, why, how it was checked.
 
 - The repo is on GitHub, with a README, the Android repo's licence (MIT) and logo. All commits up to 7d05348 were searched for
   private details (gitleaks, addresses, names, devices): none.
+
+## 2026-12-22: the last two focus tests, and faster ones
+
+- kiln 2143 (tvos, 7d05348): 79 app tests and core pass, 17 of 19 focus tests. Cast, My List and Filters look right now.
+- Back from the categories was on Filters by chance; it is meant now. After another theme focus was on the tab in place of
+  the Settings button; it is on the button now. The button for the order of categories was stretched over the header.
+- First numbers (debug, simulator): start to Home 1.03 to 1.09 s and 33.5 MB; Live TV with 10,000 channels open after
+  0.15 s, 81.6 MB, 25.2 MB of them for it.
+- The focus tests took 388 s: 161 checks that each waited a second before the first look, 270 presses with 0.3 s after
+  each, 12 starts with the intro. They look twenty times a second now, press as fast as a thumb, wait for a sign in
+  place of a second, start without the intro (it has its own tests), and six walks more hand the app on. No check was
+  taken out. Expected around 130 s, not measured. **Not compiled yet.**

@@ -96,9 +96,9 @@ final class RootViewController: UIViewController {
         }
     }
 
-    private func showHome(server: String?) {
-        let shell = ShellViewController(app: app, server: server)
-        shell.onNewTheme = { [weak self] in self?.showHome(server: server) }
+    private func showHome(server: String?, fromSettings: Bool = false) {
+        let shell = ShellViewController(app: app, server: server, fromSettings: fromSettings)
+        shell.onNewTheme = { [weak self] in self?.showHome(server: server, fromSettings: true) }
         let navigation = UINavigationController(rootViewController: shell)
         navigation.isNavigationBarHidden = true
         navigation.delegate = transitions
