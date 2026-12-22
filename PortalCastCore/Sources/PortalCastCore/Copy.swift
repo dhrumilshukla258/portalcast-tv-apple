@@ -108,6 +108,10 @@ public enum Copy {
         public static let networkError = "Network error while streaming"
         public static let unreadable = "The stream could not be parsed"
         public static let failed = "Playback failed"
+        /// Apple's player opens fewer formats than Android's; `container`: "mkv", when it is known.
+        public static func unsupported(_ container: String?) -> String {
+            "This Apple TV app can't play this file format yet" + (container.map { " (\($0.uppercased()))." } ?? ".")
+        }
         public static let noFile = "This movie has no playable file."
         public static let noEpisode = "Couldn't find the episode to resume."
         public static let playFromStart = "Play from start"

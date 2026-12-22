@@ -68,3 +68,12 @@ Append only: what, why, how it was checked.
   in `viewWillAppear`; and lists were up to half a point lower than their cards (a UIKit warning in the log).
 - No picture reached kiln, and the tests hid why. A picture that cannot be written now fails its test
   with the reason, and the folder's content is printed.
+
+## 2026-12-22: the player
+
+- AVPlayer behind `PlayerEngine`, the model apart from it with a fake engine in its tests: resume, a new
+  address after 401 or 403, retries, formats it cannot open, channels, Next Episode, holding a key.
+- Two tests make small films on the spot (H.264 and HEVC in MP4) and play them with the real engine: open,
+  start at a place, facts of the picture, seek, end; and a file that is no film.
+- Not there yet: subtitles and audio tracks, now and next in the banner, HLS clips for the tests.
+- **Not compiled, no test has run.**

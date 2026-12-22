@@ -129,7 +129,15 @@ final class Chip: FocusControl {
 final class ActionButton: FocusControl {
     private let label = UILabel()
 
+    var title: String {
+        didSet {
+            label.text = title
+            accessibilityLabel = title
+        }
+    }
+
     init(title: String, onSelect: @escaping () -> Void) {
+        self.title = title
         super.init(frame: .zero)
         self.onSelect = onSelect
         accessibilityLabel = title

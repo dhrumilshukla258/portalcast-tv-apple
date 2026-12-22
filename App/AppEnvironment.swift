@@ -18,6 +18,9 @@ final class AppEnvironment {
     let account: AccountApi
     let portal: PortalApi
     let keeper: SessionKeeper
+    let streams: StreamResolver
+    let watched: WatchReporter
+    private let userAgent: String
     /// What this device remembers: the last tab, the last look.
     let defaults: UserDefaults
 
@@ -26,13 +29,22 @@ final class AppEnvironment {
         defaults: UserDefaults = .standard
     ) {
         self.defaults = defaults
-        let userAgent = ApiClient.userAgent(
+        userAgent = ApiClient.userAgent(
             version: Self.version, system: UIDevice.current.systemVersion, model: UIDevice.current.model
         )
         keeper = SessionKeeper(storage: storage, transport: transport, userAgent: userAgent)
         let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent)
         account = AccountApi(client: client)
         portal = PortalApi(client: client)
+        streams = StreamResolver(api: portal)
+        watched = WatchReporter(api: portal)
+    }
+
+    /// `resumeMs`: 0 starts over, nil goes on where the account left it.
+    func makePlayer(for session: PlaybackSession, resumeMs: Int64? = nil) -> PlayerViewController {
+        let engine = SystemPlayerEngine(userAgent: userAgent)
+        let model = PlayerModel(session: session, engine: engine, api: portal, resolver: streams, reporter: watched)
+        return PlayerViewController(model: model, resumeMs: resumeMs)
     }
 
     private static let themeKey = "theme"

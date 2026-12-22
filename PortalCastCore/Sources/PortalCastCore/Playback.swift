@@ -103,6 +103,16 @@ public enum PlaybackSession: Equatable, Sendable {
         }
     }
 
+    /// What the server keeps picture facts under: the title or the episode, never the file.
+    var pictureKey: (type: String, id: String)? {
+        switch self {
+        case .live: return nil
+        case .movie(let m):
+            return ("movie", m.item.catalogId?.removingPrefix("movie_") ?? m.item.streamId?.nonBlank ?? m.item.rawId)
+        case .episode(let e): return ("episode", e.episode.id)
+        }
+    }
+
     var key: String {
         switch self {
         case .live(let channel, _): return "live:\(channel.id)"
@@ -164,6 +174,12 @@ public struct ResolvedStream: Equatable, Sendable {
     public var isHls: Bool
     /// "mkv", "mp4", when the file says so.
     public var container: String?
+
+    public init(url: String, isHls: Bool, container: String? = nil) {
+        self.url = url
+        self.isHls = isHls
+        self.container = container
+    }
 }
 
 /// Which player can play a stream. Apple's own (AVPlayer) opens HLS and the MP4 family; it has no

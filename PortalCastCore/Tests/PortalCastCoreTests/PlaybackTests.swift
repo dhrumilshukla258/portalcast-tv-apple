@@ -142,6 +142,21 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(urls.count, 2)
     }
 
+    func testFailuresAreReadFromAppleSErrors() {
+        func read(_ domain: String, _ code: Int, _ status: Int? = nil, _ comment: String? = nil) -> PlayerFailure {
+            PlayerFailure.read(domain: domain, code: code, text: "words", logStatus: status, logComment: comment)
+        }
+        XCTAssertEqual(read("CoreMediaErrorDomain", -12660), PlayerFailure(kind: .refused, status: 403, detail: "words"))
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11800, -12938).status, 404)
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11800, -12645, "HTTP 502: Bad Gateway").status, 502)
+        XCTAssertEqual(read("NSURLErrorDomain", -1001).message(isLive: false), "Network error while streaming")
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11828).message(isLive: false, container: "mkv"),
+                       "This Apple TV app can't play this file format yet (MKV).")
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11829).message(isLive: true), "The stream could not be parsed")
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11800).message(isLive: true), "words")
+        XCTAssertEqual(read("CoreMediaErrorDomain", -12660).message(isLive: true), "Stream authorization expired (HTTP 403)")
+    }
+
     func testAChannelPlaysItsOwnAddress() async throws {
         let fake = FakeServer { _ in .json("{}") }
         let resolver = StreamResolver(api: PortalApi(client: Sample.client(fake)))

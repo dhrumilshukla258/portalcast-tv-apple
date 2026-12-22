@@ -1,0 +1,292 @@
+import AVFoundation
+import PortalCastCore
+import UIKit
+import XCTest
+@testable import PortalCast
+
+@MainActor
+final class PlayerTests: XCTestCase {
+    /// Plays nothing: remembers what it was told, and says what a test wants.
+    private final class FakeEngine: PlayerEngine {
+        let view = UIView()
+        var onEvent: ((PlayerEvent) -> Void)?
+        var positionMs: Int64 = 0
+        var durationMs: Int64 = 0
+        var bufferedMs: Int64 = 0
+        var loads: [(url: String, startMs: Int64?)] = []
+        var seeks: [Int64] = []
+        var isStopped = false
+
+        func load(_ stream: ResolvedStream, startMs: Int64?, plays: Bool) {
+            loads.append((stream.url, startMs))
+            isStopped = false
+        }
+        func play() { onEvent?(.playing) }
+        func pause() { onEvent?(.paused) }
+        func seek(toMs: Int64) {
+            seeks.append(toMs)
+            positionMs = toMs
+        }
+        func stop() { isStopped = true }
+
+        /// It opened and plays.
+        func open(durationMs: Int64) {
+            self.durationMs = durationMs
+            onEvent?(.ready)
+            onEvent?(.playing)
+        }
+    }
+
+    private actor Server: HTTPTransport {
+        private(set) var saved: [String] = []
+        private var links = 0
+        let extensionOfFile: String
+
+        init(extensionOfFile: String = "mp4") { self.extensionOfFile = extensionOfFile }
+
+        func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+            let body: String
+            if request.method == "PUT", let sent = request.body {
+                saved.append(String(decoding: sent, as: UTF8.self))
+                body = "{}"
+            } else if request.url.contains("/movie-link") {
+                links += 1
+                body = #"{"js":{"cmd":"/api/proxy?t=\#(links)"}}"#
+            } else if request.url.contains("/api/v2/channels") {
+                body = #"[{"id":"1","name":"One","number":1,"cmd":"/live.m3u8?t=new1"},{"id":"2","name":"Two","number":2,"cmd":"/live.m3u8?t=new2"}]"#
+            } else if request.url.contains("/api/user/progress") {
+                body = #"[{"mediaId":"m1","progress":120,"completed":false,"meta":{}}]"#
+            } else if request.url.contains("episodeId=e2") {
+                body = #"{"data":[{"id":"f2","container_extension":"mp4"}]}"#
+            } else {
+                body = "{}"
+            }
+            return HTTPResponse(status: 200, body: Data(body.utf8))
+        }
+    }
+
+    private struct Rig {
+        let engine: FakeEngine
+        let model: PlayerModel
+        let server: Server
+    }
+
+    private func rig(_ session: PlaybackSession, server: Server = Server()) -> Rig {
+        let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
+        storage.writeServer("http://tv.example.com")
+        let api = AppEnvironment(storage: storage, transport: server).portal
+        let engine = FakeEngine()
+        let model = PlayerModel(
+            session: session, engine: engine, api: api, resolver: StreamResolver(api: api), reporter: WatchReporter(api: api), wait: { _ in }
+        )
+        return Rig(engine: engine, model: model, server: server)
+    }
+
+    private func movie(_ container: String = "mp4") -> PlaybackSession {
+        var file = MediaItem(id: "f1")
+        file.containerExtension = container
+        return .movie(.init(item: MediaItem(id: "m1", name: "The Film"), file: file, category: nil))
+    }
+
+    private func episode() -> PlaybackSession {
+        let (one, two) = (MediaItem(id: "e1", name: "Episode 1. First"), MediaItem(id: "e2", name: "Episode 2. Second"))
+        return .episode(.init(
+            series: MediaItem(id: "s1", name: "The Show"), seasonId: "sea1", episode: one, file: MediaItem(id: "f1"),
+            siblings: [one, two], category: nil, seasonNumber: 1
+        ))
+    }
+
+    private let channels = [Channel(id: "1", name: "One", cmd: "/live.m3u8?t=1"), Channel(id: "2", name: "Two", cmd: "/live.m3u8?t=2")]
+
+    private func wait(until isDone: () -> Bool) async throws {
+        for _ in 0..<300 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isDone(), "it never came to that")
+    }
+
+    func testAMovieGoesOnWhereItWasAndStartsOverWhenAsked() async throws {
+        let first = rig(movie())
+        first.model.start(resumeMs: nil)
+        try await wait { first.engine.loads.count == 1 }
+        XCTAssertEqual(first.engine.loads[0].startMs, 120_000)
+        XCTAssertEqual(first.engine.loads[0].url, "http://tv.example.com/api/proxy?t=1")
+        first.model.leave()
+        XCTAssertTrue(first.engine.isStopped)
+
+        let second = rig(movie())
+        second.model.start(resumeMs: 0)
+        try await wait { second.engine.loads.count == 1 }
+        XCTAssertEqual(second.engine.loads[0].startMs, 0)
+        second.model.leave()
+    }
+
+    func testARefusedAddressIsAskedForAnewOnce() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.positionMs = 500_000
+        r.model.tick()
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 403)))
+        XCTAssertTrue(r.model.state.isReauthorizing)
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].url, "http://tv.example.com/api/proxy?t=2")
+        XCTAssertEqual(r.engine.loads[1].startMs, 500_000)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 403)))
+        XCTAssertEqual(r.model.state.error, "Stream authorization expired (HTTP 403)")
+        r.model.leave()
+    }
+
+    func testATryBeforeItOpensKeepsThePlace() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 502)))
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].startMs, 120_000)
+        r.model.leave()
+    }
+
+    func testAMissingTitleIsTriedThreeTimesMore() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        for n in 1...4 {
+            try await wait { r.engine.loads.count == n }
+            r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 404)))
+        }
+        XCTAssertEqual(r.model.state.error, "This title isn't available from your provider right now.")
+        r.model.leave()
+    }
+
+    func testAFormatItCannotOpenIsNamed() async throws {
+        let r = rig(movie("mkv"))
+        r.model.start(resumeMs: 0)
+        try await wait { r.model.state.error != nil }
+        XCTAssertEqual(r.model.state.error, "This Apple TV app can't play this file format yet (MKV).")
+        XCTAssertTrue(r.engine.loads.isEmpty)
+        r.model.leave()
+    }
+
+    func testChannelsAreTunedOnceTheKeysRest() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 0)
+        r.model.stepChannel(by: -1)
+        XCTAssertEqual(r.model.state.pendingChannel?.id, "2", "round at the end")
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].url, "http://tv.example.com/live.m3u8?t=2")
+        XCTAssertNil(r.model.state.pendingChannel)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
+        try await wait { r.engine.loads.count == 3 }
+        XCTAssertEqual(r.engine.loads[2].url, "http://tv.example.com/live.m3u8?t=new2")
+        r.model.leave()
+    }
+
+    func testTheNextEpisodeIsOfferedAndFollows() async throws {
+        let r = rig(episode())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 1_320_000)
+        r.engine.positionMs = 1_250_000
+        r.model.tick()
+        XCTAssertFalse(r.model.state.offersNextEpisode)
+        r.engine.positionMs = 1_260_000
+        r.model.tick()
+        XCTAssertTrue(r.model.state.offersNextEpisode)
+        r.engine.onEvent?(.ended)
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.model.state.session.subtitle, "Season 1 · E2 · Second")
+        XCTAssertFalse(r.model.state.offersNextEpisode)
+        r.model.leave()
+    }
+
+    func testHoldingAKeySeeksOnce() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 7_200_000)
+        for _ in 0..<5 {
+            r.model.scrub(forward: true)
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(r.engine.seeks.isEmpty)
+        let target = try XCTUnwrap(r.model.state.scrubMs)
+        XCTAssertGreaterThan(target, 1_000)
+        r.model.endScrub()
+        XCTAssertEqual(r.engine.seeks, [target])
+        XCTAssertNil(r.model.state.scrubMs)
+        r.model.leave()
+    }
+
+    // MARK: Apple's player with real, small films
+
+    func testAppleSPlayerOpensSeeksAndEnds() async throws {
+        for codec in [AVVideoCodecType.h264, .hevc] {
+            let film = try await TestFilm.make(codec: codec, seconds: 3)
+            defer { try? FileManager.default.removeItem(at: film) }
+            let engine = SystemPlayerEngine(userAgent: "test")
+            var events: [PlayerEvent] = []
+            engine.onEvent = { events.append($0) }
+            engine.load(ResolvedStream(url: film.absoluteString, isHls: false, container: "mp4"), startMs: 1_000, plays: true)
+            try await wait { events.contains(.playing) }
+            XCTAssertEqual(Double(engine.durationMs), 3_000, accuracy: 150, codec.rawValue)
+            XCTAssertGreaterThanOrEqual(engine.positionMs, 900, "it starts where it was told")
+            try await wait { events.contains { if case .picture = $0 { return true } else { return false } } }
+            guard case .picture(let facts)? = events.first(where: { if case .picture = $0 { return true } else { return false } }) else { return }
+            XCTAssertEqual(facts.width, 320)
+            XCTAssertEqual(facts.codec, codec == .hevc ? "HEVC" : "H.264")
+            engine.seek(toMs: 2_700)
+            for _ in 0..<500 where !events.contains(.ended) { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertTrue(events.contains(.ended), codec.rawValue)
+            engine.stop()
+        }
+    }
+
+    func testAppleSPlayerSaysWhatIsNoFilm() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mp4")
+        try Data("this is no film".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let engine = SystemPlayerEngine(userAgent: "test")
+        var failure: PlayerFailure?
+        engine.onEvent = { if case .failed(let f) = $0 { failure = f } }
+        engine.load(ResolvedStream(url: file.absoluteString, isHls: false, container: "mp4"), startMs: nil, plays: true)
+        try await wait { failure != nil }
+        XCTAssertTrue(failure?.kind == .unsupported || failure?.kind == .unreadable, "\(String(describing: failure))")
+        engine.stop()
+    }
+}
+
+/// A film of plain colours, made on the spot.
+enum TestFilm {
+    static func make(codec: AVVideoCodecType, seconds: Int) async throws -> URL {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mp4")
+        let (width, height, fps) = (320, 180, 25)
+        let writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: codec, AVVideoWidthKey: width, AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        guard writer.startWriting() else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+        writer.startSession(atSourceTime: .zero)
+        for frame in 0..<(seconds * fps) {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var buffer: CVPixelBuffer?
+            CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &buffer)
+            guard let buffer else { throw CocoaError(.fileWriteUnknown) }
+            CVPixelBufferLockBaseAddress(buffer, [])
+            if let base = CVPixelBufferGetBaseAddress(buffer) {
+                memset(base, Int32(frame * 3 % 256), CVPixelBufferGetBytesPerRow(buffer) * height)
+            }
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(fps)))
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        if let error = writer.error { throw error }
+        return file
+    }
+}

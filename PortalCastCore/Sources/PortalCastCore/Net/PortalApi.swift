@@ -135,6 +135,18 @@ public struct PortalApi: Sendable {
         return server
     }
 
+    /// Tells what was really decoded, so that the catalog's badges are true. Older servers do not
+    /// know the route.
+    public func reportPicture(of session: PlaybackSession, width: Int, height: Int, fps: Double?, codec: String?) async throws {
+        guard let key = session.pictureKey, !key.id.isBlank else { return }
+        var body: [String: JSONValue] = [
+            "itemType": .string(key.type), "itemId": .string(key.id), "width": .int(Int64(width)), "height": .int(Int64(height)),
+        ]
+        if let fps { body["fps"] = .double((fps * 1000).rounded() / 1000) }
+        if let codec { body["codec"] = .string(codec) }
+        try await client.send("POST", "/api/v2/media-info", body: try JSONEncoder().encode(body))
+    }
+
     // MARK: Live TV
 
     /// Every channel, in TV order. `fresh`: new stream addresses, after one was refused.
