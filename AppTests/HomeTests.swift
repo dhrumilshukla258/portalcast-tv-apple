@@ -174,7 +174,7 @@ final class HomeTests: XCTestCase {
     private static var picturedAnswers: [String: String] {
         let names = ["The Film", "A Film With a Name Too Long for Its Card", "Night Train", "Harbour", "Seven Winters of the North", "Glass", "Atlas", "The Return"]
         let titles = names.enumerated().map { i, name in
-            #"{"id":"movie_\#(i + 10)","type":"movie","name":"\#(name)","year":"20\#(i + 10)","genres_str":"Drama, Mystery","rating_best":"\#(9 - i).\#(i)","screenshot_uri":"\#(DrawnPictures.address(width: 342, height: 513, i))","backdrop_path":"\#(DrawnPictures.address(width: 1280, height: 720, i))","description":"Two people look for a third one and find a town that nobody has left in forty years. Then the first snow falls, the road closes, and the town turns out to have been waiting for them all along."}"#
+            #"{"id":"movie_\#(i + 10)","type":"movie","name":"\#(name)","network":"Channel \#(i + 1)",\#(i == 0 ? #""network_logo":"\#(DrawnPictures.address(width: 240, height: 96, 3))","# : "")"year":"20\#(i + 10)","genres_str":"Drama, Mystery","rating_best":"\#(9 - i).\#(i)","screenshot_uri":"\#(DrawnPictures.address(width: 342, height: 513, i))","backdrop_path":"\#(DrawnPictures.address(width: 1280, height: 720, i))","description":"Two people look for a third one and find a town that nobody has left in forty years. Then the first snow falls, the road closes, and the town turns out to have been waiting for them all along."}"#
         }.joined(separator: ",")
         var answers = Self.answers
         answers["/api/v2/home"] = #"{"rows":[{"key":"top","title":"Top picks for you","data":[\#(titles)]}],"genreOrder":["Drama"]}"#

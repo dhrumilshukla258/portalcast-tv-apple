@@ -240,3 +240,8 @@ Append only: what, why, how it was checked.
   reached, and the hero's picture went back to the first row's when more of them came. **Not compiled yet.**
 - Cast and the categories open before their list is there. Focus goes into the list once it is, as on Android; until
   then it stayed where it had fallen, on a chip or the tabs.
+
+## 2026-12-22: the channel in the hero
+
+- Its logo, or its name, before the facts; one view for the hero and the posters, which had their own.
+  **Not compiled yet.**

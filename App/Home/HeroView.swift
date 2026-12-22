@@ -76,6 +76,8 @@ final class HeroBackdrop: UIView {
 final class HeroInfo: UIView {
     private let title = LineLabel(.headlineLarge, .bold)
     private let meta = LineLabel(.titleSmall, .medium)
+    private let channel = ChannelBadge(height: 26)
+    private let facts = UIStackView()
     private let progress = UIStackView()
     private let track = UIView()
     private let bar = UIView()
@@ -101,11 +103,16 @@ final class HeroInfo: UIView {
         progress.addArrangedSubview(track)
         progress.addArrangedSubview(detail)
 
-        let column = UIStackView(arrangedSubviews: [title, meta, progress, overview])
+        facts.spacing = Layout.points(12)
+        facts.alignment = .center
+        facts.addArrangedSubview(channel)
+        facts.addArrangedSubview(meta)
+
+        let column = UIStackView(arrangedSubviews: [title, facts, progress, overview])
         column.axis = .vertical
         column.alignment = .leading
         column.setCustomSpacing(Layout.points(6), after: title)
-        column.setCustomSpacing(Layout.points(10), after: meta)
+        column.setCustomSpacing(Layout.points(10), after: facts)
         column.setCustomSpacing(Layout.points(10), after: progress)
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
@@ -126,13 +133,15 @@ final class HeroInfo: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
-    func show(_ hero: Hero?) {
+    func show(_ hero: Hero?, server: String?) {
         isHidden = hero == nil
         guard let hero else { return }
         title.text = hero.item.displayTitle.isEmpty ? Copy.untitled : hero.item.displayTitle
-        let facts = Formatting.metaLine(hero.item)
-        meta.text = facts
-        meta.isHidden = facts.isEmpty
+        let line = Formatting.metaLine(hero.item)
+        meta.text = line
+        meta.isHidden = line.isEmpty
+        channel.show(hero.item.network, logo: ImageAddress.resolved(hero.item.networkLogo, server: server))
+        facts.isHidden = line.isEmpty && hero.item.network == nil
         progress.isHidden = hero.percent == nil
         detail.text = hero.detail
         barWidth?.isActive = false

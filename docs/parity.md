@@ -54,7 +54,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | The focused row moves to the top; Left and Right never move the page; a held Down moves a row per 120 ms | ui/components/Scrolling.kt:78-120 | done, except the 120 ms (tvOS sets its own pace) |
 | Poster width from the free height, 96 to 150 dp (118.9 on a TV); ring 3 dp, 1.08, radius 14 | ui/discover/DiscoverScreen.kt:118; DiscoverCards.kt:219, 268-272 | done |
 | On a poster: channel logo top left; "Local" or else "★ 8.4" top right; the title under it, brighter with focus | ui/discover/DiscoverCards.kt:299-333 | done |
-| Hero: the channel's logo (26 dp) before the facts when the title has a network | ui/discover/DiscoverHero.kt:174-181 | to do |
+| Hero: the channel's logo (26 dp) before the facts when the title has a network | ui/discover/DiscoverHero.kt:174-181 | done |
 | Continue Watching card: 300 dp wide 16:9, backdrop, bar, title, detail; ring 3 dp, 1.05 | ui/discover/DiscoverCards.kt:94, 116-188 | done |
 | "See all" as last card from 8 titles on; opens a grid, Back returns to that card | ui/discover/DiscoverScreen.kt:655, 665, 742-761 | done |
 | Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | done (the rows around the one in use load their pictures) |

@@ -307,7 +307,7 @@ final class HomeViewController: UIViewController, ShellPage {
     private func show(_ hero: Hero?) {
         guard hero != self.hero else { return }
         self.hero = hero
-        info.show(hero)
+        info.show(hero, server: server)
         view.layoutIfNeeded()
         backdrop.show(ImageAddress.downsized(ImageAddress.resolved(hero?.item.heroArtPath, server: server), to: ImageAddress.hero))
     }

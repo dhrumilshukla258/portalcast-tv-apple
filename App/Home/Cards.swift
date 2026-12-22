@@ -77,9 +77,7 @@ final class PosterCell: CardCell {
     private let art = RemoteImageView(frame: .zero)
     private let missing = UILabel()
     private let badge = PillLabel()
-    private let channelGround = UIView()
-    private let channelLogo = RemoteImageView(frame: .zero)
-    private let channelName = PillLabel()
+    private let channel = ChannelBadge(height: 22)
     private var item: MediaItem?
     private var server: String?
     /// The line under the title follows it, however many of these it takes.
@@ -95,12 +93,8 @@ final class PosterCell: CardCell {
         label.font = .app(.bodyMedium)
         badge.layer.cornerCurve = .continuous
         badge.clipsToBounds = true
-        channelGround.backgroundColor = UIColor(white: 0, alpha: 0.6)
-        channelGround.layer.cornerRadius = Layout.points(6)
-        channelLogo.contentMode = .scaleAspectFit
-        channelName.font = .app(.labelSmall, .medium)
-        channelName.textColor = .white
-        for v in [missing, art, channelGround, channelLogo, channelName, badge] as [UIView] { card.addSubview(v) }
+        channel.onResize = { [weak self] in self?.setNeedsLayout() }
+        for v in [missing, art, channel, badge] as [UIView] { card.addSubview(v) }
         updateLook()
     }
 
@@ -135,7 +129,6 @@ final class PosterCell: CardCell {
             badge.backgroundColor = UIColor(white: 0, alpha: 0.6)
         }
         badge.isHidden = item.localBadge == nil && item.badgeRating == nil
-        channelName.text = item.network
         setNeedsLayout()
     }
 
@@ -147,8 +140,8 @@ final class PosterCell: CardCell {
         missing.textColor = UIColor(Theme.current.palette.textMuted)
         detail.text = person.shortLine
         accessibilityLabel = person.name
-        for v in [badge, channelGround, channelName] as [UIView] { v.isHidden = true }
-        channelLogo.show(nil, size: .zero)
+        badge.isHidden = true
+        channel.show(nil, logo: nil)
         let width = contentView.bounds.width
         art.show(ImageAddress.resolved(person.largePhoto, server: server), size: CGSize(width: width, height: width * 1.5))
         setNeedsLayout()
@@ -159,13 +152,7 @@ final class PosterCell: CardCell {
         let width = contentView.bounds.width
         let poster = ImageAddress.downsized(ImageAddress.resolved(item.screenshotUri, server: server), to: ImageAddress.cardPoster)
         art.show(shown ? poster : nil, size: CGSize(width: width, height: width * 1.5))
-        let logo = shown && item.network != nil ? ImageAddress.resolved(item.networkLogo, server: server) : nil
-        channelGround.isHidden = item.network == nil
-        channelName.isHidden = item.network == nil
-        channelLogo.show(logo, size: CGSize(width: Layout.points(66), height: Layout.points(22))) { [weak self] hasLogo in
-            self?.channelName.isHidden = hasLogo || self?.item?.network == nil
-            self?.setNeedsLayout()
-        }
+        channel.show(item.network, logo: shown ? ImageAddress.resolved(item.networkLogo, server: server) : nil)
     }
 
     override func layoutSubviews() {
@@ -179,16 +166,8 @@ final class PosterCell: CardCell {
         let size = badge.intrinsicContentSize
         badge.frame = CGRect(x: width - size.width - edge, y: edge, width: size.width, height: size.height)
         badge.layer.cornerRadius = item?.localBadge != nil ? Layout.points(6) : size.height / 2
-        if channelName.isHidden, let logo = channelLogo.image {
-            let height = Layout.points(22)
-            let width = min(height * logo.size.width / max(logo.size.height, 1), height * 3)
-            channelLogo.frame = CGRect(x: edge * 2, y: edge + Layout.points(3), width: width, height: height)
-            channelGround.frame = channelLogo.frame.insetBy(dx: -edge, dy: -Layout.points(3))
-        } else {
-            let size = channelName.intrinsicContentSize
-            channelName.frame = CGRect(x: edge, y: edge, width: min(size.width, width - 2 * edge), height: size.height)
-            channelGround.frame = channelName.frame
-        }
+        let own = channel.intrinsicContentSize
+        channel.frame = CGRect(x: edge, y: edge, width: min(own.width, width - 2 * edge), height: own.height)
         let line = Layout.points(TextSize.bodyMedium.lineHeight)
         let room = CGSize(width: width, height: line * CGFloat(titleLines))
         let title = titleLines == 1 ? line : min(max(label.sizeThatFits(room).height, line), room.height)
