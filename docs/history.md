@@ -277,3 +277,9 @@ Append only: what, why, how it was checked.
 - 380 ms open, 260 ms closed, the curves of the web and Android apps; only size and opacity move. The card is the one with
   focus when the page opens. With Reduce Motion tvOS changes the page its own way. To watch in the next run: whether focus
   comes back as before when a page closes, as the closing is another one now. **Not compiled yet.**
+
+## 2026-12-22: the intro
+
+- The same logo, times and tone as on Android and the web, moved by Core Animation. The app is built once the logo is
+  still (1.3 s); any key skips the rest. The tone is the project's own (portalcast-tv-android tools/gen_intro_tone.py).
+  With Reduce Motion the app opens at once. **Not compiled yet.**

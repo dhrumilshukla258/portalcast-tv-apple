@@ -18,7 +18,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         AppEnvironment.shared.useLastTheme()
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = RootViewController(app: AppEnvironment.shared)
+        window.rootViewController = RootViewController(app: AppEnvironment.shared, hasIntro: !UIAccessibility.isReduceMotionEnabled)
         window.makeKeyAndVisible()
         self.window = window
     }

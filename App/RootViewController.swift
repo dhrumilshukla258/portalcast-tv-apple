@@ -15,12 +15,18 @@ final class RootViewController: UIViewController {
     private var watching: Task<Void, Never>?
     private let ahead = FetchAhead()
     private let transitions = TitleTransitions()
+    /// Over everything at a start.
+    private var intro: IntroViewController?
+    /// What came while the intro's logo moved.
+    private var held: SessionState?
+    private var isHeld = false
     private(set) var part: Part?
     private(set) var signIn: SignInFlow?
 
-    init(app: AppEnvironment) {
+    init(app: AppEnvironment, hasIntro: Bool = false) {
         self.app = app
         super.init(nibName: nil, bundle: nil)
+        if hasIntro { intro = IntroViewController() }
     }
 
     @available(*, unavailable)
@@ -29,6 +35,7 @@ final class RootViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(Theme.current.palette.background)
+        if let intro { play(intro) }
         let keeper = app.keeper
         watching = Task { [weak self] in
             for await state in await keeper.states() {
@@ -38,9 +45,37 @@ final class RootViewController: UIViewController {
         }
     }
 
-    override var preferredFocusEnvironments: [any UIFocusEnvironment] { children.last.map { [$0] } ?? [] }
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { (intro ?? children.last).map { [$0] } ?? [] }
+
+    private func play(_ intro: IntroViewController) {
+        isHeld = true
+        intro.onStill = { [weak self] in
+            guard let self else { return }
+            self.isHeld = false
+            if let state = self.held { self.show(state) }
+            self.held = nil
+        }
+        intro.onEnd = { [weak self] in
+            guard let self, let intro = self.intro else { return }
+            self.intro = nil
+            intro.willMove(toParent: nil)
+            intro.view.removeFromSuperview()
+            intro.removeFromParent()
+            self.setNeedsFocusUpdate()
+            self.updateFocusIfNeeded()
+        }
+        addChild(intro)
+        intro.view.frame = view.bounds
+        intro.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(intro.view)
+        intro.didMove(toParent: self)
+    }
 
     private func show(_ state: SessionState) {
+        if isHeld {
+            held = state
+            return
+        }
         let part = Part(state)
         guard part != self.part else { return }
         self.part = part
@@ -72,7 +107,7 @@ final class RootViewController: UIViewController {
     }
 
     private func replaceChild(with next: UIViewController) {
-        for old in children {
+        for old in children where old !== intro {
             old.willMove(toParent: nil)
             old.view.removeFromSuperview()
             old.removeFromParent()
@@ -80,7 +115,7 @@ final class RootViewController: UIViewController {
         addChild(next)
         next.view.frame = view.bounds
         next.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(next.view)
+        view.insertSubview(next.view, at: 0)
         next.didMove(toParent: self)
         setNeedsFocusUpdate()
     }

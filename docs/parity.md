@@ -12,7 +12,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Behaviour | Android | State |
 |---|---|---|
 | Which screen comes first: session → Home, server known → pairing, neither → server address; a session that ends later goes back to pairing by itself | ui/nav/AppNavHost.kt:55, 65 | done |
-| Intro: logo 1.84 s with a tone, any key skips it, Home is built from 1.3 s | MainActivity.kt:24, 27, 52-90 | to do |
+| Intro: logo 1.84 s with a tone, any key skips it, Home is built from 1.3 s | MainActivity.kt:24, 27, 52-90 | done; none with Reduce Motion |
 | Server address: no scheme means http, slash at the end dropped; any HTTP answer to `provider-key` counts as reached; another server ends the session | data/net/DynamicBaseUrlInterceptor.kt `normalize`; data/repo/DefaultAuthRepository.kt `setServerUrl` | done |
 | Server screen: focus in the field, Go connects, "Connecting…", its two error texts | ui/auth/ServerUrlScreen.kt:40-73; ServerUrlViewModel.kt:46 | done |
 | Pairing: QR and code side by side, code in 72 sp monospace, asks every 4 s one at a time, stops when left and goes on with the same code | ui/auth/PairingScreen.kt:93-164; PairingViewModel.kt:46-108 | done |
