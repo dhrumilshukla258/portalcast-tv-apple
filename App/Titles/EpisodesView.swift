@@ -10,6 +10,8 @@ final class EpisodesView: UIView {
     /// Seasons or episodes could not be loaded: once more.
     var onRetry: (() -> Void)?
 
+    /// The page this is part of.
+    private var page: any UIFocusEnvironment { superview ?? self }
     private let server: String?
     private let tabs = SeasonTabs(frame: .zero)
     private let list = UITableView(frame: .zero, style: .plain)
@@ -109,20 +111,29 @@ final class EpisodesView: UIView {
             focusedRow = used.flatMap { id in episodes.firstIndex { $0.id == id } }
             list.reloadData()
         } else if old?.fractions != state.fractions || old?.continueEpisode != state.continueEpisode {
+            // A line that comes or goes changes a row's height.
+            heights = [:]
             for case let cell as EpisodeCell in list.visibleCells {
                 if let row = list.indexPath(for: cell)?.row { fill(cell, row) }
             }
+            if window != nil { list.performBatchUpdates(nil) } else { list.reloadData() }
         }
         updateStrip()
     }
 
     private func art(of episode: MediaItem) -> String? { ImageAddress.resolved(episode.screenshotUri, server: server) }
 
+    private func facts(of episode: MediaItem, in state: SeriesModel.State) -> String {
+        TitlePageRules.episodeLine(
+            episode, series: state.series.displayTitle, isResume: episode.id == state.continueEpisode?.id, fraction: state.fractions[episode.id]
+        )
+    }
+
     private func fill(_ cell: EpisodeCell, _ row: Int) {
         guard let state, episodes.indices.contains(row) else { return }
         let episode = episodes[row]
         cell.show(
-            episode, at: row, series: state.series.displayTitle, isResume: episode.id == state.continueEpisode?.id,
+            episode, at: row, series: state.series.displayTitle, facts: facts(of: episode, in: state),
             fraction: state.fractions[episode.id], picture: art(of: episode)
         )
     }
@@ -168,7 +179,8 @@ final class EpisodesView: UIView {
         if !hasFocus, let known = heights[row] { return known }
         guard let state, episodes.indices.contains(row) else { return 0 }
         let height = EpisodeCell.height(
-            of: episodes[row], at: row, series: state.series.displayTitle, width: measuredWidth, hasFocus: hasFocus,
+            of: episodes[row], at: row, series: state.series.displayTitle, facts: facts(of: episodes[row], in: state),
+            width: measuredWidth, hasFocus: hasFocus,
             hasPicture: art(of: episodes[row]) != nil
         ) + Self.gap
         if !hasFocus { heights[row] = height }
@@ -206,7 +218,10 @@ extension EpisodesView: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ list: UITableView, didUpdateFocusIn context: UITableViewFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         guard let row = context.nextFocusedIndexPath?.row, episodes.indices.contains(row) else {
-            // The row that had it closes again.
+            // The row that had it closes again, when focus only went elsewhere on this page. When the page
+            // itself goes, the table is left alone: it takes focus back to its row during an update, and
+            // focus stayed behind on a page that was gone.
+            guard page.holds(context.nextFocusedItem) else { return }
             focusedRow = nil
             coordinator.addCoordinatedAnimations({ list.performBatchUpdates(nil) })
             return
@@ -353,10 +368,10 @@ final class EpisodeCell: UITableViewCell {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
-    func show(_ episode: MediaItem, at index: Int, series: String, isResume: Bool, fraction: Double?, picture address: String?) {
+    func show(_ episode: MediaItem, at index: Int, series: String, facts line: String, fraction: Double?, picture address: String?) {
         number.text = String(EpisodeInfo.number(of: episode, at: index))
         title.text = EpisodeInfo.title(of: episode, at: index, series: series)
-        facts.text = TitlePageRules.episodeLine(episode, series: series, isResume: isResume, fraction: fraction)
+        facts.text = line
         overview.text = Self.overview(of: episode)
         hasPicture = address != nil
         self.fraction = fraction ?? 0
@@ -394,6 +409,8 @@ final class EpisodeCell: UITableViewCell {
 
     private struct Measures {
         var title: CGFloat
+        /// With the space over it; 0 without any.
+        var facts: CGFloat
         var overview: CGFloat
         var text: CGFloat
         var row: CGFloat
@@ -413,26 +430,33 @@ final class EpisodeCell: UITableViewCell {
         return ceil(lines == 0 ? all : min(all, font.lineHeight * CGFloat(lines)))
     }
 
-    private static func measure(title: String, overview: String, width: CGFloat, hasFocus: Bool, hasPicture: Bool) -> Measures {
+    private static func measure(
+        title: String, facts: String, overview: String, width: CGFloat, hasFocus: Bool, hasPicture: Bool
+    ) -> Measures {
         let textWidth = max(width - 2 * side - textLeft(hasPicture: hasPicture) - Layout.points(10), 1)
         let titleHeight = textHeight(title, titleFont, textWidth, lines: hasFocus ? 2 : 1)
         let overviewHeight = textHeight(overview, smallFont, textWidth, lines: hasFocus ? 0 : 2)
         let under = overviewHeight > 0 ? Layout.points(3) + overviewHeight : 0
-        let text = titleHeight + Layout.points(1) + ceil(smallFont.lineHeight) + under
+        let factsHeight = facts.isEmpty ? 0 : Layout.points(1) + ceil(smallFont.lineHeight)
+        let text = titleHeight + factsHeight + under
         let edge = Layout.points(!hasPicture && overviewHeight == 0 ? 4 : 8)
         let row = max(text, hasPicture ? pictureSize.height : 0) + 2 * edge
-        return Measures(title: titleHeight, overview: overviewHeight, text: text, row: row)
+        return Measures(title: titleHeight, facts: factsHeight, overview: overviewHeight, text: text, row: row)
     }
 
-    static func height(of episode: MediaItem, at index: Int, series: String, width: CGFloat, hasFocus: Bool, hasPicture: Bool) -> CGFloat {
+    static func height(
+        of episode: MediaItem, at index: Int, series: String, facts: String, width: CGFloat, hasFocus: Bool, hasPicture: Bool
+    ) -> CGFloat {
         let title = EpisodeInfo.title(of: episode, at: index, series: series)
-        return measure(title: title, overview: overview(of: episode), width: width, hasFocus: hasFocus, hasPicture: hasPicture).row
+        return measure(
+            title: title, facts: facts, overview: overview(of: episode), width: width, hasFocus: hasFocus, hasPicture: hasPicture
+        ).row
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         let m = Self.measure(
-            title: title.text ?? "", overview: overview.text ?? "", width: bounds.width, hasFocus: isFocused, hasPicture: hasPicture
+            title: title.text ?? "", facts: facts.text ?? "", overview: overview.text ?? "", width: bounds.width, hasFocus: isFocused, hasPicture: hasPicture
         )
         ground.frame = CGRect(x: Self.side, y: 0, width: bounds.width - 2 * Self.side, height: m.row)
         let numberHeight = number.intrinsicContentSize.height
@@ -451,6 +475,6 @@ final class EpisodeCell: UITableViewCell {
         title.frame = CGRect(x: left, y: top, width: width, height: m.title)
         let line = ceil(Self.smallFont.lineHeight)
         facts.frame = CGRect(x: left, y: title.frame.maxY + Layout.points(1), width: width, height: line)
-        overview.frame = CGRect(x: left, y: facts.frame.maxY + Layout.points(3), width: width, height: m.overview)
+        overview.frame = CGRect(x: left, y: title.frame.maxY + m.facts + Layout.points(3), width: width, height: m.overview)
     }
 }

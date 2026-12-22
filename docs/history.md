@@ -148,3 +148,14 @@ Append only: what, why, how it was checked.
 - `next` as a label's name stopped tvos 1983. The name check had listed it and the line was filtered out as noise;
   it is stricter now and prints only what clashes.
 - **Not compiled, no scenario has run yet.**
+
+## 2026-12-22: focus after a series' page
+
+- kiln job 1994 (tvos, 70d148f), as the lead reports it: all 44 app tests and 9 of 10 focus tests pass. 10,000
+  channels: loaded in 0.168 s; a row 0.66 ms on average, 0.96 ms (95 %), 3.5 ms at worst; a jump of 97 rows 3.0 ms
+  (median), 4.3 ms at worst; 14 cells made, 6 on screen. In the simulator, on a Mac.
+- After closing a series nothing had focus. Home was whole in the test's picture, so its row was not the reason.
+  Likely, not proven: the episodes' table updated its heights as it lost focus, and a table takes focus back
+  during an update, here on a page that was leaving. It is left alone now when the page goes.
+- The shell brings focus back when a page left none, and says so; the focus test fails on that, so it hides nothing.
+- An episode without date, length or mark had an empty line under its title.

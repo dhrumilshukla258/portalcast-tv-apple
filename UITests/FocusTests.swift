@@ -164,6 +164,13 @@ final class FocusTests: XCTestCase {
         let app = launch()
         press(.down, times: 6)
         expectFocus("Gamma 1", in: app)
+        // A film from the same row first: what differs then is only the series' page.
+        press(.right)
+        press(.select)
+        expectFocus("Play", in: app)
+        press(.menu)
+        expectFocus("Gamma 2", in: app)
+        press(.left)
         press(.select)
         expectFocus("Part 1", in: app)
         press(.down, times: 2)
@@ -184,6 +191,7 @@ final class FocusTests: XCTestCase {
         expectFocus("Part 1", in: app)
         press(.menu)
         expectFocus("Gamma 1", in: app)
+        XCTAssertFalse(app.descendants(matching: .any)["focus-was-gone"].exists, "focus had to be brought back")
         press(.up, times: 6)
         leaveRunning(app)
     }

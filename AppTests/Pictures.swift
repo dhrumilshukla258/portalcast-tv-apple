@@ -1,5 +1,7 @@
+import PortalCastCore
 import UIKit
 import XCTest
+@testable import PortalCast
 
 /// screens of this checkout, where the build service lists the pictures as outputs. It stays
 /// between runs, so the last run's go first; UITests looks after its own ("ui-…").
@@ -36,6 +38,8 @@ func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) throw
 func makeWindow(showing controller: UIViewController) throws -> UIWindow {
     let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     let window = UIWindow(windowScene: scene)
+    // Pages are drawn on the shell's ground, which a page alone does not have.
+    window.backgroundColor = UIColor(Theme.current.palette.background)
     window.rootViewController = controller
     window.makeKeyAndVisible()
     return window

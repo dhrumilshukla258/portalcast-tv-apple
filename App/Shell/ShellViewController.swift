@@ -1,3 +1,4 @@
+import OSLog
 import PortalCastCore
 import UIKit
 
@@ -193,6 +194,30 @@ final class ShellViewController: UIViewController {
     }
 
     // MARK: Focus
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        Task { [weak self] in
+            // The system moves it by itself, a moment later.
+            try? await Task.sleep(for: .milliseconds(150))
+            self?.bringFocusBack()
+        }
+    }
+
+    /// Without focus the remote is dead, so a page that closed must never leave none behind.
+    private func bringFocusBack() {
+        guard let window = viewIfLoaded?.window, navigationController?.topViewController === self, presentedViewController == nil,
+              let system = UIFocusSystem.focusSystem(for: window) else { return }
+        if window.holds(system.focusedItem) { return }
+        Self.log.error("focus was gone when the tabs came back")
+        #if DEBUG
+        // For the focus tests, which fail on it: the page that closed is what needs correcting.
+        settings.accessibilityIdentifier = "focus-was-gone"
+        #endif
+        system.requestFocusUpdate(to: self)
+    }
+
+    private static let log = Logger(subsystem: "com.portalcast.tv", category: "focus")
 
     private var isFocusInTabs: Bool {
         guard let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem as? UIView else { return false }

@@ -221,6 +221,19 @@ final class PillLabel: UILabel {
     }
 }
 
+extension UIFocusEnvironment {
+    /// `item` is this or lies in it. Asked upwards, as items made in SwiftUI are no views.
+    @MainActor
+    func holds(_ item: (any UIFocusEnvironment)?) -> Bool {
+        var environment = item
+        while let e = environment {
+            if e === self { return true }
+            environment = e.parentFocusEnvironment
+        }
+        return false
+    }
+}
+
 /// A strip across the page that leads focus to a place of our choosing.
 @MainActor
 final class FocusStrip {

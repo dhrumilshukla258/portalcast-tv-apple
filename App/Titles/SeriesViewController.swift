@@ -144,16 +144,7 @@ final class SeriesViewController: UIViewController {
         return [episodes as any UIFocusEnvironment] + aboutPage
     }
 
-    /// The parts made in SwiftUI have focus items that are no views.
-    private func isFocus(in area: UIView?) -> Bool {
-        guard let area else { return false }
-        var environment: (any UIFocusEnvironment)? = UIFocusSystem.focusSystem(for: view)?.focusedItem
-        while let e = environment {
-            if e === area { return true }
-            environment = e.parentFocusEnvironment
-        }
-        return false
-    }
+    private func isFocus(in area: UIView?) -> Bool { area?.holds(UIFocusSystem.focusSystem(for: view)?.focusedItem) ?? false }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
