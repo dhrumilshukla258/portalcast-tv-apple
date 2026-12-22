@@ -227,6 +227,10 @@ final class SportsPage: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { days.isEmpty ? entrance : [list] + entrance }
 
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: chips.preferredFocusEnvironments)
+    }
+
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         updateStrip()

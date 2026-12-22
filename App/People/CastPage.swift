@@ -208,6 +208,10 @@ final class CastPage: UIViewController, ShellPage {
         !model.state.people.isEmpty ? [list] : retry.isHidden ? [roles, sections] : [retry]
     }
 
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: roles.preferredFocusEnvironments)
+    }
+
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         updateStrip()

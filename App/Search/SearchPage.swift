@@ -408,6 +408,12 @@ final class SearchPage: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { parts.isEmpty ? [field] : [list, field] }
 
+    private var pickedFilter: [any UIFocusEnvironment] { filterButtons[model.state.filter].map { [$0] } ?? [] }
+
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: pickedFilter)
+    }
+
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         updateStrip()
@@ -417,7 +423,7 @@ final class SearchPage: UIViewController, ShellPage {
     /// to the results.
     private func updateStrip() {
         let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem
-        let filter: [any UIFocusEnvironment] = filterButtons[model.state.filter].map { [$0] } ?? []
+        let filter = pickedFilter
         underField?.lead(to: field.holds(focused) ? filter : filters.holds(focused) ? [field] : [])
         if filters.holds(focused) {
             under?.lead(to: !parts.isEmpty ? [list] : !retry.isHidden ? [retry] : recent.isHidden ? [] : [recent])

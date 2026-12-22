@@ -357,6 +357,10 @@ final class HomeViewController: UIViewController, ShellPage {
         }
     }
 
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        super.shouldUpdateFocus(in: context) && (grid.map { goesUp(context, from: $0, to: Array(chips.arrangedSubviews.prefix(1))) } ?? true)
+    }
+
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         wanted = nil

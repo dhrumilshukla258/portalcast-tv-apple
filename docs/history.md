@@ -361,3 +361,12 @@ Append only: what, why, how it was checked.
 - With Reduce Motion a title's page did not fade in: nothing changed its size, so the change ended at once and cut the
   fade. The test of f55a119 found it.
 - kiln 2174: the focus tests take 150 s (388 s before). **Not compiled yet.**
+
+## 2026-12-22: two quick presses up
+
+- kiln 2191 (tvos, 9fbe9ed): 80 app tests, 17 of 18 walks. After a series page focus goes from its episode to nothing at
+  432 ms and to the card at 450 ms, the end of the page change: it was a wrong alarm.
+- My List: two quick presses up from the second row ended on the chip straight above, not on the picked one. The list was
+  still scrolling, its card higher than the strip that leads to the picked chip. A person can do that, on every page with a
+  list under chips. Up out of a list ends on the intended place now, wherever the card is: My List, Search, Sports,
+  Cast, categories, Home's grids. The walk through My List presses that fast. **Not compiled yet.**
