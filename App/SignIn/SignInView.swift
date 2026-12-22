@@ -197,13 +197,7 @@ private struct PasswordView: View {
                     .onSubmit(signIn)
                     .focused($focus, equals: .password)
             }
-            FormError(text: model.error)
-            if model.isRefused {
-                Text(Copy.Password.noPassword)
-                    .font(.app(.bodyLarge))
-                    .foregroundStyle(Color(Theme.current.palette.textMuted))
-                    .padding(.bottom, Layout.points(16))
-            }
+            FormError(text: model.error, hint: model.isRefused ? Copy.Password.noPassword : nil)
             Button(model.buttonTitle, action: signIn)
                 .buttonStyle(FormButtonStyle(kind: .primary, isWorking: model.isBusy || model.isSignedIn))
                 .focused($focus, equals: .signIn)
@@ -216,10 +210,6 @@ private struct PasswordView: View {
     }
 
     private func signIn() {
-        Task {
-            await model.signIn()
-            // Sent from the keyboard too: the code's button is the next one down.
-            if model.isRefused { focus = .signIn }
-        }
+        Task { await model.signIn() }
     }
 }

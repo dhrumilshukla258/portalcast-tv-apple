@@ -300,3 +300,5 @@ Append only: what, why, how it was checked.
 
 - The banner under the tabs and the provider's posters at 35 %, as the server's answers say (`X-IPTV`). The server is asked
   only after five quiet minutes with the tabs on screen. **Not compiled yet.**
+- "No password?" as Android has it since 7920dc2: smaller, close under the error, and focus is not moved for it.
+  **Not compiled yet.**

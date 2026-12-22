@@ -38,14 +38,19 @@ struct FormField<Field: View>: View {
 /// Red text; nothing when there is none (Android: ui/components/ErrorText.kt).
 struct FormError: View {
     let text: String?
+    /// A way on, in a quieter line under it.
+    var hint: String?
 
     var body: some View {
         if let text, !text.isEmpty {
-            Text(text)
-                .font(.app(.bodyLarge))
-                .foregroundStyle(Color(Theme.current.palette.error))
-                .multilineTextAlignment(.center)
-                .padding(.bottom, Layout.points(16))
+            VStack(spacing: Layout.points(4)) {
+                Text(text)
+                    .font(.app(.bodyLarge))
+                    .foregroundStyle(Color(Theme.current.palette.error))
+                if let hint { Text(hint).font(.app(.bodyMedium)).foregroundStyle(Color(Theme.current.palette.textMuted)) }
+            }
+            .multilineTextAlignment(.center)
+            .padding(.bottom, Layout.points(16))
         }
     }
 }
