@@ -9,7 +9,6 @@ struct FormField<Field: View>: View {
 
     var body: some View {
         let palette = Theme.current.palette
-        let shape = RoundedRectangle(cornerRadius: Layout.points(8))
         VStack(alignment: .leading, spacing: Layout.points(6)) {
             Text(label)
                 .font(.app(.labelLarge, .medium))
@@ -20,16 +19,12 @@ struct FormField<Field: View>: View {
                 .autocorrectionDisabled()
                 .focusEffectDisabled()
                 .font(.app(.bodyLarge))
-                .foregroundStyle(Color(palette.text))
-                .padding(.horizontal, Layout.points(16))
-                .frame(height: Layout.points(52))
-                .background(Color(palette.surface), in: shape)
-                .overlay {
-                    shape.strokeBorder(
-                        isFocused ? Color(palette.focus) : Color(FixedColor.glassBorder),
-                        lineWidth: Layout.points(isFocused ? 2 : 1)
-                    )
-                }
+                .multilineTextAlignment(.leading)
+                // With focus tvOS lays its own white shape under the text, whatever is asked for: dark words on it, and
+                // no frame of ours around it.
+                .foregroundStyle(isFocused ? Color.black : Color(palette.text))
+                .background(Color(palette.surface).opacity(isFocused ? 0 : 1), in: Capsule())
+                .overlay { Capsule().strokeBorder(Color(FixedColor.glassBorder), lineWidth: Layout.points(1)).opacity(isFocused ? 0 : 1) }
         }
         .padding(.bottom, Layout.points(16))
     }

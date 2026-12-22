@@ -155,6 +155,16 @@ extension RowView: UICollectionViewDelegate {
         if path.item >= content.cards.count - HomeRules.pageAhead { onNearEnd?() }
     }
 
+    /// The focus engine scrolls just far enough to show the card; here it keeps 40 dp from both edges (Android:
+    /// DiscoverHero.kt PadRectHorizontally).
+    func scrollViewWillEndDragging(_ view: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        guard let path = list.pathInFocus, let card = list.layoutAttributesForItem(at: path)?.frame else { return }
+        let end = max(list.contentSize.width - list.bounds.width, 0)
+        let least = card.maxX + Layout.safeSide - list.bounds.width
+        let most = card.minX - Layout.safeSide
+        targetContentOffset.pointee.x = min(max(min(max(targetContentOffset.pointee.x, least), most), 0), end)
+    }
+
     func collectionView(
         _ list: UICollectionView, didUpdateFocusIn context: UICollectionViewFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator
     ) {

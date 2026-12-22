@@ -31,6 +31,8 @@ extension Font {
 enum Layout {
     /// The design's dp (and text sizes) in tvOS points.
     static func points(_ dp: Double) -> CGFloat { CGFloat(dp * Design.pointsPerDp) }
+    /// Nothing to read or press lies closer to the left or right edge: some TVs cut the picture's edges off.
+    static let safeSide = points(40)
 }
 
 /// The look in use. SwiftUI views follow a change by themselves; UIKit ones read it when drawn.

@@ -16,7 +16,7 @@ private let pictureFolder = Result {
     return folder
 }
 
-/// Draws a window and keeps the picture: in the test's result and as a file. A file that cannot be
+/// Draws a window, checks its layout (LayoutCheck) and keeps the picture: in the test's result and as a file. A file that cannot be
 /// written fails the test, with the reason.
 @MainActor
 func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) throws {
@@ -29,6 +29,8 @@ func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) throw
     test.add(attachment)
 
     let folder = try pictureFolder.get()
+    let problems = LayoutCheck.problems(in: window)
+    XCTAssertTrue(problems.isEmpty, "\(name): \(problems.joined(separator: "; "))")
     try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent("\(name).png"))
     let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
     print("Pictures in \(folder.path): \(files)")

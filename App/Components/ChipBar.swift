@@ -4,11 +4,13 @@ import UIKit
 final class ChipBar: UIView {
     struct Entry {
         let title: String
+        let symbolName: String?
         let isPicked: Bool
         let onSelect: () -> Void
 
-        init(title: String, isPicked: Bool, onSelect: @escaping () -> Void) {
+        init(title: String, symbolName: String? = nil, isPicked: Bool, onSelect: @escaping () -> Void) {
             self.title = title
+            self.symbolName = symbolName
             self.isPicked = isPicked
             self.onSelect = onSelect
         }
@@ -48,7 +50,7 @@ final class ChipBar: UIView {
     func show(_ entries: [Entry]) {
         if entries.map(\.title) != chips.map(\.title) {
             row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            chips = entries.map { PickChip(title: $0.title, look: .main, onSelect: $0.onSelect) }
+            chips = entries.map { PickChip(title: $0.title, symbolName: $0.symbolName, look: .main, onSelect: $0.onSelect) }
             chips.forEach(row.addArrangedSubview)
         }
         for (chip, entry) in zip(chips, entries) {

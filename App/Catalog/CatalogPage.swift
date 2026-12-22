@@ -5,7 +5,7 @@ import UIKit
 /// them makes room; Left from the first column brings it back (Android: ui/movies/CatalogScreen.kt).
 final class CatalogPage: UIViewController, ShellPage {
     private static let columns = 5
-    private static let sideWidth = Layout.points(240)
+    private static let sideWidth = Layout.points(256)
 
     let model: CatalogModel
     private let onOpen: (MediaItem) -> Void
@@ -13,7 +13,7 @@ final class CatalogPage: UIViewController, ShellPage {
     private let server: String?
     private let groups: UICollectionView
     private let list = UICollectionView(
-        frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CatalogPage.columns, gap: 20, leading: 16, trailing: 32, top: 16, rowGap: 24, titleLines: 2)
+        frame: .zero, collectionViewLayout: PosterGridLayout.make(columns: CatalogPage.columns, gap: 20, leading: 16, trailing: 40, top: 16, rowGap: 24, titleLines: 2)
     )
     private var source: ListSource<Int, MediaItem>?
     private let heading = UILabel()
@@ -25,6 +25,7 @@ final class CatalogPage: UIViewController, ShellPage {
     private let problem = UILabel()
     private lazy var again = ActionButton(title: Copy.retry) { [weak self] in self?.model.retry() }
     private var sideEdge: NSLayoutConstraint?
+    private var listEdge: NSLayoutConstraint?
     private var isSideShown = true
     private var between: FocusStrip?
     private var under: FocusStrip?
@@ -37,7 +38,7 @@ final class CatalogPage: UIViewController, ShellPage {
         self.onOpen = onOpen
         self.onLeave = onLeave
         let layout = UICollectionViewFlowLayout()
-        let sides = UIEdgeInsets(top: 0, left: Layout.points(24), bottom: Layout.points(32), right: Layout.points(12))
+        let sides = UIEdgeInsets(top: 0, left: Layout.safeSide, bottom: Layout.points(32), right: Layout.points(12))
         layout.minimumLineSpacing = Layout.points(4)
         layout.sectionInset = sides
         layout.itemSize = CGSize(width: Self.sideWidth - sides.left - sides.right, height: SideCell.height)
@@ -88,19 +89,22 @@ final class CatalogPage: UIViewController, ShellPage {
         }
         let page: UIView = view
         let side: UIView = groups
-        let (top, end) = (Layout.points(32), Layout.points(32))
+        let (top, end) = (Layout.points(32), Layout.safeSide)
         let edge = side.leadingAnchor.constraint(equalTo: page.leadingAnchor)
         sideEdge = edge
+        // Without the categories beside them the titles keep the other pages' distance from the edge.
+        let room = list.leadingAnchor.constraint(equalTo: side.trailingAnchor)
+        listEdge = room
         NSLayoutConstraint.activate([
             edge,
             side.widthAnchor.constraint(equalToConstant: Self.sideWidth),
             side.topAnchor.constraint(equalTo: page.topAnchor, constant: top),
             side.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             header.topAnchor.constraint(equalTo: page.topAnchor, constant: top),
-            header.leadingAnchor.constraint(equalTo: side.trailingAnchor, constant: Layout.points(16)),
+            header.leadingAnchor.constraint(equalTo: list.leadingAnchor, constant: Layout.points(16)),
             header.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -end),
             list.topAnchor.constraint(equalTo: header.bottomAnchor, constant: Layout.points(8)),
-            list.leadingAnchor.constraint(equalTo: side.trailingAnchor),
+            room,
             list.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             list.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             center.centerXAnchor.constraint(equalTo: list.centerXAnchor),
@@ -184,6 +188,7 @@ final class CatalogPage: UIViewController, ShellPage {
         guard isShown != isSideShown else { return }
         isSideShown = isShown
         sideEdge?.constant = isShown ? 0 : -Self.sideWidth
+        listEdge?.constant = isShown ? 0 : Layout.points(Design.sidePadding - 16)
         UIView.animate(withDuration: 0.25, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState, .curveEaseOut]) {
             self.view.layoutIfNeeded()
         }

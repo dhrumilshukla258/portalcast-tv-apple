@@ -26,7 +26,7 @@ final class LivePage: UIViewController, ShellPage {
         self.app = app
         self.server = server
         model = LiveModel(api: app.portal)
-        groups = Self.makeList(gap: 4, insets: UIEdgeInsets(top: 0, left: Layout.points(20), bottom: Layout.points(32), right: Layout.points(8)))
+        groups = Self.makeList(gap: 4, insets: UIEdgeInsets(top: 0, left: Layout.safeSide, bottom: Layout.points(32), right: Layout.points(8)))
         list = Self.makeList(
             gap: 6, insets: UIEdgeInsets(top: Layout.points(4), left: Layout.points(8), bottom: Layout.points(32), right: Layout.points(12))
         )
@@ -88,9 +88,9 @@ final class LivePage: UIViewController, ShellPage {
             groups.topAnchor.constraint(equalTo: page.topAnchor, constant: under),
             groups.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             groups.bottomAnchor.constraint(equalTo: page.bottomAnchor),
-            groups.widthAnchor.constraint(equalToConstant: Layout.points(210)),
+            groups.widthAnchor.constraint(equalToConstant: Layout.points(230)),
             details.topAnchor.constraint(equalTo: page.topAnchor, constant: under),
-            details.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -Layout.points(24)),
+            details.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -Layout.safeSide),
             details.bottomAnchor.constraint(equalTo: page.bottomAnchor, constant: -Layout.points(24)),
             details.widthAnchor.constraint(equalToConstant: Layout.points(276)),
             top.topAnchor.constraint(equalTo: page.topAnchor, constant: under),

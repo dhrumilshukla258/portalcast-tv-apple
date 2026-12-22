@@ -110,6 +110,8 @@ final class FocusTests: XCTestCase {
     }
 
     private func keepScreen(_ name: String) {
+        // What lost the focus just now still has its outline for a moment.
+        pause(0.3)
         if let problem = screenProblem(name) { XCTFail(problem) }
     }
 

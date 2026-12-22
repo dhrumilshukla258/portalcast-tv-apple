@@ -370,3 +370,16 @@ Append only: what, why, how it was checked.
   still scrolling, its card higher than the strip that leads to the picked chip. A person can do that, on every page with a
   list under chips. Up out of a list ends on the intended place now, wherever the card is: My List, Search, Sports,
   Cast, categories, Home's grids. The walk through My List presses that fast. **Not compiled yet.**
+
+## 2026-12-22: all 49 pictures looked through
+
+- kiln 2211 (tvos-all, ccb2be1) passes whole. Seen in its pictures and corrected: "Choose sports" stretched, its gear an
+  emoji; categories 33 px from the edge, Live TV and a person's page outside the safe area too; form fields with white
+  words on tvOS's white shape inside a second frame, the hint of Search dark on dark; "…" after an overview that fitted
+  (empty lines were added to keep its height); subtitles across the player's buttons; a channel's badge over the
+  rating; the card with focus close to the right edge of a row. The hero's title comes close to the chips when a title has
+  a channel and three lines of overview; Android's sizes give the same, left as it is.
+- The thin outline of an episode without focus was the picture taken during the change: the Settings and Filters buttons
+  had it too, always what lost the focus last. The walks wait 0.3 s before a picture.
+- Every picture of the app tests is checked now (`LayoutCheck`): no button wider than its words need, nothing to read or
+  press outside the safe area. SwiftUI's parts have no views and are not covered. **Not compiled yet.**

@@ -102,7 +102,7 @@ final class PersonViewController: UIViewController {
             column.widthAnchor.constraint(equalToConstant: width),
             list.topAnchor.constraint(equalTo: page.topAnchor, constant: top),
             list.leadingAnchor.constraint(equalTo: column.trailingAnchor, constant: Layout.points(24)),
-            list.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -Layout.points(24)),
+            list.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -Layout.points(32)),
             list.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             status.topAnchor.constraint(equalTo: page.topAnchor, constant: top),
             status.leadingAnchor.constraint(equalTo: list.leadingAnchor, constant: Layout.points(8)),

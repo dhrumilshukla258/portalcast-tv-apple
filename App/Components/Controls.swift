@@ -95,6 +95,7 @@ final class Chip: FocusControl {
         isAccessibilityElement = true
         accessibilityTraits = isOn ? [.button, .selected] : .button
         label.text = title
+        label.keepToWords()
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
@@ -147,9 +148,7 @@ final class ActionButton: FocusControl {
         accessibilityTraits = .button
         label.text = title
         label.font = .app(.labelLarge, .medium)
-        // As wide as its words, also beside something that would leave it more room.
-        label.setContentHuggingPriority(UILayoutPriority(999), for: .horizontal)
-        label.setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
+        label.keepToWords()
         label.translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = Layout.points(8)
         addSubview(label)
@@ -191,21 +190,34 @@ final class LineLabel: UILabel {
 
     private var lineHeight: CGFloat { Layout.points(size.lineHeight) }
 
+    /// As high as this many lines, whatever the text is; then it starts at the top.
+    private var fixedLines: Int?
+
     override var intrinsicContentSize: CGSize {
         let own = super.intrinsicContentSize
-        return CGSize(width: own.width, height: numberOfLines == 1 ? lineHeight : own.height)
+        guard let lines = fixedLines ?? (numberOfLines == 1 ? 1 : nil) else { return own }
+        return CGSize(width: own.width, height: lineHeight * CGFloat(lines))
+    }
+
+    override func drawText(in rect: CGRect) {
+        guard let fixedLines else { return super.drawText(in: rect) }
+        var used = textRect(forBounds: rect, limitedToNumberOfLines: fixedLines)
+        used.origin = rect.origin
+        used.size.width = rect.width
+        super.drawText(in: used)
     }
 
     /// Always as high as `lines` lines, however long the text is.
     func show(_ text: String, lines: Int) {
         numberOfLines = lines
+        fixedLines = lines
+        invalidateIntrinsicContentSize()
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = lineHeight
         style.maximumLineHeight = lineHeight
         style.lineBreakMode = .byTruncatingTail
         attributedText = NSAttributedString(
-            string: text + String(repeating: "\n", count: lines - 1),
-            attributes: [.paragraphStyle: style, .font: font as Any, .foregroundColor: textColor as Any]
+            string: text, attributes: [.paragraphStyle: style, .font: font as Any, .foregroundColor: textColor as Any]
         )
     }
 }
@@ -222,6 +234,14 @@ final class PillLabel: UILabel {
     override var intrinsicContentSize: CGSize {
         let size = super.intrinsicContentSize
         return CGSize(width: size.width + padding.left + padding.right, height: size.height + padding.top + padding.bottom)
+    }
+}
+
+extension UIView {
+    /// The label of a button: the button is as wide as its words, also beside something that would leave it more room.
+    func keepToWords() {
+        setContentHuggingPriority(UILayoutPriority(999), for: .horizontal)
+        setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
     }
 }
 

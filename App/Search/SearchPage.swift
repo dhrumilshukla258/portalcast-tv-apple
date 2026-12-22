@@ -75,7 +75,6 @@ final class SearchPage: UIViewController, ShellPage {
         super.viewDidLoad()
         let palette = Theme.current.palette
         field.font = .app(.bodyLarge)
-        field.placeholder = Copy.Search.hint
         field.accessibilityLabel = Copy.Search.field
         field.returnKeyType = .search
         field.autocorrectionType = .no
@@ -423,6 +422,9 @@ final class SearchPage: UIViewController, ShellPage {
     /// to the results.
     private func updateStrip() {
         let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem
+        // On tvOS's white shape with focus, on the page's dark ground without.
+        let hint = field.holds(focused) ? UIColor(white: 0, alpha: 0.5) : UIColor(Theme.current.palette.textMuted)
+        field.attributedPlaceholder = NSAttributedString(string: Copy.Search.hint, attributes: [.foregroundColor: hint])
         let filter = pickedFilter
         underField?.lead(to: field.holds(focused) ? filter : filters.holds(focused) ? [field] : [])
         if filters.holds(focused) {

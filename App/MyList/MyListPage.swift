@@ -275,6 +275,7 @@ final class PickChip: FocusControl {
     let title: String
     private let look: Look
     private let label = LineLabel(.labelLarge, .medium)
+    private let symbol = UIImageView()
 
     var isPicked = false {
         didSet {
@@ -283,7 +284,8 @@ final class PickChip: FocusControl {
         }
     }
 
-    init(title: String, look: Look = .white, onSelect: @escaping () -> Void) {
+    /// `symbolName`: a picture before the words, in their colour.
+    init(title: String, symbolName: String? = nil, look: Look = .white, onSelect: @escaping () -> Void) {
         self.title = title
         self.look = look
         super.init(frame: .zero)
@@ -292,13 +294,22 @@ final class PickChip: FocusControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         label.text = title
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
+        label.keepToWords()
+        let content = UIStackView(arrangedSubviews: [label])
+        content.spacing = Layout.points(8)
+        content.alignment = .center
+        if let symbolName {
+            symbol.image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: Layout.points(14), weight: .medium))
+            symbol.keepToWords()
+            content.insertArrangedSubview(symbol, at: 0)
+        }
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(16)),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(16)),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(8)),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(8)),
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(16)),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(16)),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(8)),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(8)),
         ])
         updateLook()
     }
@@ -315,6 +326,7 @@ final class PickChip: FocusControl {
         let palette = Theme.current.palette
         let filled: (ground: UIColor, text: ARGB) = look == .white ? (.white, palette.background) : (UIColor(palette.primary), palette.onPrimary)
         label.textColor = UIColor(isPicked ? filled.text : palette.text)
+        symbol.tintColor = label.textColor
         backgroundColor = isPicked ? filled.ground : UIColor(isFocused ? FixedColor.glassFillFocused : palette.surfaceVariant)
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0

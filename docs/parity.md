@@ -144,7 +144,10 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 5. **What is kept on disk.** tvOS may empty an app's caches; the saved Home and Sports can be gone at a start.
 6. **A format Apple's player cannot open** is named plainly ("This Apple TV app can't play this file format
    yet (MKV).") and logged; Android plays it.
-7. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
+7. **Distance from the left and right edge** is at least Apple's safe area, 40 dp. Android starts Live TV's groups at
+   20, the categories at 24, a category's titles at 16 when the list is away, and ends some pages at 24 or 32.
+8. **Text fields** with focus are tvOS's white shape, with dark words; Android draws a ring.
+9. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
    button row of a movie. They do not change channels: a thumb resting on the remote would.
 
 ## Found on the way

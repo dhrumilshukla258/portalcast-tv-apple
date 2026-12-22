@@ -168,7 +168,7 @@ final class SportsPage: UIViewController, ShellPage {
 
     private func showChips(_ schedule: SportsSchedule, _ state: SportsModel.State) {
         let sports = SportsRules.sports(in: schedule)
-        var all: [ChipBar.Entry] = [.init(title: "⚙  Choose sports", isPicked: false) { [weak self] in self?.chooseLeagues() }]
+        var all: [ChipBar.Entry] = [.init(title: "Choose sports", symbolName: "gearshape.fill", isPicked: false) { [weak self] in self?.chooseLeagues() }]
         if sports.count > 1 {
             all.append(.init(title: "All", isPicked: state.sport == nil) { [weak self] in self?.model.select(sport: nil) })
             all += sports.map { sport in .init(title: sport, isPicked: state.sport == sport) { [weak self] in self?.model.select(sport: sport) } }

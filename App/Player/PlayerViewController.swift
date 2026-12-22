@@ -40,6 +40,8 @@ final class PlayerViewController: UIViewController {
         self?.model.subtitles.open(audio: true)
     }
     private let subtitleLine = SubtitleLine(frame: .zero)
+    private var subtitleLow: NSLayoutConstraint?
+    private var subtitleHigh: NSLayoutConstraint?
     /// The button in use: the focus is on it again when the panel it opened closes.
     private weak var lastButton: PlayerButton?
     private var panelPage: UIViewController?
@@ -169,18 +171,22 @@ final class PlayerViewController: UIViewController {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
+        let low = subtitleLine.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Layout.points(64))
+        subtitleLow = low
+        // Over the title of the overlay, whose buttons are where the line is otherwise.
+        subtitleHigh = subtitleLine.bottomAnchor.constraint(equalTo: overlay.topAnchor, constant: Layout.points(64))
         NSLayoutConstraint.activate([
             subtitleLine.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            subtitleLine.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Layout.points(64)),
+            low,
             subtitleLine.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -Layout.points(192)),
             banner.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Layout.points(40)),
             banner.topAnchor.constraint(equalTo: view.topAnchor, constant: Layout.points(40)),
             banner.widthAnchor.constraint(lessThanOrEqualToConstant: Layout.points(640)),
             busy.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             busy.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            paused.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Layout.points(32)),
+            paused.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Layout.safeSide),
             paused.topAnchor.constraint(equalTo: view.topAnchor, constant: Layout.points(32)),
-            limited.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Layout.points(32)),
+            limited.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Layout.safeSide),
             limited.topAnchor.constraint(equalTo: view.topAnchor, constant: Layout.points(32)),
             flash.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             flash.centerYAnchor.constraint(equalTo: view.centerYAnchor),
@@ -239,6 +245,10 @@ final class PlayerViewController: UIViewController {
         let isLive = state.session.isLive
 
         overlay.isHidden = isLive || hasError || !state.isOverlayShown
+        // First the one that goes: both at once contradict each other.
+        let (goes, comes) = overlay.isHidden ? (subtitleHigh, subtitleLow) : (subtitleLow, subtitleHigh)
+        goes?.isActive = false
+        comes?.isActive = true
         heading.text = state.session.title
         subheading.text = state.session.subtitle
         subheading.isHidden = state.session.subtitle.isEmpty
