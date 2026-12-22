@@ -238,3 +238,5 @@ Append only: what, why, how it was checked.
   Movies and Series, they hold on all three.
 - Found on the way, by reading: Up from the first titles of "See all" was led back to them, so the chips could not be
   reached, and the hero's picture went back to the first row's when more of them came. **Not compiled yet.**
+- Cast and the categories open before their list is there. Focus goes into the list once it is, as on Android; until
+  then it stayed where it had fallen, on a chip or the tabs.

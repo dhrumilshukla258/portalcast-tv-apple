@@ -26,6 +26,8 @@ final class ShellViewController: UIViewController {
     private let back = UITapGestureRecognizer()
     /// Where the next focus update goes; the tabs at the start.
     private var isTabsWanted = true
+    /// A page was opened that is still loading: focus goes into it once it can, unless the viewer goes elsewhere.
+    private var isPageAwaited = false
     /// Settings was opened from its button: focus is on it again afterwards.
     private var isSettingsWanted = false
 
@@ -122,6 +124,7 @@ final class ShellViewController: UIViewController {
     /// OK on a tab, or a chip.
     func select(_ tab: HomeTab) {
         pendingSwitch?.cancel()
+        isPageAwaited = false
         guard tab != current else { return }
         current = tab
         app.defaults.set(tab.rawValue, forKey: Self.lastTabKey)
@@ -133,6 +136,7 @@ final class ShellViewController: UIViewController {
     private func rest(on tab: HomeTab) {
         pendingSwitch?.cancel()
         guard tab != current.topTab else { return }
+        isPageAwaited = false
         pendingSwitch = Task { [weak self] in
             try? await Task.sleep(for: Design.tabSwitchDelay)
             if !Task.isCancelled { self?.select(tab) }
@@ -231,6 +235,7 @@ final class ShellViewController: UIViewController {
     }
 
     private func focusPage() {
+        isPageAwaited = page?.isWaiting == true
         isTabsWanted = false
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
@@ -259,7 +264,10 @@ final class ShellViewController: UIViewController {
     }
 
     /// The page has something to focus now, or no longer.
-    func pageChanged() { updateStrips() }
+    func pageChanged() {
+        updateStrips()
+        if isPageAwaited, page?.isWaiting == false { focusPage() }
+    }
 
     private func openSettings() {
         pendingSwitch?.cancel()
@@ -327,6 +335,7 @@ final class ShellViewController: UIViewController {
     }
 
     private func focusTabs() {
+        isPageAwaited = false
         isTabsWanted = true
         updateStrips()
         setNeedsFocusUpdate()

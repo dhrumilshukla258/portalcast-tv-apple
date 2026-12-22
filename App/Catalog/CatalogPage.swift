@@ -173,8 +173,6 @@ final class CatalogPage: UIViewController, ShellPage {
         source?.show(snapshot)
         updateStrips()
         (parent as? ShellViewController)?.pageChanged()
-        // The page was opened before there was anything to focus.
-        if state.groups != old?.groups { parent?.setNeedsFocusUpdate() }
     }
 
     private func fill(_ cell: UICollectionViewCell?, _ i: Int) {
@@ -205,6 +203,8 @@ final class CatalogPage: UIViewController, ShellPage {
         if model.state.groups.isEmpty { return retry.isHidden ? [] : [retry] }
         return isSideShown || titles.isEmpty ? [groups] : titles
     }
+
+    var isWaiting: Bool { model.state.groups.isEmpty && model.state.isLoadingGroups }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { entrance }
 

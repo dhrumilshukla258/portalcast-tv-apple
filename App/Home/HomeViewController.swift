@@ -8,6 +8,12 @@ protocol ShellPage: UIViewController {
     func handleBack() -> Bool
     /// Focus comes from the tabs: where it lands. Empty when there is nothing to focus.
     var entrance: [any UIFocusEnvironment] { get }
+    /// Still loading what focus belongs on; it tells the shell when that is there.
+    var isWaiting: Bool { get }
+}
+
+extension ShellPage {
+    var isWaiting: Bool { false }
 }
 
 /// Home, Movies or Series: chips, the hero, and rows of which the one in use sits right under it

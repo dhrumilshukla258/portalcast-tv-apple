@@ -189,6 +189,7 @@ final class CastPage: UIViewController, ShellPage {
         status.isHidden = status.text == nil
         retry.isHidden = !isEmpty || state.isLoading
         updateStrip()
+        (parent as? ShellViewController)?.pageChanged()
     }
 
     // MARK: Focus
@@ -200,6 +201,7 @@ final class CastPage: UIViewController, ShellPage {
     }
 
     var entrance: [any UIFocusEnvironment] { [sections] }
+    var isWaiting: Bool { model.state.people.isEmpty && model.state.isLoading }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
         !model.state.people.isEmpty ? [list] : retry.isHidden ? [roles, sections] : [retry]
