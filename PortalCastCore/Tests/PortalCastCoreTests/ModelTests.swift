@@ -90,6 +90,42 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(TitlePageRules.about(item: item, details: details), "About things.\n\nCast: Ann (Hero), Bob\n\nCountry: US\n\nStudio: One, Two, Three")
     }
 
+    func testASeriesInWords() throws {
+        let details = try JSONDecoder().decode(TitleDetails.self, from: Data(#"{"studios":"One","cast":[{"name":"Ann","role":"Hero"}]}"#.utf8))
+        var item = MediaItem(id: "1", name: "The Show")
+        item.year = "2019"
+        item.director = "Cat"
+        XCTAssertEqual(TitlePageRules.seriesMeta(item, seasons: 1, episodes: 12), "2019  ·  1 season  ·  12 episodes")
+        XCTAssertEqual(TitlePageRules.seriesMeta(item, seasons: 0, episodes: nil), "2019")
+        XCTAssertEqual(TitlePageRules.seriesCredits(item: item, details: details), ["Created by: Cat", "Cast: Ann (Hero)"])
+        XCTAssertEqual(TitlePageRules.seriesAbout(item: item, details: details), "Created by: Cat\n\nCast: Ann (Hero)\n\nStudio: One")
+        var episode = MediaItem(id: "e", name: "Episode 1. Lies")
+        episode.runtime = 45
+        XCTAssertEqual(
+            TitlePageRules.episodeLine(episode, series: "The Show", isResume: true, fraction: 0.95), "▶ Continue watching  ·  45m  ·  Watched"
+        )
+        XCTAssertEqual(TitlePageRules.episodeLine(episode, series: "The Show", isResume: false, fraction: 0.5), "45m")
+    }
+
+    func testPagesArePutTogetherOnce() {
+        func page(_ ids: ClosedRange<Int>, total: Int?) -> Paged<MediaItem> {
+            Paged(data: ids.map { MediaItem(id: "\($0)", name: "Episode \($0)") }, totalItems: total)
+        }
+        var items = PagedItems()
+        XCTAssertFalse(items.hasLoaded)
+        items.append(page(4...6, total: 6)) { EpisodeInfo.sorted(episodes: $0) }
+        XCTAssertFalse(items.isAtEnd)
+        XCTAssertEqual(items.nextPage, 2)
+        items.append(page(1...4, total: 6)) { EpisodeInfo.sorted(episodes: $0) }
+        XCTAssertEqual(items.items.map(\.id), ["1", "2", "3", "4", "5", "6"])
+        XCTAssertTrue(items.isAtEnd)
+        var unknown = PagedItems()
+        unknown.append(page(1...3, total: nil))
+        XCTAssertFalse(unknown.isAtEnd)
+        unknown.append(page(1...3, total: nil))
+        XCTAssertTrue(unknown.isAtEnd, "a page with nothing new is the last")
+    }
+
     func testAPreferenceChangeLeavesOutWhatIsNotSet() throws {
         var change = Preferences()
         change.favorites = ["1", "2"]

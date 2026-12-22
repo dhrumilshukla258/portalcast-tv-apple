@@ -4,46 +4,54 @@ import UIKit
 
 /// The movie's page in the navigation: opens the player, people and other titles from it.
 final class MovieViewController: UIHostingController<MoviePage> {
-    private let model: MovieModel
-    private let server: String?
-    private var picker: UIViewController?
+    private var picker: ExtrasPicker?
 
     init(item: MediaItem, app: AppEnvironment, server: String?, onOpen: @escaping (MediaItem) -> Void, onOpenPerson: @escaping (PersonCredit) -> Void) {
         let model = MovieModel(item: item, api: app.portal)
-        self.model = model
-        self.server = server
         // The page's reading view is presented by this controller, which exists only after init.
         let reader = Reader()
         super.init(rootView: MoviePage(model: model, server: server, onOpenPerson: onOpenPerson) { [title = item.displayTitle] in
             reader.owner?.present(ReadMoreViewController(title: title, text: $0), animated: true)
         })
         reader.owner = self
-        model.opener.onOpen = onOpen
+        model.extras.opener.onOpen = onOpen
         model.onPlay = { [weak self] session, resumeMs in
             self?.navigationController?.pushViewController(app.makePlayer(for: session, resumeMs: resumeMs), animated: true)
         }
-        model.onOpening = { [weak self] in self?.updatePicker() }
+        picker = ExtrasPicker(model.extras, server: server, on: self)
     }
 
     private final class Reader { weak var owner: UIViewController? }
 
     @available(*, unavailable)
     required dynamic init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+}
 
-    /// Several versions of a title from "More Like This": the same picker as on Home.
-    private func updatePicker() {
-        guard let versions = model.opening.versions else {
-            picker?.dismiss(animated: true)
-            picker = nil
+/// Several versions of a title from "More Like This": the same picker as on Home.
+@MainActor
+final class ExtrasPicker {
+    private weak var presented: UIViewController?
+
+    init(_ extras: TitleExtras, server: String?, on owner: UIViewController) {
+        extras.onOpening = { [weak self, weak extras, weak owner] in
+            guard let self, let extras, let owner else { return }
+            self.update(extras, server: server, on: owner)
+        }
+    }
+
+    private func update(_ extras: TitleExtras, server: String?, on owner: UIViewController) {
+        guard let versions = extras.opening.versions else {
+            presented?.dismiss(animated: true)
+            presented = nil
             return
         }
-        guard picker == nil else { return }
+        guard presented == nil else { return }
         let picker = VersionPicker.controller(
-            versions: versions, server: server, onPick: { [weak self] in self?.model.opener.pick($0) },
-            onDismiss: { [weak self] in self?.model.opener.dismissVersions() }
+            versions: versions, server: server, onPick: { [weak extras] in extras?.opener.pick($0) },
+            onDismiss: { [weak extras] in extras?.opener.dismissVersions() }
         )
-        self.picker = picker
-        present(picker, animated: true)
+        presented = picker
+        owner.present(picker, animated: true)
     }
 }
 

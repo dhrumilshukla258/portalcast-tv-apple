@@ -159,6 +159,35 @@ final class FocusTests: XCTestCase {
         leaveFromAlpha(1, app)
     }
 
+    /// Opens at its first episode; seasons over the episodes, the show left of them.
+    func testASeriesAndItsEpisodes() {
+        let app = launch()
+        press(.down, times: 6)
+        expectFocus("Gamma 1", in: app)
+        press(.select)
+        expectFocus("Part 1", in: app)
+        press(.down, times: 2)
+        expectFocus("Part 3", in: app)
+        keepScreen("series")
+        press(.up, times: 2)
+        expectFocus("Part 1", in: app)
+        press(.up)
+        expectFocus("Season 1", in: app)
+        press(.right)
+        expectFocus("Season 2", in: app)
+        press(.select)
+        press(.down)
+        expectFocus("Part 1", in: app)
+        press(.left)
+        expectFocus("+ My List", in: app)
+        press(.right)
+        expectFocus("Part 1", in: app)
+        press(.menu)
+        expectFocus("Gamma 1", in: app)
+        press(.up, times: 6)
+        leaveRunning(app)
+    }
+
     func testDownFromLiveTVReachesTheChannels() {
         let app = launch()
         press(.right)

@@ -47,10 +47,10 @@ final class MovieTests: XCTestCase {
         var played: [(PlaybackSession, Int64?)] = []
         model.onPlay = { played.append(($0, $1)) }
         model.appear()
-        try await wait { model.isProgressKnown && model.isInList != nil && !model.similar.isEmpty && model.item.overview != nil }
+        try await wait { model.isProgressKnown && model.extras.isInList != nil && !model.extras.similar.isEmpty && model.item.overview != nil }
         XCTAssertEqual(model.resumeMs, 754_000)
         XCTAssertEqual(model.item.displayTitle, "The Film", "never the file's name")
-        XCTAssertEqual(model.similar.map(\.id), ["movie_2"], "not the film itself")
+        XCTAssertEqual(model.extras.similar.map(\.id), ["movie_2"], "not the film itself")
         model.play(fromStart: false)
         model.play(fromStart: true)
         try await wait { !played.isEmpty && !model.isStarting }
@@ -73,11 +73,11 @@ final class MovieTests: XCTestCase {
     func testMyListGoesBackWhenTheServerSaysNo() async throws {
         let model = MovieModel(item: item, api: makeApp(Self.answers).portal)
         model.appear()
-        try await wait { model.isInList == false }
-        model.toggleList()
-        XCTAssertEqual(model.isInList, true)
-        try await wait { model.isInList == false }
-        XCTAssertEqual(model.error, "Couldn't update My List")
+        try await wait { model.extras.isInList == false }
+        model.extras.toggleList()
+        XCTAssertEqual(model.extras.isInList, true)
+        try await wait { model.extras.isInList == false }
+        XCTAssertEqual(model.extras.error, "Couldn't update My List")
     }
 
     func testThePageOnScreen() async throws {

@@ -37,7 +37,11 @@ struct CannedServer: HTTPTransport {
             body = #"{"genres":[{"value":"Drama","count":10},{"value":"Crime","count":10}]}"#
         case "/api/v2/discover/variants":
             body = value("id") == "movie_Alpha-3" ? Self.twoVersions : #"{"variants":[]}"#
-        case "/api/v2/movies", "/api/v2/series":
+        case "/api/v2/series" where value("seasonId") != nil:
+            body = #"{"data":[{"id":"e1","name":"Episode 1. Part 1"},{"id":"e2","name":"Episode 2. Part 2"},{"id":"e3","name":"Episode 3. Part 3"}],"total_items":3}"#
+        case "/api/v2/series":
+            body = #"{"data":[{"id":"s1","name":"Season 1"},{"id":"s2","name":"Season 2"}]}"#
+        case "/api/v2/movies":
             body = #"{"data":[{"id":"file","name":"1080p"}]}"#
         case "/api/v2/people":
             let people = (1...6).map { #"{"id":\#($0),"name":"Person \#($0)"}"# }
@@ -60,13 +64,14 @@ struct CannedServer: HTTPTransport {
         return HTTPResponse(status: 200, body: Data(body.utf8))
     }
 
-    /// Ten movies named "Alpha 1" to "Alpha 10". From the sixth on there are a picture, a rating
+    /// Ten movies named "Alpha 1" to "Alpha 10"; "Gamma 1" is a series. From the sixth on there are a picture, a rating
     /// and a name too long for its card.
     private static func titles(_ name: String) -> String {
         let items = (1...10).map { n in
             let poster = DrawnPictures.address(width: 342, height: 513, n + name.count)
             let more = n < 6 ? "" : #", a name too long for its card","screenshot_uri":"\#(poster)","rating_best":"\#(n).\#(n - 1)"#
-            return #"{"id":"movie_\#(name)-\#(n)","type":"movie","name":"\#(name) \#(n)\#(more)"}"#
+            let type = name == "Gamma" && n == 1 ? "series" : "movie"
+            return #"{"id":"\#(type)_\#(name)-\#(n)","type":"\#(type)","name":"\#(name) \#(n)\#(more)"}"#
         }
         return "[" + items.joined(separator: ",") + "]"
     }

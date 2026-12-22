@@ -171,18 +171,18 @@ final class ShellViewController: UIViewController {
 
     private func open(_ item: MediaItem) {
         let isSeries = item.isSeries == true || item.discoverType == "series"
-        guard !isSeries else { return open(item.displayTitle, item.overview) }
-        let page = MovieViewController(
-            item: item, app: app, server: server, onOpen: { [weak self] in self?.open($0) },
-            onOpenPerson: { [weak self] in self?.open($0.name, $0.role) }
-        )
+        let onOpen: (MediaItem) -> Void = { [weak self] in self?.open($0) }
+        let onOpenPerson: (PersonCredit) -> Void = { [weak self] in self?.open($0.name, $0.role) }
+        let page: UIViewController = isSeries
+            ? SeriesViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
+            : MovieViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
         navigationController?.pushViewController(page, animated: true)
     }
 
     /// The page has something to focus now, or no longer.
     func pageChanged() { updateStrips() }
 
-    /// Until series and person pages are built.
+    /// Until person pages are built.
     private func open(_ title: String, _ text: String?) {
         navigationController?.pushViewController(DetailPlaceholder(title: title, text: text), animated: true)
     }

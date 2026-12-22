@@ -1,40 +1,27 @@
 import Observation
 import PortalCastCore
 
-/// A movie's page (Android: ui/movies/MovieDetailViewModel.kt, ui/discover/TitleExtras.kt).
+/// A movie's page (Android: ui/movies/MovieDetailViewModel.kt).
 @MainActor
 @Observable
 final class MovieModel {
     private(set) var item: MediaItem
-    private(set) var details: TitleDetails?
-    private(set) var similar: [MediaItem] = []
-    /// nil until it is known, and on a server without My List: no button then.
-    private(set) var isInList: Bool?
     private(set) var isProgressKnown = false
     private(set) var resumeMs: Int64?
     private(set) var isStarting = false
     private(set) var error: String?
-    private(set) var opening = TitleOpener.State()
 
-    @ObservationIgnored let opener: TitleOpener
+    let extras: TitleExtras
     /// The player opens: from `resumeMs`, 0 is the beginning.
     @ObservationIgnored var onPlay: ((PlaybackSession, Int64?) -> Void)?
-    /// For the version picker, which the page's controller presents.
-    @ObservationIgnored var onOpening: (() -> Void)?
     @ObservationIgnored private let api: PortalApi
     @ObservationIgnored private var file: MediaItem?
     @ObservationIgnored private var isLoaded = false
-    @ObservationIgnored private var isSavingList = false
 
     init(item: MediaItem, api: PortalApi) {
         self.item = item
         self.api = api
-        opener = TitleOpener(api: api)
-        opener.onChange = { [weak self] in
-            guard let self else { return }
-            self.opening = self.opener.state
-            self.onOpening?()
-        }
+        extras = TitleExtras(item: item, kind: "movie", api: api)
     }
 
     private var category: String? {
@@ -51,10 +38,7 @@ final class MovieModel {
         guard !isLoaded else { return }
         isLoaded = true
         Task { await loadFile() }
-        Task { details = try? await api.details(of: item, kind: "movie") }
-        guard let id = item.contentId else { return }
-        Task { if let ids = try? await api.listIds() { isInList = ids.contains(id) } }
-        Task { similar = ((try? await api.similar(to: id)) ?? []).filter { $0.id != id } }
+        extras.load()
     }
 
     private func loadProgress() async {
@@ -100,23 +84,6 @@ final class MovieModel {
                 return
             }
             onPlay?(.movie(.init(item: item, file: file, category: category)), fromStart ? 0 : resumeMs)
-        }
-    }
-
-    /// Changes at once, and back when the server says no.
-    func toggleList() {
-        guard let was = isInList, !isSavingList, let id = item.contentId else { return }
-        isSavingList = true
-        isInList = !was
-        error = nil
-        Task {
-            defer { isSavingList = false }
-            do {
-                try await api.setInList(id, !was)
-            } catch {
-                isInList = was
-                self.error = Copy.Title.listFailed
-            }
         }
     }
 }

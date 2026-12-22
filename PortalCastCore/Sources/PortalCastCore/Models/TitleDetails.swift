@@ -87,11 +87,16 @@ public enum TitlePageRules {
 
     /// "Director: …", "Cast: …", "Country: …", those that are known.
     public static func credits(item: MediaItem, details: TitleDetails?) -> [String] {
-        let named = details?.cast.map { p in p.role?.nonBlank.map { "\(p.name) (\($0))" } ?? p.name } ?? []
-        let cast = named.isEmpty ? real(item.actors ?? item.cast) : named.joined(separator: ", ")
-        return [
-            real(item.director).map { "Director: \($0)" }, cast.map { "Cast: \($0)" }, real(item.country).map { "Country: \($0)" },
+        [
+            real(item.director).map { "Director: \($0)" }, cast(details, else: item.actors ?? item.cast),
+            real(item.country).map { "Country: \($0)" },
         ].compactMap { $0 }
+    }
+
+    /// "Cast: Andy Samberg (Jake Peralta), …": the characters too when the server has them.
+    private static func cast(_ details: TitleDetails?, first count: Int = .max, else plain: String?) -> String? {
+        let named = (details?.cast ?? []).prefix(count).map { p in p.role?.nonBlank.map { "\(p.name) (\($0))" } ?? p.name }
+        return (named.isEmpty ? real(plain) : named.joined(separator: ", ")).map { "Cast: \($0)" }
     }
 
     public static func overview(of item: MediaItem) -> String? { real(item.overview) }
@@ -100,5 +105,57 @@ public enum TitlePageRules {
     public static func about(item: MediaItem, details: TitleDetails?) -> String {
         ([overview(of: item)] + credits(item: item, details: details) + [details?.studios?.nonBlank.map { "Studio: \($0)" }])
             .compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    // MARK: A series (Android: ui/series/SeriesDetailScreen.kt)
+
+    /// "2019  ·  ★ 7.8 IMDb  ·  Drama  ·  3 seasons  ·  12 episodes".
+    public static func seriesMeta(_ item: MediaItem, seasons: Int, episodes: Int?) -> String {
+        func count(_ n: Int, _ word: String) -> String? { n > 0 ? "\(n) \(word)\(n == 1 ? "" : "s")" : nil }
+        return [Formatting.metaLine(item).nonBlank, count(seasons, "season"), count(episodes ?? 0, "episode")]
+            .compactMap { $0 }.joined(separator: "  ·  ")
+    }
+
+    public static func seriesCredits(item: MediaItem, details: TitleDetails?) -> [String] {
+        [real(item.director).map { "Created by: \($0)" }, cast(details, first: 5, else: item.cast), real(item.country).map { "Country: \($0)" }]
+            .compactMap { $0 }
+    }
+
+    public static func seriesAbout(item: MediaItem, details: TitleDetails?) -> String {
+        [
+            overview(of: item), real(item.director).map { "Created by: \($0)" }, cast(details, else: item.cast),
+            details?.studios?.nonBlank.map { "Studio: \($0)" }, real(item.country).map { "Country: \($0)" },
+        ].compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    /// Under an episode's title: "▶ Continue watching  ·  Mar 4, 2024  ·  45m  ·  Watched".
+    public static func episodeLine(_ episode: MediaItem, series: String, isResume: Bool, fraction: Double?) -> String {
+        [
+            isResume ? Copy.Title.continueWatching : nil, EpisodeInfo.airDate(of: episode, series: series), Formatting.runtime(episode),
+            (fraction ?? 0) >= ProgressRules.watchedShare ? Copy.Title.watched : nil,
+        ].compactMap { $0 }.joined(separator: "  ·  ")
+    }
+}
+
+/// Pages of 14 put together, each item once (Android: ui/components/PagedList.kt).
+public struct PagedItems: Equatable, Sendable {
+    public private(set) var items: [MediaItem] = []
+    public private(set) var nextPage = 1
+    public private(set) var isAtEnd = false
+    public private(set) var total: Int?
+
+    public init() {}
+
+    public var hasLoaded: Bool { nextPage > 1 }
+
+    /// `sort`: over all of it, as portals list the newest first.
+    public mutating func append(_ page: Paged<MediaItem>, sort: ([MediaItem]) -> [MediaItem] = { $0 }) {
+        func key(_ item: MediaItem) -> String { item.id.isBlank ? item.displayTitle : item.id }
+        var seen = Set(items.map(key))
+        let fresh = page.data.filter { seen.insert(key($0)).inserted }
+        items = sort(items + fresh)
+        nextPage += 1
+        total = page.totalItems
+        isAtEnd = fresh.isEmpty || total.map { $0 > 0 && items.count >= $0 } ?? false
     }
 }

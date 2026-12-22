@@ -104,3 +104,13 @@ Append only: what, why, how it was checked.
 - Home against Android's code: logo and chips are as in the code (docs/screenshots/home.jpg is older). The hero's
   text was about 12 dp too short, as labels have lower lines than Android's: `LineLabel` has the design's.
 - The tests' titles have drawn pictures, ratings and long names (`DrawnPictures`).
+
+## 2026-12-22: the series page
+
+- The show left (SwiftUI), its seasons and episodes right (UIKit: the row in use stays on top and opens, which a
+  SwiftUI list does not allow), More Like This under both.
+- What both title pages share is in `TitleExtras` and `TitleParts` now.
+- Left out on purpose: what follows a finished episode. That rule is still being reviewed for all apps.
+- Focus waits for the account's progress before it settles; Android settles on the first episode when progress is
+  slower than the episodes. A difference to be told to the lead.
+- **Not compiled yet.**

@@ -128,6 +128,9 @@ final class Chip: FocusControl {
 final class ActionButton: FocusControl {
     private let label = UILabel()
 
+    /// Filled in the main colour; else quieter, as one of several.
+    var isMain = true { didSet { updateLook() } }
+
     var title: String {
         didSet {
             label.text = title
@@ -162,7 +165,7 @@ final class ActionButton: FocusControl {
     override func updateLook() {
         let palette = Theme.current.palette
         label.textColor = isFocused ? UIColor(palette.onPrimary) : .white
-        backgroundColor = UIColor(isFocused ? palette.primary : palette.primaryIdle)
+        backgroundColor = UIColor(isFocused ? palette.primary : isMain ? palette.primaryIdle : palette.surfaceVariant)
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0
         transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity

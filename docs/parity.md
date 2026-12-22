@@ -60,7 +60,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Next page 8 cards before the end; the next row's first 8 posters are fetched ahead | ui/discover/DiscoverScreen.kt:104; DiscoverCards.kt:192 | done (the rows around the one in use load their pictures) |
 | Cast row: 20 faces, none below 4 people, 104 dp round, "See all" | ui/people/PeopleRow.kt:47-86 | done; its page is to do |
 | OK on a card: versions first ("Available in N versions. Pick one:"), then looked up in its category, then in all; "Opening…" | ui/discover/DiscoverViewModel.kt:419-447; DiscoverCards.kt:369-518 | done |
-| OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done for movies |
+| OK on Continue Watching opens the title's page, not the player | ui/discover/DiscoverViewModel.kt:450 | done |
 | Hold OK: title menu, with "Remove from Continue Watching" there | ui/components/TitleMenu.kt:145-157 | to do |
 | Not interested titles are left out of every row and grid | ui/discover/DiscoverScreen.kt:638, 801 | done |
 | Filters: side panel 460 dp from the right; picks apply at once; a genre cycles required, left out, off; carried between sections with other genre names | ui/discover/DiscoverFilters.kt; SharedFilter.kt:26-54; ui/components/SidePanel.kt | core (choices) |
@@ -75,12 +75,14 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Movie buttons: "Resume from 12:34" and "Play from start", else "Play"; then "+ My List" / "✓ In My List"; focus on the first one | ui/movies/MovieDetailScreen.kt:131-157; ui/discover/TitleExtras.kt:95 | done |
 | The movie's file is always looked up before playing | ui/movies/MovieDetailViewModel.kt:62-89, 104-130 | done |
 | Cast & crew row (20 cast, creators, directors, 4 writers), then More Like This | ui/components/PeopleRow.kt:53; ui/movies/MovieDetailScreen.kt:168-172 | done; a person's page is to do |
-| Series: the show left (380 dp), season tabs and episodes right; focus on the episode being watched, else Resume, else the first | ui/series/SeriesDetailScreen.kt:140-159, 187-350 | to do |
-| Seasons ascending, "Specials" for 0; the season being watched is chosen unless the viewer picked one | ui/series/EpisodeInfo.kt:113-127; SeriesDetailViewModel.kt:84-91, 166-174 | core |
-| Episodes: loaded up to 15 pages of 14, always in episode order | ui/series/SeriesDetailViewModel.kt:209-215 (15 since 2026-12-22) | core |
-| Episode number, title and air date read from the name | ui/series/EpisodeInfo.kt:48-100 | core |
-| Episode row: "▶ Continue watching", date, runtime, "Watched" from 90 % | ui/series/SeriesDetailScreen.kt:548-553 | to do |
-| "Resume S1E3 · 12:34" | ui/series/SeriesProgress.kt:48-60 | core |
+| Series: the show left (380 dp), season tabs and episodes right; focus on the episode being watched, else Resume, else the first | ui/series/SeriesDetailScreen.kt:140-159, 187-350 | done |
+| Seasons ascending, "Specials" for 0; the season being watched is chosen unless the viewer picked one | ui/series/EpisodeInfo.kt:113-127; SeriesDetailViewModel.kt:84-91, 166-174 | done |
+| Episodes: loaded up to 15 pages of 14, always in episode order | ui/series/SeriesDetailViewModel.kt:209-215 (15 since 2026-12-22) | done |
+| Episode number, title and air date read from the name | ui/series/EpisodeInfo.kt:48-100 | done |
+| Episode row: "▶ Continue watching", date, runtime, "Watched" from 90 % | ui/series/SeriesDetailScreen.kt:548-553 | done |
+| "Resume S1E3 · 12:34" | ui/series/SeriesProgress.kt:48-60 | done |
+| Series: Cast & crew over the page, My List, and More Like This under it, opened by its button | ui/series/SeriesDetailScreen.kt; ui/components/PeopleRow.kt:139-166 | done |
+| After a finished episode the page looks up the next one and goes on to its season; the next one starts from its own file | ui/series/SeriesDetailViewModel.kt lookUpNext, resumeContinue | to do, with the finished-episode rule |
 
 ## Player
 

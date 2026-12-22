@@ -102,6 +102,11 @@ public enum Copy {
         public static let listFailed = "Couldn't update My List"
         public static let castAndCrew = "Cast & crew"
         public static let moreLikeThis = "More Like This"
+        public static let moreAboutShow = "OK: more about the show"
+        public static let noSeasons = "No seasons found."
+        public static let noEpisodes = "No episodes found for this season."
+        public static let continueWatching = "▶ Continue watching"
+        public static let watched = "Watched"
         public static let moreAboutFilm = "OK: more about the film"
         public static let readHint = "Up / Down to scroll · Back to close"
     }
