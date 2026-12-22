@@ -123,13 +123,13 @@ final class SignInTests: XCTestCase {
         let window = try makeWindow(showing: UIHostingController(rootView: SignInView(flow: flow)))
         try await wait { if case .showing = flow.pairing.state { return true } else { return false } }
         try await Task.sleep(for: .milliseconds(500))
-        keepPicture(of: window, "pairing", in: self)
+        try keepPicture(of: window, "pairing", in: self)
         flow.usePassword()
         try await Task.sleep(for: .milliseconds(500))
-        keepPicture(of: window, "password", in: self)
+        try keepPicture(of: window, "password", in: self)
         flow.changeServer()
         try await Task.sleep(for: .milliseconds(500))
-        keepPicture(of: window, "server", in: self)
+        try keepPicture(of: window, "server", in: self)
         window.isHidden = true
     }
 }

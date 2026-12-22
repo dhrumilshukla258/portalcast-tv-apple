@@ -11,11 +11,17 @@ final class HomeTests: XCTestCase {
         private(set) var most = 0
         private(set) var asked: [String] = []
         private let answers: [String: String]
+        private let slow: String?
 
-        init(_ answers: [String: String]) { self.answers = answers }
+        /// `slow`: a path that answers after all the others.
+        init(_ answers: [String: String], slow: String? = nil) {
+            self.answers = answers
+            self.slow = slow
+        }
 
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             asked.append(request.url)
+            if let slow, request.url.contains(slow) { try? await Task.sleep(for: .milliseconds(400)) }
             let isGenre = request.url.contains("genre=")
             if isGenre {
                 running += 1
@@ -110,6 +116,18 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(opened.isEmpty)
     }
 
+    /// The server's rows can be there before Continue Watching, which then goes in above them:
+    /// Home still starts at its first row.
+    func testContinueWatchingIsFirstAlsoWhenItComesLast() async throws {
+        let app = makeApp(Server(Self.answers, slow: "/api/user/progress"))
+        let page = HomeViewController(app: app, server: nil, tab: .discover) { _ in }
+        let window = try makeWindow(showing: page)
+        defer { window.isHidden = true }
+        func rowInUse() -> String? { (page.preferredFocusEnvironments.first as? RowView)?.content.id }
+        try await wait { rowInUse() == "home:top" }
+        try await wait { rowInUse() == "watching" }
+    }
+
     /// The whole page on screen: rows are there, focus starts on Home's tab, a chip narrows.
     func testThePageOnScreen() async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
@@ -120,10 +138,10 @@ final class HomeTests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
         XCTAssertEqual((focused as? TabButton)?.accessibilityLabel, "Home")
-        keepPicture(of: window, "home", in: self)
+        try keepPicture(of: window, "home", in: self)
         shell.select(.movies)
         try await Task.sleep(for: .seconds(1))
-        keepPicture(of: window, "movies", in: self)
+        try keepPicture(of: window, "movies", in: self)
         XCTAssertEqual(defaults.string(forKey: "lastTab"), "movies")
     }
 }

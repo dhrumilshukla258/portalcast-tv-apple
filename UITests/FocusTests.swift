@@ -1,14 +1,16 @@
 import XCTest
 
 /// target/screens of this checkout. The last run's pictures of these tests go first.
-private let pictureFolder: URL = {
+private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("target/screens")
-    let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-    for picture in old where picture.lastPathComponent.hasPrefix("ui-") { try? FileManager.default.removeItem(at: picture) }
-    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    where picture.lastPathComponent.hasPrefix("ui-") {
+        try FileManager.default.removeItem(at: picture)
+    }
     return folder
-}()
+}
 
 /// Walks through Home with the remote. The app answers itself (App/Debug/CannedServer.swift), so
 /// every title is known: rows Watching, Alpha, Beta, Person (Cast), Gamma, Drama, Crime.
@@ -41,17 +43,33 @@ final class FocusTests: XCTestCase {
         let wanted = focused(in: app).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
         if wanted.waitForExistence(timeout: 5) { return }
         let actual = focused(in: app).firstMatch
-        keepScreen("focus-not-on-\(label)")
-        XCTFail("Focus is on \(actual.exists ? "\"\(actual.label)\"" : "nothing"), not on \"\(label)\"", file: file, line: line)
+        var message = "Focus is on \(actual.exists ? "\"\(actual.label)\"" : "nothing"), not on \"\(label)\""
+        // One failure ends the test, so a picture that cannot be written is told in the same one.
+        if let problem = screenProblem("focus-not-on-\(label)") { message += "; \(problem)" }
+        XCTFail(message, file: file, line: line)
     }
 
     private func keepScreen(_ name: String) {
+        if let problem = screenProblem(name) { XCTFail(problem) }
+    }
+
+    /// Keeps a picture of the screen in the result and as a file; says why when the file cannot be
+    /// written.
+    private func screenProblem(_ name: String) -> String? {
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        try? screenshot.pngRepresentation.write(to: pictureFolder.appendingPathComponent("ui-\(name).png"))
+        do {
+            let folder = try pictureFolder.get()
+            try screenshot.pngRepresentation.write(to: folder.appendingPathComponent("ui-\(name).png"))
+            let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+            print("Pictures in \(folder.path): \(files)")
+            return nil
+        } catch {
+            return "the picture \(name) was not written: \(error)"
+        }
     }
 
     func testDownThroughTheRowsAndUpAgain() {

@@ -86,8 +86,9 @@ final class RowView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
+    /// Whole points: a list rounds its own height, and must not end up lower than its cards.
     private static func size(_ width: Double, _ height: Double) -> CGSize {
-        CGSize(width: Layout.points(width), height: Layout.points(height))
+        CGSize(width: Layout.points(width).rounded(.down), height: Layout.points(height).rounded(.down))
     }
 
     /// Where focus goes when it comes to this row.

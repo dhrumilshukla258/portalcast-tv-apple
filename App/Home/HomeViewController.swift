@@ -32,7 +32,9 @@ final class HomeViewController: UIViewController, ShellPage {
     private var below: FocusStrip?
     private var underChips: FocusStrip?
     private var rows: [RowView] = []
+    /// The row in use, at the top of the window; the first one until the viewer goes into the rows.
     private var current = 0
+    private var hasBeenInRows = false
     private var hero: Hero?
     private var grid: TitleGrid?
     private var gridRow: String?
@@ -134,6 +136,12 @@ final class HomeViewController: UIViewController, ShellPage {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         model.appear()
+    }
+
+    /// Back on screen, the pictures let go of in `viewDidDisappear` come again. Not earlier: the
+    /// page has no window yet in `viewWillAppear`, and counts as far away.
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
         updateNear()
     }
 
@@ -194,7 +202,9 @@ final class HomeViewController: UIViewController, ShellPage {
 
     /// Keeps the views of rows that stay, so that focus and place in them stay too.
     private func show(_ contents: [RowView.Content]) {
-        let focused = rows.indices.contains(current) ? rows[current].content.id : nil
+        // The rows come in any order, Continue Watching sometimes last though it is the first row:
+        // only a row the viewer chose stays in use when others come in above it.
+        let inUse = hasBeenInRows && rows.indices.contains(current) ? rows[current].content.id : nil
         var old = Dictionary(rows.map { ($0.content.id, $0) }, uniquingKeysWith: { a, _ in a })
         let width = Design.homePosterWidth(rowsHeight: Double(rowsHeight) / Design.pointsPerDp)
         rows = contents.map { content in
@@ -208,7 +218,7 @@ final class HomeViewController: UIViewController, ShellPage {
         for (i, row) in rows.enumerated() where !(column.arrangedSubviews.indices.contains(i) && column.arrangedSubviews[i] === row) {
             column.insertArrangedSubview(row, at: i)
         }
-        current = focused.flatMap { id in rows.firstIndex { $0.content.id == id } } ?? min(current, max(rows.count - 1, 0))
+        current = inUse.flatMap { id in rows.firstIndex { $0.content.id == id } } ?? min(current, max(rows.count - 1, 0))
         pin(animated: false)
     }
 
@@ -269,6 +279,7 @@ final class HomeViewController: UIViewController, ShellPage {
     }
 
     private func focused(_ card: Card, in row: RowView) {
+        hasBeenInRows = true
         switch card {
         case .watching(let entry): show(Hero(entry))
         case .title(let item): show(Hero(item))

@@ -3,18 +3,21 @@ import XCTest
 
 /// target/screens of this checkout, where the build service lists the pictures as outputs. It stays
 /// between runs, so the last run's go first; UITests looks after its own ("ui-…").
-private let pictureFolder: URL = {
+private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("target/screens")
-    let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-    for picture in old where !picture.lastPathComponent.hasPrefix("ui-") { try? FileManager.default.removeItem(at: picture) }
-    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    where !picture.lastPathComponent.hasPrefix("ui-") {
+        try FileManager.default.removeItem(at: picture)
+    }
     return folder
-}()
+}
 
-/// Draws a window and keeps the picture: in the test's result and as a file.
+/// Draws a window and keeps the picture: in the test's result and as a file. A file that cannot be
+/// written fails the test, with the reason.
 @MainActor
-func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) {
+func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) throws {
     let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
         window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
     }
@@ -23,13 +26,14 @@ func keepPicture(of window: UIWindow, _ name: String, in test: XCTestCase) {
     attachment.lifetime = .keepAlways
     test.add(attachment)
 
-    // The simulator can write to the Mac's disk; where it cannot, the attachment is enough.
-    try? image.pngData()?.write(to: pictureFolder.appendingPathComponent("\(name).png"))
+    let folder = try pictureFolder.get()
+    try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent("\(name).png"))
+    let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+    print("Pictures in \(folder.path): \(files)")
 }
 
 @MainActor
 func makeWindow(showing controller: UIViewController) throws -> UIWindow {
-    _ = pictureFolder
     let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     let window = UIWindow(windowScene: scene)
     window.rootViewController = controller

@@ -59,3 +59,12 @@ Append only: what, why, how it was checked.
   members of all UIKit subclasses were compared with Apple's lists; there is no other clash.
 - `target/` stays between jobs, so each test run removes the pictures of the last one. A job that stops
   at the build still lists the old ones.
+
+- Job 1908 (`c988a25`): the app and all tests compile; 17 app tests and 6 of 7 focus tests pass.
+- The seventh found a real mistake, before it opened any title: when the server's rows came before Continue
+  Watching, Home kept the row that had been first at the top, and opened scrolled past Continue Watching.
+  A row now counts as in use only once the viewer has been in the rows; a test makes that order happen.
+- Found while reading: pictures did not come back after a title was closed, as the page has no window yet
+  in `viewWillAppear`; and lists were up to half a point lower than their cards (a UIKit warning in the log).
+- No picture reached kiln, and the tests hid why. A picture that cannot be written now fails its test
+  with the reason, and the folder's content is printed.
