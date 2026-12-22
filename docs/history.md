@@ -313,3 +313,9 @@ Append only: what, why, how it was checked.
   right edge, as the layout added tvOS's safe area to the page's own distance; a test looks at the cards' places now. The
   first row of Filters was cut off at its top with focus. Beside Android's code: distances of Cast and My List, two lines
   for titles in My List and on a person's page, and Cast's count right after its chips. **Not compiled yet.**
+
+## 2026-12-22: builds stay warm
+
+- What is built goes to `$CARGO_TARGET_DIR` (2ea1105, kiln.toml), the only folder kiln keeps between jobs. The earlier entry
+  that `target/` stays between jobs was wrong: kiln 2090 built everything again, 220 s. Expected is under a minute after a
+  change; not measured yet.
