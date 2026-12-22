@@ -180,8 +180,8 @@ final class PosterCell: CardCell {
         badge.layer.cornerRadius = item?.localBadge != nil ? Layout.points(6) : size.height / 2
         let own = channel.intrinsicContentSize
         // Up to the rating and not over it.
-        let room = (badge.isHidden ? width : badge.frame.minX) - 2 * edge + (badge.isHidden ? 0 : edge / 2)
-        channel.frame = CGRect(x: edge, y: edge, width: min(own.width, room), height: own.height)
+        let beside = (badge.isHidden ? width : badge.frame.minX) - 2 * edge + (badge.isHidden ? 0 : edge / 2)
+        channel.frame = CGRect(x: edge, y: edge, width: min(own.width, beside), height: own.height)
         let line = Layout.points(TextSize.bodyMedium.lineHeight)
         let room = CGSize(width: width, height: line * CGFloat(titleLines))
         let title = titleLines == 1 ? line : min(max(label.sizeThatFits(room).height, line), room.height)
