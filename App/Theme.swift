@@ -1,9 +1,17 @@
+import Observation
 import PortalCastCore
+import SwiftUI
 import UIKit
 
 extension UIColor {
     convenience init(_ color: ARGB) {
         self.init(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+    }
+}
+
+extension Color {
+    init(_ color: ARGB) {
+        self.init(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
     }
 }
 
@@ -14,13 +22,20 @@ extension UIFont {
     }
 }
 
+extension Font {
+    static func app(_ size: TextSize, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: Layout.points(size.rawValue), weight: weight)
+    }
+}
+
 enum Layout {
     /// The design's dp (and text sizes) in tvOS points.
     static func points(_ dp: Double) -> CGFloat { CGFloat(dp * Design.pointsPerDp) }
 }
 
-/// The look in use. Views read their colours from here when they are drawn.
+/// The look in use. SwiftUI views follow a change by themselves; UIKit ones read it when drawn.
 @MainActor
+@Observable
 final class Theme {
     static let current = Theme()
 

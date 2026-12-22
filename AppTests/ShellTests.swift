@@ -15,8 +15,8 @@ final class ShellTests: XCTestCase {
     )
 
     func testTheSessionDecidesWhatIsShown() {
-        XCTAssertEqual(RootViewController.Part(SessionState(server: nil, session: nil)), .server)
-        XCTAssertEqual(RootViewController.Part(SessionState(server: "http://tv.example.com", session: nil)), .pairing)
+        XCTAssertEqual(RootViewController.Part(SessionState(server: nil, session: nil)), .signIn)
+        XCTAssertEqual(RootViewController.Part(SessionState(server: "http://tv.example.com", session: nil)), .signIn)
         XCTAssertEqual(RootViewController.Part(SessionState(server: "http://tv.example.com", session: session)), .home)
     }
 
@@ -25,7 +25,8 @@ final class ShellTests: XCTestCase {
         let root = RootViewController(app: AppEnvironment(storage: storage, transport: Silent()))
         root.loadViewIfNeeded()
         for _ in 0..<100 where root.part == nil { try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertEqual(root.part, .server)
+        XCTAssertEqual(root.part, .signIn)
+        XCTAssertEqual(root.signIn?.screen, .server)
     }
 
     func testTheSessionSurvivesInTheKeychain() throws {

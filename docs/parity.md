@@ -4,22 +4,22 @@ The Android TV app's code is the specification: this app looks, reads and behave
 Lines are of `portalcast-tv-android` commit `1e0ed42`, under `app/src/main/java/com/portalcast/tv/`.
 Where a doc and the code differ, the code counts.
 
-State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done** = on screen ·
-**to do** · **no** = not possible on tvOS, see the last section but one. Nothing has been compiled yet.
+State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done** = built into a screen ·
+**to do**. What tvOS does not allow is in the last section but one. What was seen running is in history.md.
 
 ## Start and sign-in
 
 | Behaviour | Android | State |
 |---|---|---|
-| Which screen comes first: session → Home, server known → pairing, neither → server address; a session that ends later goes back to pairing by itself | ui/nav/AppNavHost.kt:55, 65 | done (shell shows the part's title only) |
+| Which screen comes first: session → Home, server known → pairing, neither → server address; a session that ends later goes back to pairing by itself | ui/nav/AppNavHost.kt:55, 65 | done |
 | Intro: logo 1.84 s with a tone, any key skips it, Home is built from 1.3 s | MainActivity.kt:24, 27, 52-90 | to do |
-| Server address: no scheme means http, slash at the end dropped; any HTTP answer to `provider-key` counts as reached; another server ends the session | data/net/DynamicBaseUrlInterceptor.kt `normalize`; data/repo/DefaultAuthRepository.kt `setServerUrl` | core |
-| Server screen: focus in the field, Go connects, "Connecting…", its two error texts | ui/auth/ServerUrlScreen.kt:40-73; ServerUrlViewModel.kt:46 | core (texts) |
-| Pairing: QR and code side by side, code in 72 sp monospace, asks every 4 s one at a time, stops when left and goes on with the same code | ui/auth/PairingScreen.kt:93-164; PairingViewModel.kt:46-108 | core |
-| Pairing buttons: "Generate new code" (only after expired or failed, focused first), "Use email and password instead", "Change server" | ui/auth/PairingScreen.kt:174-200 | core (texts) |
-| Back on pairing leaves the app; it does not go to the server form | ui/nav/AppNavHost.kt:107 | to do |
-| Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | core |
-| A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | to do (tvOS does this itself) |
+| Server address: no scheme means http, slash at the end dropped; any HTTP answer to `provider-key` counts as reached; another server ends the session | data/net/DynamicBaseUrlInterceptor.kt `normalize`; data/repo/DefaultAuthRepository.kt `setServerUrl` | done |
+| Server screen: focus in the field, Go connects, "Connecting…", its two error texts | ui/auth/ServerUrlScreen.kt:40-73; ServerUrlViewModel.kt:46 | done |
+| Pairing: QR and code side by side, code in 72 sp monospace, asks every 4 s one at a time, stops when left and goes on with the same code | ui/auth/PairingScreen.kt:93-164; PairingViewModel.kt:46-108 | done |
+| Pairing buttons: "Generate new code" (only after expired or failed, focused first), "Use email and password instead", "Change server" | ui/auth/PairingScreen.kt:174-200 | done |
+| Back on pairing leaves the app; it does not go to the server form | ui/nav/AppNavHost.kt:107 | done |
+| Password: focus in Email, Next goes down, Go signs in; never tried again by itself | ui/auth/PasswordLoginScreen.kt:42-93; LoginViewModel.kt:36-58 | done |
+| A focused text field does not open the keyboard; OK does | ui/components/TvTextField.kt:75-141 | done (tvOS does this itself) |
 | Token renewed 5 min before its end and once after a 401, one request for all callers; a refused one signs out | data/net/AuthInterceptor.kt; TokenRefresher.kt; TokenAuthenticator.kt | core |
 | Sign-out tells the server, then clears; the saved Home and pages go too | data/repo/DefaultAuthRepository.kt `logout`; di/AppContainer.kt:71 | core (no saved pages yet) |
 
@@ -134,7 +134,9 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
    no way back with a position. The setting is left out.
 4. **DTS and TrueHD** pass to a receiver only through a second player that decodes them (plan.md).
 5. **What is kept on disk.** tvOS may empty an app's caches; the saved Home can be gone at a start.
-6. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
+6. **A button that is busy** ("Connecting…") looks off but keeps the focus: tvOS moves focus away from a
+   disabled button.
+7. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
    button row of a movie. They do not change channels: a thumb resting on the remote would.
 
 ## Found on the way
