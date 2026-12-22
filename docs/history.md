@@ -245,3 +245,11 @@ Append only: what, why, how it was checked.
 
 - Its logo, or its name, before the facts; one view for the hero and the posters, which had their own.
   **Not compiled yet.**
+
+## 2026-12-22: Settings from the last tab, and focus after a series page
+
+- kiln job 2043 (tvos, d0a1827): Sports passes. Right from My List did not reach Settings. The picture shows both in one
+  row at one height, with a wide gap between them; a guide fills it now, both ways. That the gap is the cause is not
+  proven until the test passes.
+- The second try for the series page (525e1c5) did not help: focus is still gone when it closes. The tabs keep bringing
+  it back, and the test only tells of it (parity.md).

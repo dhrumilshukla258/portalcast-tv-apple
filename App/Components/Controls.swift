@@ -278,6 +278,18 @@ final class FocusStrip {
         }
     }
 
+    /// Fills the gap between two things of one row, for Left and Right.
+    static func between(_ left: UIView, _ right: UIView, in page: UIView) -> FocusStrip {
+        FocusStrip(in: page) { guide in
+            [
+                guide.leadingAnchor.constraint(equalTo: left.trailingAnchor, constant: Layout.points(4)),
+                guide.trailingAnchor.constraint(equalTo: right.leadingAnchor, constant: -Layout.points(4)),
+                guide.centerYAnchor.constraint(equalTo: right.centerYAnchor),
+                guide.heightAnchor.constraint(equalTo: right.heightAnchor),
+            ]
+        }
+    }
+
     /// No target, no strip.
     func lead(to targets: [any UIFocusEnvironment]) {
         guide.preferredFocusEnvironments = targets

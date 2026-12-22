@@ -146,6 +146,10 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
    yet (MKV).") and logged; Android plays it.
 8. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
    button row of a movie. They do not change channels: a thumb resting on the remote would.
+9. **Focus after a series page** (known, not wanted). When it closes, tvOS leaves focus nowhere for about 0.15 s; the
+   tabs then put it back on the card the page was opened from (ShellViewController `bringFocusBack`). A film's page does
+   not do this. Two corrections did not help and the cause is not known (history.md, 2026-12-22); the focus test only
+   prints it.
 
 ## Found on the way
 

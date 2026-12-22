@@ -21,6 +21,8 @@ final class ShellViewController: UIViewController {
     private var page: (any ShellPage)? { catalogs[current] ?? pages[current] }
     private var up: FocusStrip?
     private var down: FocusStrip?
+    /// Between the last tab and Settings, far from each other.
+    private var toSettings: FocusStrip?
     private var pendingSwitch: Task<Void, Never>?
     private var exitWindow: Task<Void, Never>?
     private let back = UITapGestureRecognizer()
@@ -112,6 +114,7 @@ final class ShellViewController: UIViewController {
         }
         up = strip { $0.bottomAnchor.constraint(equalTo: barView.bottomAnchor) }
         down = strip { $0.topAnchor.constraint(equalTo: barView.bottomAnchor) }
+        toSettings = FocusStrip.between(row, settings, in: page)
 
         back.allowedPressTypes = [NSNumber(value: UIPress.PressType.menu.rawValue)]
         back.addTarget(self, action: #selector(goBack))
@@ -294,7 +297,7 @@ final class ShellViewController: UIViewController {
         if window.holds(system.focusedItem) { return }
         Self.log.error("focus was gone when the tabs came back")
         #if DEBUG
-        // For the focus tests, which fail on it: the page that closed is what needs correcting.
+        // For the focus tests, which tell of it. After a series page it is known (docs/parity.md).
         settings.accessibilityIdentifier = "focus-was-gone"
         #endif
         system.requestFocusUpdate(to: self)
@@ -329,6 +332,8 @@ final class ShellViewController: UIViewController {
         let inTabs = isFocusInTabs
         up?.lead(to: inTabs ? [] : currentTab)
         down?.lead(to: inTabs ? page?.entrance ?? [] : [])
+        let last: [any UIFocusEnvironment] = HomeTab.top.last.flatMap { tabs[$0] }.map { [$0] } ?? []
+        toSettings?.lead(to: !inTabs ? [] : settings.isFocused ? last : [settings])
         // From outside only the current tab can be reached.
         for tab in HomeTab.top { tabs[tab]?.isEnabled = inTabs || isTabsWanted || tab == current.topTab }
         settings.isEnabled = inTabs || isTabsWanted
