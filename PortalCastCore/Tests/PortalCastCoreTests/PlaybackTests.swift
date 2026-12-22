@@ -147,6 +147,77 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(urls.count, 2)
     }
 
+    /// "a" and "b" are two starts of the server; the addresses of the first die with it.
+    @Sendable private static func channels(ofStart start: String) -> HTTPResponse {
+        .json(#"[{"id":"1","name":"One","number":1,"cmd":"/live.m3u8?t=\#(start)1"},{"id":"2","name":"Two","number":2,"cmd":"/live.m3u8?t=\#(start)2"}]"#)
+    }
+
+    func testServerRestartedChannelPressedNewLinkPlays() async throws {
+        let fake = FakeServer { _ in Self.channels(ofStart: "a") }
+        let api = PortalApi(client: Sample.client(fake))
+        let resolver = StreamResolver(api: api)
+        func addresses(_ channels: [Channel]) async throws -> [String] {
+            var all: [String] = []
+            for channel in channels { all.append(try await resolver.resolve(.live(channel, list: channels)).url) }
+            return all
+        }
+        // What Live TV, Search, Sports and the player's own list hold.
+        let old = try await api.channels()
+        var urls = try await addresses(old)
+        XCTAssertEqual(urls, [Sample.server + "/live.m3u8?t=a1", Sample.server + "/live.m3u8?t=a2"])
+        await fake.set { _ in Self.channels(ofStart: "b") }
+        // One is refused, so the player asks for the list anew.
+        _ = try await api.channels(fresh: true)
+        urls = try await addresses(old)
+        XCTAssertEqual(urls, [Sample.server + "/live.m3u8?t=b1", Sample.server + "/live.m3u8?t=b2"], "the others need no refusal of their own")
+        let asked = await fake.asked("/channels").count
+        XCTAssertEqual(asked, 2)
+    }
+
+    func testAListThatCannotBeHadLeavesTheLastOne() async throws {
+        let fake = FakeServer { _ in Self.channels(ofStart: "a") }
+        let api = PortalApi(client: Sample.client(fake))
+        let old = try await api.channels()
+        await fake.set { _ in throw ApiError.network(reason: "no answer") }
+        let failure = await apiError { _ = try await api.channels(fresh: true) }
+        XCTAssertEqual(failure, .network(reason: "no answer"))
+        let kept = try await api.channels()
+        XCTAssertEqual(kept, old)
+    }
+
+    func testAnOldListIsCheckedWithTheServer() async throws {
+        let fake = FakeServer { $0.url.contains("/groups") ? .json("[]") : Self.channels(ofStart: "a") }
+        let clock = Clock()
+        let api = PortalApi(client: Sample.client(fake), cache: AnswerCache(now: { clock.now }))
+        var isOther = await api.renewChannels()
+        XCTAssertFalse(isOther, "nothing was read yet")
+        _ = try await api.channels()
+        _ = try await api.groups()
+        await fake.set { $0.url.contains("/groups") ? .json("[]") : Self.channels(ofStart: "b") }
+        clock.pass(599)
+        isOther = await api.renewChannels()
+        XCTAssertFalse(isOther)
+        clock.pass(1)
+        isOther = await api.renewChannels()
+        XCTAssertTrue(isOther)
+        let now = try await api.channels()
+        XCTAssertEqual(now.map(\.cmd), ["/live.m3u8?t=b1", "/live.m3u8?t=b2"])
+        await fake.set { _ in throw ApiError.network(reason: "no answer") }
+        clock.pass(600)
+        isOther = await api.renewChannels()
+        XCTAssertFalse(isOther, "no answer changes nothing")
+    }
+
+    func testAServerThatIsNotReachedIsTriedForHalfAMinute() {
+        let away = PlayerFailure(kind: .network)
+        let pauses = (1...10).compactMap { PlayerRules.retryAfterMs(away, failures: $0) }
+        XCTAssertEqual(pauses, [0, 1_000, 2_000, 3_000, 4_000, 5_000, 5_000, 5_000, 5_000, 5_000])
+        XCTAssertNil(PlayerRules.retryAfterMs(away, failures: 11))
+        XCTAssertNil(PlayerRules.retryAfterMs(PlayerFailure(kind: .unsupported), failures: 1))
+        XCTAssertNil(PlayerRules.retryAfterMs(PlayerFailure(kind: .refused, status: 401), failures: 1))
+        XCTAssertEqual(PlayerRules.retryAfterMs(PlayerFailure(kind: .refused, status: 503), failures: 3), 4_000)
+    }
+
     func testFailuresAreReadFromAppleSErrors() {
         func read(_ domain: String, _ code: Int, _ status: Int? = nil, _ comment: String? = nil) -> PlayerFailure {
             PlayerFailure.read(domain: domain, code: code, text: "words", logStatus: status, logComment: comment)

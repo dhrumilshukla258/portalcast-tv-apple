@@ -66,6 +66,13 @@ public struct Channel: Codable, Equatable, Hashable, Sendable, Identifiable {
 
     public var displayName: String { name ?? "" }
     public var artwork: String? { screenshotUri ?? logo }
+
+    /// The same but for its address.
+    public func looks(like other: Channel) -> Bool {
+        var other = other
+        other.cmd = cmd
+        return self == other
+    }
 }
 
 /// One programme of the guide; the server sends unix seconds as text.

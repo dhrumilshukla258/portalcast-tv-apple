@@ -55,6 +55,8 @@ final class PlayerModel {
     private static let log = Logger(subsystem: "com.portalcast.tv", category: "player")
 
     private var stream: ResolvedStream?
+    /// Where it was asked to start; nil: where the account left it.
+    private var startMs: Int64?
     private var loading: Task<Void, Never>?
     private var hiding: Task<Void, Never>?
     private var tuning: Task<Void, Never>?
@@ -65,6 +67,9 @@ final class PlayerModel {
     private var isCompleted = false
     private var hasLeft = false
     private var isHidden = false
+    /// By the viewer: a stream that fails meanwhile is opened again and waits for them. (`state.status` is also
+    /// paused when a stream stops by itself.)
+    private var isPaused = false
     private var hiddenAt = ContinuousClock.now
     private var scrubStart = ContinuousClock.now
     private var scrubLast = ContinuousClock.now
@@ -98,6 +103,7 @@ final class PlayerModel {
                 onChange?()
             }
         }
+        startMs = resumeMs
         load(from: resumeMs, fresh: false, isNew: true)
         ticking = Task { [weak self] in
             while !Task.isCancelled {
@@ -139,17 +145,18 @@ final class PlayerModel {
         state.status = .loading
         // Not while the app is off screen; Live TV does not even open then.
         if isHidden, isLive { return }
-        engine.load(stream, startMs: startMs, plays: !isHidden)
+        engine.load(stream, startMs: startMs, plays: !isHidden && !isPaused)
     }
 
     /// The panel's Retry: a new address, from the same place.
     func retry() {
         hasAskedAnew = false
+        isPaused = false
         failures = 0
         state.error = nil
         state.isRateLimited = false
         state.status = .loading
-        load(from: isLive || state.positionMs == 0 ? nil : state.positionMs, fresh: true)
+        load(from: isLive ? nil : state.positionMs == 0 ? startMs : state.positionMs, fresh: true)
     }
 
     // MARK: Events
@@ -190,7 +197,7 @@ final class PlayerModel {
             return askAnew(status: status ?? 0)
         }
         failures += 1
-        if let status, let pause = PlayerRules.retryAfterMs(status: status, failures: failures), let stream {
+        if let pause = PlayerRules.retryAfterMs(failure, failures: failures), let stream {
             state.isRateLimited = status == 429
             state.status = .loading
             let place = isLive ? nil : state.positionMs
@@ -290,11 +297,13 @@ final class PlayerModel {
 
     func play() {
         if state.status == .ended { engine.seek(toMs: 0) }
+        isPaused = false
         engine.play()
         showOverlay()
     }
 
     func pause() {
+        isPaused = true
         engine.pause()
         showOverlay(hides: false)
         savePlace()
@@ -355,6 +364,8 @@ final class PlayerModel {
     private func begin(_ session: PlaybackSession) {
         engine.stop()
         pendingIndex = nil
+        startMs = nil
+        isPaused = false
         isCompleted = false
         hasAskedAnew = false
         failures = 0
@@ -437,6 +448,7 @@ final class PlayerModel {
         if isLive || state.error != nil || ContinuousClock.now - hiddenAt > PlayerRules.staleAfter {
             retry()
         } else {
+            isPaused = false
             engine.play()
         }
         showOverlay()

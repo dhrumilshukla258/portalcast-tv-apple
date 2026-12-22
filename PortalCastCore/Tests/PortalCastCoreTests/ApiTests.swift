@@ -59,6 +59,20 @@ final class ApiTests: XCTestCase {
         XCTAssertNotNil(state.session)
     }
 
+    func testAServerThatCannotRenewTheTokenNowSignsNobodyOut() async throws {
+        let fake = FakeServer { $0.url.contains("refresh") ? .json("{}", status: 503) : .json("{}", status: 401) }
+        let client = Sample.client(fake, session: Sample.session(token: Sample.token(endsIn: 60)))
+        let refused = await apiError { try await AccountApi(client: client).refreshProfile() }
+        XCTAssertEqual(refused, .unauthorized("Unauthorized"))
+        var session = await client.keeper.state.session
+        XCTAssertNotNil(session)
+
+        await fake.set { $0.url.contains("refresh") ? .json(#"{"accessToken":"new"}"#) : .json("{}", status: 401) }
+        _ = await apiError { try await AccountApi(client: client).refreshProfile() }
+        session = await client.keeper.state.session
+        XCTAssertNil(session, "refused with a new token: it is over")
+    }
+
     func testErrors() async throws {
         let fake = FakeServer { _ in .json("", status: 302) }
         let client = Sample.client(fake)

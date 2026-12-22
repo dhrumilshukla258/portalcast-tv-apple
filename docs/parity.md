@@ -104,7 +104,9 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Resume above 2 s, an episode only from its own row | playback/DefaultProgressReporter.kt:102-109 | done |
 | Next Episode for the last 5 % (30 to 90 s); it never takes focus by itself, Down picks it; plays by itself only at the end | ui/player/PlayerViewModel.kt:843, 854-863, 1024; PlayerScreen.kt:201, 254, 547-577 | done |
 | End of a movie or the last episode closes the player; a live stream that ends starts again | ui/player/PlayerViewModel.kt:854-863 | done |
-| 401/403: a new address once, from the same spot; 429, 502, 503: 1, 2, 4, 5 s, 10 times; 404, 500: 3 times | ui/player/PlayerViewModel.kt:876-910; playback/PlayerFactory.kt:88-118 | done |
+| 401/403: a new address once, from the same spot, paused if it was; 429, 502, 503: 1, 2, 4, 5 s, 10 times; 404, 500: 3 times; server not reached: 0 to 5 s, 10 times | ui/player/PlayerViewModel.kt `handleError`; playback/PlayerFactory.kt `PortalcastLoadErrorPolicy` | done |
+| Retry before anything played starts where it was asked to | ui/player/PlayerViewModel.kt `retry`, `startMs` | done |
+| A channel plays from the newest list, whichever page it is picked on | data/repo/DefaultLiveRepository.kt `newest`; playback/DefaultStreamResolver.kt | done |
 | Error panel "Playback problem", Retry (focused) and Back; the texts per answer | ui/player/PlayerScreen.kt:580-599; PlayerViewModel.kt:917-933 | done |
 | Leaving the app pauses a movie and stops Live TV; coming back plays on, from a new address after 30 s | ui/player/PlayerViewModel.kt:649-681, 960 | done |
 | Times "1:02:03", "-41:10  ·  1:51:10", and "1:10:00  ·  +0:30" over the handle | ui/player/PlayerScreen.kt:447-455, 601 | done |
@@ -117,6 +119,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | Behaviour | Android | State |
 |---|---|---|
 | Live TV: groups (Recent, Favourites, All, the server's), channels by number, details 300 dp; group and channel of last time | ui/live/LiveScreen.kt:133-214; LiveFilter.kt; LiveViewModel.kt:88-107 | done |
+| Live TV shown again takes over what changed; a list older than 10 min is checked with the server; what cannot be read leaves what is shown | ui/live/LiveViewModel.kt `refresh`, `load`; data/repo/SessionCache.kt `checkAfterMs` | done |
 | Row 72 dp: number, logo, name, heart, now with bar, "Next 15:00 · News"; clock every 30 s, guide every 30 min | ui/live/ChannelRow.kt:77-179; LiveScreen.kt:52-53 | done |
 | Hold OK: favourite, shown at once and taken back when the server says no | ui/live/ChannelRow.kt:100; LiveViewModel.kt:148-160 | done |
 | Sports: 30 days by day, live first, a chip per sport, "Find channel" searches Live TV, own choice of up to 20 leagues | ui/sports/SportsScreen.kt:188-300, 390-467; SportsLayout.kt | done; the last schedule is kept while the app runs, not over a restart |

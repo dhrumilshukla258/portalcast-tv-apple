@@ -29,15 +29,17 @@ public struct AccountApi: Sendable {
         await client.keeper.signIn(accessToken: answer.accessToken, refreshToken: answer.refreshToken, user: answer.user)
     }
 
-    /// The account as it is now, and its preferences. A 401 here means the session is over.
+    /// The account as it is now, and its preferences. A 401 with a token just renewed means the session is over;
+    /// with the old one still there the server could not renew it now, which ends nothing.
     @discardableResult
     public func refreshProfile() async throws -> Preferences {
+        let before = await client.keeper.state.session?.accessToken
         do {
             let profile = try await client.get("/api/user/profile", as: Profile.self)
             await client.keeper.setUser(profile.user)
             return profile.preferences ?? Preferences()
         } catch ApiError.unauthorized(let message) {
-            await client.keeper.signOut()
+            if await client.keeper.state.session?.accessToken != before { await client.keeper.signOut() }
             throw ApiError.unauthorized(message)
         }
     }

@@ -271,27 +271,51 @@ public struct PortalApi: Sendable {
 
     // MARK: Live TV
 
+    /// Older than anything kept: asks the server. When it does not answer, the kept one stays.
+    private static let asksAnew = -TimeInterval.infinity
+
     /// Every channel, in TV order. `fresh`: new stream addresses, after one was refused.
     public func channels(fresh: Bool = false) async throws -> [Channel] {
-        if fresh { await cache.forget(prefix: "channels") }
-        return try await cache.value("channels", owner: await owner(), lifetime: .infinity) {
+        try await channels(within: fresh ? Self.asksAnew : .infinity)
+    }
+
+    private func channels(within lifetime: TimeInterval) async throws -> [Channel] {
+        try await cache.value("channels", owner: await owner(), lifetime: lifetime) {
             LiveRules.prepared(try await client.get("/api/v2/channels", as: ReadableList<Channel>.self).items)
         }
     }
 
     public func groups(fresh: Bool = false) async throws -> [ChannelGroup] {
-        if fresh { await cache.forget(prefix: "groups") }
-        return try await cache.value("groups", owner: await owner(), lifetime: .infinity) {
+        try await groups(within: fresh ? Self.asksAnew : .infinity)
+    }
+
+    private func groups(within lifetime: TimeInterval) async throws -> [ChannelGroup] {
+        try await cache.value("groups", owner: await owner(), lifetime: lifetime) {
             try await client.get("/api/v2/groups", as: ReadableList<ChannelGroup>.self).items
         }
+    }
+
+    /// Checks channels and groups older than ten minutes with the server; true when others came.
+    public func renewChannels() async -> Bool {
+        let viewer = await owner()
+        let oldGroups: [ChannelGroup]? = await cache.known("groups", owner: viewer)
+        guard let old: [Channel] = await cache.known("channels", owner: viewer) else { return false }
+        let newGroups = (try? await groups(within: AnswerCache.usualLifetime)) ?? oldGroups
+        let new = (try? await channels(within: AnswerCache.usualLifetime)) ?? old
+        return new != old || newGroups != oldGroups
+    }
+
+    /// The channel as the newest list has it: its address may be another one since a page read it. Asks for nothing.
+    func newest(_ channel: Channel) async -> Channel {
+        let all: [Channel]? = await cache.known("channels", owner: await owner())
+        return all?.first { $0.id == channel.id && $0.cmd?.nonBlank != nil } ?? channel
     }
 
     static let guideLifetime: TimeInterval = 30 * 60
 
     /// The guide for the next six hours; `ApiError.coldCache` while the server has none.
     public func guide(fresh: Bool = false) async throws -> Guide {
-        if fresh { await cache.forget(prefix: "guide") }
-        return try await cache.value("guide", owner: await owner(), lifetime: Self.guideLifetime) {
+        try await cache.value("guide", owner: await owner(), lifetime: fresh ? Self.asksAnew : Self.guideLifetime) {
             let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
             guard let guide = Guide(answer: try await guideAnswer(), nowMs: nowMs) else { throw ApiError.coldCache }
             return guide

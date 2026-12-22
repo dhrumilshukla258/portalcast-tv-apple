@@ -224,7 +224,9 @@ public actor StreamResolver {
 
     public func resolve(_ session: PlaybackSession, fresh: Bool = false) async throws -> ResolvedStream {
         if case .live(let channel, _) = session {
-            guard let cmd = channel.cmd?.trimmed.nonBlank else { throw ApiError.malformed("Channel has no stream URL") }
+            // Addresses die when the server restarts: once one was refused and the list asked for anew, every
+            // page's older copy of a channel plays too.
+            guard let cmd = await api.newest(channel).cmd?.trimmed.nonBlank else { throw ApiError.malformed("Channel has no stream URL") }
             var url = ImageAddress.stream(cmd, server: try await api.server())
             if await wantsDirectLive() { url = Self.relayed.replacingAll(in: url) { ($0.groups[1] ?? "") + "proxy=0" } }
             return ResolvedStream(url: url, isHls: true)

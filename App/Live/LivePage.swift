@@ -20,6 +20,7 @@ final class LivePage: UIViewController, ShellPage {
     private var following: Task<Void, Never>?
     private var clock: Task<Void, Never>?
     private var refreshing: Task<Void, Never>?
+    private var returning: (any NSObjectProtocol)?
     private var nowMs = GuideClock.nowMs
 
     init(app: AppEnvironment, server: String?) {
@@ -133,6 +134,12 @@ final class LivePage: UIViewController, ShellPage {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        model.refresh()
+        if returning == nil {
+            returning = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.model.refresh() }
+            }
+        }
         clock = Task { [weak self] in
             while !Task.isCancelled {
                 self?.refreshTimes()
@@ -152,6 +159,8 @@ final class LivePage: UIViewController, ShellPage {
         super.viewDidDisappear(animated)
         clock?.cancel()
         refreshing?.cancel()
+        if let returning { NotificationCenter.default.removeObserver(returning) }
+        returning = nil
     }
 
     // MARK: Drawing

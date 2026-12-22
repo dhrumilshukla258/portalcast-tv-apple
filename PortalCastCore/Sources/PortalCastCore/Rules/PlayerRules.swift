@@ -42,6 +42,14 @@ public enum PlayerRules {
         return min(1_000 << Int64(min(max(failures - 1, 0), 12)), 5_000)
     }
 
+    /// The same for any failure. A server that is not reached is tried again for half a minute, which a restart
+    /// takes: ExoPlayer's own pauses, as often as Android allows.
+    public static func retryAfterMs(_ failure: PlayerFailure, failures: Int) -> Int64? {
+        if let status = failure.status { return retryAfterMs(status: status, failures: failures) }
+        guard failure.kind == .network, failures <= 10 else { return nil }
+        return min(Int64(max(failures - 1, 0)) * 1_000, 5_000)
+    }
+
     /// What the error panel says about an HTTP answer of the stream.
     public static func message(status: Int, isLive: Bool) -> String? {
         switch status {

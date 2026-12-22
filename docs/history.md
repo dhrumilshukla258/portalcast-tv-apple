@@ -390,3 +390,15 @@ Append only: what, why, how it was checked.
   button's fitting size, which counts the width that stretched it; its own test said so. It measures the words now.
 - The picture "categories-open" was the same as "categories": the test asked for focus and did not get it. It calls the
   page's own function now. **Not compiled yet.**
+
+## 2026-12-22: channels, films and episodes after a restart of the server
+
+- Every place a kept address is played from was read in both TV apps, as the web app had failed there. One refused channel
+  renews the addresses of all of them now, whichever page they are picked on (before, each was refused once and fetched the
+  whole list), and Live TV takes the new list over when it shows again.
+- A failed refresh no longer drops the kept channels, groups and guide. Groups that could not be read come the next time.
+- A server that is not reached is tried again for half a minute, as on Android; before, the error came at once.
+- A paused stream that gets a new address stays paused. Retry after "Start over" starts over.
+- A server that cannot renew the token at a start (503, 429) no longer signs the viewer out.
+- Tests: `PlaybackTests`, `PlayerTests`, `LiveTests`, each with "server restarted, channel pressed, new link plays" or its part
+  of it. **Not compiled yet.** What AVPlayer reports when a playing stream is refused needs a real device.

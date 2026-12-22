@@ -20,9 +20,12 @@ final class PlayerTests: XCTestCase {
         var audioTracks = [EngineTrack(id: "0", label: "English  ·  5.1  ·  Dolby Digital", isSelected: true)]
         var texts: [String?] = []
         var isStopped = false
+        /// Whether the last stream was opened to play at once.
+        var plays = false
 
         func load(_ stream: ResolvedStream, startMs: Int64?, plays: Bool) {
             loads.append((stream.url, startMs))
+            self.plays = plays
             isStopped = false
         }
         func play() { onEvent?(.playing) }
@@ -49,9 +52,11 @@ final class PlayerTests: XCTestCase {
     private actor Server: HTTPTransport {
         private(set) var saved: [String] = []
         private var links = 0
-        private let hasLinks: Bool
+        private var hasLinks: Bool
 
         init(hasLinks: Bool = true) { self.hasLinks = hasLinks }
+
+        func giveLinks() { hasLinks = true }
 
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             let body: String
@@ -209,6 +214,70 @@ final class PlayerTests: XCTestCase {
         r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
         try await wait { r.engine.loads.count == 3 }
         XCTAssertEqual(r.engine.loads[2].url, "http://tv.example.com/live.m3u8?t=new2")
+        r.model.leave()
+    }
+
+    func testServerRestartedChannelPressedNewLinkPlays() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].url, "http://tv.example.com/live.m3u8?t=new1")
+        XCTAssertNil(r.model.state.error)
+        r.engine.open(durationMs: 0)
+        r.model.stepChannel(by: 1)
+        try await wait { r.engine.loads.count == 3 }
+        XCTAssertEqual(r.engine.loads[2].url, "http://tv.example.com/live.m3u8?t=new2", "without a refusal of its own")
+        r.model.leave()
+    }
+
+    func testAServerThatIsAwayForAMomentIsWaitedFor() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.positionMs = 500_000
+        r.model.tick()
+        for n in 2...11 {
+            r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+            try await wait { r.engine.loads.count == n }
+        }
+        XCTAssertEqual(r.engine.loads[10].startMs, 500_000)
+        XCTAssertNil(r.model.state.error)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        XCTAssertEqual(r.model.state.error, "Network error while streaming")
+        r.model.leave()
+    }
+
+    func testAPausedStreamThatGetsANewAddressStaysPaused() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        XCTAssertTrue(r.engine.plays)
+        r.engine.open(durationMs: 3_600_000)
+        r.model.pause()
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertFalse(r.engine.plays)
+        r.model.play()
+        // It stopped by itself this time.
+        r.engine.onEvent?(.ready)
+        r.engine.onEvent?(.paused)
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
+        try await wait { r.engine.loads.count == 3 }
+        XCTAssertTrue(r.engine.plays)
+        r.model.leave()
+    }
+
+    func testRetryKeepsTheStartThatWasAskedFor() async throws {
+        let r = rig(movie(), server: Server(hasLinks: false))
+        r.model.start(resumeMs: 0)
+        try await wait { r.model.state.error != nil }
+        await r.server.giveLinks()
+        r.model.retry()
+        try await wait { r.engine.loads.count == 1 }
+        XCTAssertEqual(r.engine.loads[0].startMs, 0, "from the beginning, not the saved place")
         r.model.leave()
     }
 

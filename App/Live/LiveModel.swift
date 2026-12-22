@@ -44,11 +44,19 @@ final class LiveModel {
 
     // MARK: Loading
 
+    /// The page shows again: what changed meanwhile is taken over (the addresses after a refused one, groups
+    /// that could not be read), and a list older than ten minutes is checked with the server.
+    func refresh() {
+        if !state.isLoading { load() }
+        Task { if await api.renewChannels() { load() } }
+    }
+
+    /// What cannot be read leaves what is shown.
     func load(fresh: Bool = false) {
-        state.isLoading = true
+        state.isLoading = channels.isEmpty
         state.error = nil
         // Beside the channels, not after them.
-        Task { await loadGuide(fresh: fresh) }
+        if fresh || guide.isEmpty { Task { await loadGuide(fresh: fresh) } }
         Task {
             async let groups = try? api.groups(fresh: fresh)
             async let preferences = try? api.preferences()
@@ -63,16 +71,17 @@ final class LiveModel {
             }
             let (own, key) = (await preferences, await provider)
             let isFirst = channels.isEmpty
-            let shown = LiveRules.groups(from: await groups ?? [])
+            let read = await groups
+            let shown = read.map { LiveRules.groups(from: $0) } ?? state.groups
             channels = all
-            recent = own?.recentChannels ?? []
+            if let own { recent = own.recentChannels ?? [] }
             if lastFocused == nil { lastFocused = key.flatMap { own?.lastSelectedTvChannel?[$0] } }
             var next = state
             next.isLoading = false
             next.groups = shown
             // A group picked meanwhile stays; else the account's last one.
             if isFirst || next.group == nil { next.groupId = LiveRules.restoredGroup(key.flatMap { own?.lastSelectedTvGroup?[$0] }, in: shown) }
-            next.favourites = Set(own?.favorites ?? [])
+            if let own { next.favourites = Set(own.favorites ?? []) }
             state = refiltered(next)
         }
     }
@@ -97,9 +106,10 @@ final class LiveModel {
     private func refiltered(_ state: State) -> State {
         var next = state
         let list = LiveRules.channels(channels, in: next.groupId, favourites: next.favourites, recent: recent)
-        guard list.count != visible.count || list != visible else { return next }
+        // Other addresses are used, but nothing on screen is drawn again for them.
+        let looksSame = list.count == visible.count && (list == visible || zip(list, visible).allSatisfy { $0.looks(like: $1) })
         visible = list
-        next.listVersion += 1
+        if !looksSame { next.listVersion += 1 }
         return next
     }
 

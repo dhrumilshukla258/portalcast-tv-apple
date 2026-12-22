@@ -7,7 +7,9 @@ import XCTest
 final class LiveTests: XCTestCase {
     /// As many channels as asked for, in five groups, each with a guide of four programmes.
     private actor Server: HTTPTransport {
-        private let channels: Data
+        private var channels: Data
+        private var hasGroups = true
+        private var hasAccount = true
         private let guide: Data
         private let savesPreferences: Bool
         private(set) var saved: [String] = []
@@ -29,6 +31,12 @@ final class LiveTests: XCTestCase {
             self.savesPreferences = savesPreferences
         }
 
+        /// Started again: other addresses. What it cannot answer yet fails.
+        func restart(hasGroups: Bool, hasAccount: Bool) {
+            channels = Data(String(decoding: channels, as: UTF8.self).replacingOccurrences(of: "m3u8?t=", with: "m3u8?t=new").utf8)
+            (self.hasGroups, self.hasAccount) = (hasGroups, hasAccount)
+        }
+
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             func has(_ part: String) -> Bool { request.url.contains(part) }
             func json(_ text: String) -> HTTPResponse { HTTPResponse(status: 200, body: Data(text.utf8)) }
@@ -39,6 +47,7 @@ final class LiveTests: XCTestCase {
             }
             if has("/api/v2/channels") { return HTTPResponse(status: 200, body: channels) }
             if has("/api/v2/epg/window") { return HTTPResponse(status: 200, headers: ["Content-Type": "application/json"], body: guide) }
+            if (has("/api/v2/groups") && !hasGroups) || (has("/api/user/profile") && !hasAccount) { return HTTPResponse(status: 503) }
             if has("/api/v2/groups") { return json("[" + (0..<5).map { #"{"id":"g\#($0)","title":"Group \#($0)"}"# }.joined(separator: ",") + "]") }
             if has("/api/v2/provider-key") { return json(#"{"providerKey":"p1"}"#) }
             if has("/api/user/profile") {
@@ -83,6 +92,37 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(model.visible.map(\.id), ["c8"], "at once")
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(model.visible.map(\.id), ["c8"])
+    }
+
+    func testTheNewListIsTakenOverWhenThePageShowsAgain() async throws {
+        let server = Server(channels: 20)
+        let api = makeApp(server).portal
+        let model = LiveModel(api: api)
+        model.load()
+        try await wait { !model.state.isLoading }
+        XCTAssertEqual(model.visible[0].cmd, "/live.m3u8?t=1")
+        let version = model.state.listVersion
+        await server.restart(hasGroups: false, hasAccount: false)
+        _ = try await api.channels(fresh: true)
+        _ = try? await api.groups(fresh: true)
+        _ = try? await api.preferences(fresh: true)
+        model.refresh()
+        try await wait { model.visible[0].cmd == "/live.m3u8?t=new1" }
+        XCTAssertEqual(model.state.listVersion, version, "nothing is drawn again for other addresses")
+        XCTAssertEqual(model.state.groups.count, 8, "what cannot be read stays")
+        XCTAssertEqual(model.state.favourites, ["c3", "c8"])
+    }
+
+    func testGroupsThatCouldNotBeReadComeWhenThePageShowsAgain() async throws {
+        let server = Server(channels: 20)
+        await server.restart(hasGroups: false, hasAccount: true)
+        let model = LiveModel(api: makeApp(server).portal)
+        model.load()
+        try await wait { !model.state.isLoading }
+        XCTAssertEqual(model.state.groups.count, 3)
+        await server.restart(hasGroups: true, hasAccount: true)
+        model.refresh()
+        try await wait { model.state.groups.count == 8 }
     }
 
     func testAFavouriteThatIsNotSavedGoesBack() async throws {
