@@ -96,6 +96,23 @@ final class FocusTests: XCTestCase {
         }
     }
 
+    /// Prints what a start costs, three times over, to compare from build to build: from the process's start to Home's
+    /// rows, without the intro, and the memory once their pictures are in.
+    func testWhatAStartCosts() throws {
+        Self.running = nil
+        var seen: [String] = []
+        for _ in 0..<3 {
+            let app = XCUIApplication()
+            app.launchArguments = ["-canned-answers", "-measure-start"]
+            app.launch()
+            let filters = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Filters' AND value CONTAINS 'MB'")).firstMatch
+            XCTAssertTrue(filters.waitForExistence(timeout: 15), "Home never came")
+            seen.append(filters.value as? String ?? "?")
+            app.terminate()
+        }
+        print("MEASURED start to Home, canned answers: \(seen.joined(separator: "; "))")
+    }
+
     func testDownThroughTheRowsAndUpAgain() {
         let app = launch()
         let stops = ["Home", "Movies", "Watching 1", "Alpha 1", "Beta 1", "Person 1", "Gamma 1", "Drama 1", "Crime 1"]

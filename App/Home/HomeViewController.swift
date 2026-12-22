@@ -230,6 +230,9 @@ final class HomeViewController: UIViewController, ShellPage {
         if let gridRow, let row = state.rows.first(where: { $0.id == gridRow }) {
             rowGrid?.show(row.items.filter { !state.hidden.contains(HomeRules.key(of: $0)) })
         }
+        #if DEBUG
+        if !state.isLoading, !rows.isEmpty { Measures.homeIsShown { [weak self] in self?.filtersButton.accessibilityValue = $0 } }
+        #endif
         updatePicker()
         updateNear()
         updateStrips()

@@ -114,6 +114,7 @@ final class LiveTests: XCTestCase {
     /// the list costs. 60 frames a second leave 16.7 ms for everything.
     func testTenThousandChannelsScroll() async throws {
         let app = makeApp(Server(channels: 10_000))
+        let before = Measures.megabytes
         let page = LivePage(app: app, server: "http://tv.example.com")
         let clock = ContinuousClock()
         let start = clock.now
@@ -122,6 +123,9 @@ final class LiveTests: XCTestCase {
         try await wait { page.model.visible.count == 10_000 && !page.model.guide.isEmpty }
         let loaded = clock.now - start
         page.list.layoutIfNeeded()
+        try await Task.sleep(for: .seconds(1))
+        let open = Measures.megabytes
+        print("MEASURED Live TV, 10,000 channels with guide: open after \(loaded), \(open) MB, of them \(((open - before) * 10).rounded() / 10) MB for it")
         try keepPicture(of: window, "live", in: self)
 
         var cells = Set<ObjectIdentifier>()

@@ -283,3 +283,10 @@ Append only: what, why, how it was checked.
 - The same logo, times and tone as on Android and the web, moved by Core Animation. The app is built once the logo is
   still (1.3 s); any key skips the rest. The tone is the project's own (portalcast-tv-android tools/gen_intro_tone.py).
   With Reduce Motion the app opens at once. **Not compiled yet.**
+
+## 2026-12-22: start and memory, measured
+
+- Two lines in every tvos job's log, found by "MEASURED": the start to Home's rows with canned answers (from the process's
+  start, without the intro, three times) with the memory after it, and Live TV with 10,000 channels: time to open and
+  memory. A debug build in the simulator: good for comparing builds, not for what an Apple TV does. No limits are set, as
+  no numbers are there yet. **Not compiled yet.**
