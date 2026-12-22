@@ -15,6 +15,8 @@ enum Card: Hashable {
 class CardCell: UICollectionViewCell {
     let card = UIView()
     let label = UILabel()
+    /// A smaller line under the title, where there is one.
+    let detail = UILabel()
     var focusScale: CGFloat { CGFloat(Design.posterFocusScale) }
     var restingBorder: UIColor { UIColor(FixedColor.glassBorder) }
 
@@ -25,8 +27,10 @@ class CardCell: UICollectionViewCell {
         card.clipsToBounds = true
         card.layer.cornerRadius = Layout.points(Design.cardRadius)
         card.layer.cornerCurve = .continuous
+        detail.font = .app(.bodySmall)
         contentView.addSubview(card)
         contentView.addSubview(label)
+        contentView.addSubview(detail)
         isAccessibilityElement = true
         accessibilityTraits = .button
     }
@@ -55,6 +59,7 @@ class CardCell: UICollectionViewCell {
         card.layer.borderWidth = Layout.points(isFocused ? Design.cardRing : 1)
         card.transform = isFocused ? CGAffineTransform(scaleX: focusScale, y: focusScale) : .identity
         label.textColor = UIColor(isFocused ? palette.text : palette.textMuted)
+        detail.textColor = UIColor(palette.textMuted)
     }
 
     /// Called after `show`, and when the row comes near or goes far away.
@@ -97,9 +102,19 @@ final class PosterCell: CardCell {
         updateLook()
     }
 
-    func show(_ item: MediaItem, server: String?) {
+    /// What a poster of this width takes with its texts.
+    static func height(width: CGFloat, hasDetail: Bool) -> CGFloat {
+        let texts = TextSize.bodyMedium.lineHeight + (hasDetail ? TextSize.bodySmall.lineHeight : 0)
+        return (width * 1.5 + gap(under: width * 1.5) + Layout.points(texts)).rounded(.up)
+    }
+
+    /// Under the poster as large as it gets, so that it never covers its title.
+    private static func gap(under height: CGFloat) -> CGFloat { Layout.points(8) + height * CGFloat(Design.posterFocusScale - 1) / 2 }
+
+    func show(_ item: MediaItem, server: String?, detail line: String? = nil) {
         self.item = item
         self.server = server
+        detail.text = line
         label.text = item.displayTitle
         missing.text = item.displayTitle
         missing.textColor = UIColor(Theme.current.palette.textMuted)
@@ -157,9 +172,8 @@ final class PosterCell: CardCell {
             channelName.frame = CGRect(x: edge, y: edge, width: min(size.width, width - 2 * edge), height: size.height)
             channelGround.frame = channelName.frame
         }
-        // Under the poster as large as it gets, so that it never covers its title.
-        let gap = Layout.points(8) + height * CGFloat(Design.posterFocusScale - 1) / 2
-        label.frame = CGRect(x: 0, y: height + gap, width: width, height: Layout.points(TextSize.bodyMedium.lineHeight))
+        label.frame = CGRect(x: 0, y: height + Self.gap(under: height), width: width, height: Layout.points(TextSize.bodyMedium.lineHeight))
+        detail.frame = CGRect(x: 0, y: label.frame.maxY, width: width, height: Layout.points(TextSize.bodySmall.lineHeight))
     }
 }
 
@@ -168,7 +182,6 @@ final class WideCell: CardCell {
     private let art = RemoteImageView(frame: .zero)
     private let track = UIView()
     private let bar = UIView()
-    private let detail = UILabel()
     private var entry: ContinueEntry?
     private var server: String?
 
@@ -180,9 +193,7 @@ final class WideCell: CardCell {
         art.clipsToBounds = true
         track.backgroundColor = UIColor(white: 1, alpha: 0.2)
         label.font = .app(.bodyMedium, .medium)
-        detail.font = .app(.bodySmall)
         for v in [art, track, bar] as [UIView] { card.addSubview(v) }
-        contentView.addSubview(detail)
         updateLook()
     }
 
@@ -207,7 +218,6 @@ final class WideCell: CardCell {
         super.updateLook()
         let palette = Theme.current.palette
         bar.backgroundColor = UIColor(palette.primary)
-        detail.textColor = UIColor(palette.textMuted)
         label.textColor = UIColor(palette.text).withAlphaComponent(isFocused ? 1 : 0.9)
     }
 
@@ -244,6 +254,7 @@ final class FaceCell: CardCell {
         arrow.contentMode = .scaleAspectFit
         label.font = .app(.bodySmall)
         label.textAlignment = .center
+        detail.textAlignment = .center
         for v in [initials, arrow, art] as [UIView] { card.addSubview(v) }
         updateLook()
     }
@@ -275,6 +286,7 @@ final class FaceCell: CardCell {
         initials.frame = card.bounds
         arrow.frame = card.bounds.insetBy(dx: side / 3, dy: side / 3)
         label.frame = CGRect(x: 0, y: side + Layout.points(8), width: side, height: Layout.points(TextSize.bodySmall.lineHeight))
+        detail.frame = label.frame.offsetBy(dx: 0, dy: label.frame.height)
     }
 }
 

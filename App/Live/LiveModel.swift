@@ -64,12 +64,12 @@ final class LiveModel {
             let shown = LiveRules.groups(from: await groups ?? [])
             channels = all
             recent = own?.recentChannels ?? []
-            if lastFocused == nil { lastFocused = own?.lastSelectedTvChannel?[key] }
+            if lastFocused == nil { lastFocused = key.flatMap { own?.lastSelectedTvChannel?[$0] } }
             var next = state
             next.isLoading = false
             next.groups = shown
             // A group picked meanwhile stays; else the account's last one.
-            if isFirst || next.group == nil { next.groupId = LiveRules.restoredGroup(own?.lastSelectedTvGroup?[key], in: shown) }
+            if isFirst || next.group == nil { next.groupId = LiveRules.restoredGroup(key.flatMap { own?.lastSelectedTvGroup?[$0] }, in: shown) }
             next.favourites = Set(own?.favorites ?? [])
             state = refiltered(next)
         }

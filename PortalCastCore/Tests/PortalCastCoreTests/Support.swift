@@ -70,6 +70,10 @@ enum Sample {
     }
 
     static func client(_ fake: FakeServer, session: Session? = Sample.session(), server: String? = Sample.server) -> ApiClient {
+        client(over: fake, session: session, server: server)
+    }
+
+    static func client(over fake: any HTTPTransport, session: Session? = Sample.session(), server: String? = Sample.server) -> ApiClient {
         let storage = MemoryStorage(server: server, session: session)
         let keeper = SessionKeeper(storage: storage, transport: fake, userAgent: "test", now: { start })
         return ApiClient(keeper: keeper, transport: fake, userAgent: "test")

@@ -196,6 +196,37 @@ final class FocusTests: XCTestCase {
         leaveRunning(app)
     }
 
+    /// A recent search, its results, and back up to the field.
+    func testSearchAndItsResults() {
+        let app = launch()
+        press(.right, times: 3)
+        expectFocus("Search", in: app)
+        Thread.sleep(forTimeInterval: 1)
+        press(.down, times: 2)
+        expectFocus("All", in: app)
+        press(.down)
+        expectFocus("found", in: app)
+        press(.select)
+        Thread.sleep(forTimeInterval: 1)
+        // The recent ones went, and with them what had focus.
+        expectFocus("Found 1", in: app)
+        press(.right, times: 6)
+        expectFocus("Found 7", in: app)
+        keepScreen("search")
+        press(.up)
+        expectFocus("All", in: app)
+        press(.right)
+        press(.select)
+        press(.down)
+        expectFocus("Found 1", in: app)
+        press(.down)
+        expectFocus("Found 7", in: app)
+        press(.up)
+        expectFocus("Found 1", in: app)
+        press(.up)
+        expectFocus("Movies (10)", in: app)
+    }
+
     func testDownFromLiveTVReachesTheChannels() {
         let app = launch()
         press(.right)

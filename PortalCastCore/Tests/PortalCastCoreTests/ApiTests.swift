@@ -193,6 +193,35 @@ final class ApiTests: XCTestCase {
         XCTAssertTrue(changes.isEmpty, "a list that could not be read is not replaced")
     }
 
+    func testChangesOfTheAccountGoOneAfterTheOther() async throws {
+        actor Account {
+            var favourites: [String] = []
+            func set(_ list: [String]) { favourites = list }
+        }
+        let account = Account()
+        let transport = SlowAccount(read: { await account.favourites }, write: { await account.set($0) })
+        let api = PortalApi(client: Sample.client(over: transport))
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for n in 1...5 { group.addTask { _ = try await api.toggleFavourite("c\(n)") } }
+            try await group.waitForAll()
+        }
+        let all = await account.favourites
+        XCTAssertEqual(all.sorted(), ["c1", "c2", "c3", "c4", "c5"], "none undoes another")
+    }
+
+    func testAnUnknownProviderLeavesTheMapsAlone() async throws {
+        let fake = FakeServer { request in
+            if request.url.contains("provider-key") { return .json("{}", status: 500) }
+            return request.method == "PUT" ? .json("{}") : .json(#"{"id":1,"email":"a@example.com","preferences":{"lastSelectedTvChannel":{"p0":"9"}}}"#)
+        }
+        await PortalApi(client: Sample.client(fake)).remember(channel: "1", group: "g")
+        let sent = await fake.requests.last { $0.method == "PUT" }?.body
+        let change = try JSONDecoder().decode(Preferences.self, from: XCTUnwrap(sent))
+        XCTAssertEqual(change.recentChannels, ["1"])
+        XCTAssertNil(change.lastSelectedTvChannel)
+        XCTAssertNil(change.lastSelectedTvGroup)
+    }
+
     /// Measured, as this many are real: 10,000 channels with eight programmes each.
     func testALargeGuideIsReadQuickly() throws {
         let channels = (0..<10_000).map { c in
@@ -270,5 +299,22 @@ final class PairingTests: XCTestCase {
         XCTAssertEqual(state, SessionState(server: "http://tv.example.com:3000", session: nil))
         let bad = await apiError { try await AccountApi(client: client).connect(to: " ") }
         XCTAssertEqual(bad, .noServer)
+    }
+}
+
+/// An account whose answers take a moment, so that changes that overlap would show.
+private struct SlowAccount: HTTPTransport {
+    let read: @Sendable () async -> [String]
+    let write: @Sendable ([String]) async -> Void
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        if request.method == "PUT", let body = request.body {
+            await write(try JSONDecoder().decode(Preferences.self, from: body).favorites ?? [])
+            return .json("{}")
+        }
+        let now = await read()
+        try await Task.sleep(for: .milliseconds(5))
+        let list = now.map { "\"\($0)\"" }.joined(separator: ",")
+        return .json(#"{"id":1,"email":"a@example.com","preferences":{"favorites":[\#(list)]}}"#)
     }
 }

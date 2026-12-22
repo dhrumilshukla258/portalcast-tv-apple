@@ -207,6 +207,43 @@ public struct PersonHit: Codable, Equatable, Hashable, Sendable, Identifiable {
     }
 }
 
+extension PersonHit {
+    /// "Actor · 12 titles".
+    public var line: String? {
+        [knownFor?.nonBlank, titles > 0 ? "\(titles) \(titles == 1 ? "title" : "titles")" : nil].compactMap { $0 }.joined(separator: " · ").nonBlank
+    }
+}
+
+/// The person a query clearly names, with their best-known titles.
+public struct FeaturedPerson: Decodable, Equatable, Sendable {
+    public var id: Int
+    public var name: String
+    public var credits: [MediaItem]
+
+    enum CodingKeys: String, CodingKey { case id, name, credits }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = c.text(.name) ?? ""
+        credits = c.list(.credits)
+    }
+}
+
+/// `GET /api/v2/search/people`.
+public struct PeopleSearch: Decodable, Sendable {
+    public var people: [PersonHit]
+    public var featured: FeaturedPerson?
+
+    enum CodingKeys: String, CodingKey { case people, featured }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        people = c.list(.people)
+        featured = c.object(.featured)
+    }
+}
+
 public struct PeoplePage: Decodable, Sendable {
     public var data: [PersonHit]
     public var total: Int

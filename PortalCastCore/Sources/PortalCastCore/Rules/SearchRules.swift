@@ -13,6 +13,14 @@ public enum SearchRules {
         public let title: String
         public var versions: [MediaItem]
 
+        /// The first version under the title's clean name.
+        public var display: MediaItem {
+            var item = versions.first ?? MediaItem()
+            item.title = title
+            item.name = title
+            return item
+        }
+
         /// "3 versions", else the year.
         public var label: String? { versions.count > 1 ? "\(versions.count) versions" : versions.first?.displayYear }
     }

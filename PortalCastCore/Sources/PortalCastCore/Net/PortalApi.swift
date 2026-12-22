@@ -4,6 +4,7 @@ import Foundation
 public struct PortalApi: Sendable {
     let client: ApiClient
     let cache: AnswerCache
+    private let changes = ChangeQueue()
 
     public init(client: ApiClient, cache: AnswerCache = AnswerCache()) {
         self.client = client
@@ -89,6 +90,21 @@ public struct PortalApi: Sendable {
         let page = try await ask(first)
         if !page.data.isEmpty || first == ChannelGroup.allId { return (page, first) }
         return (try await ask(ChannelGroup.allId), ChannelGroup.allId)
+    }
+
+    // MARK: Search
+
+    public enum Shelf: Sendable { case movies, series }
+
+    /// Every category at once, 14 a page.
+    public func search(_ query: String, in shelf: Shelf, page: Int) async throws -> Paged<MediaItem> {
+        try await client.get(shelf == .movies ? "/api/v2/movies" : "/api/v2/series", [
+            ("category", ChannelGroup.allId), ("page", String(page)), ("search", query), ("pageAtaTime", "1"),
+        ])
+    }
+
+    public func searchPeople(_ query: String) async throws -> PeopleSearch {
+        try await client.get("/api/v2/search/people", [("q", query), ("limit", "30")])
     }
 
     // MARK: A title's page
@@ -241,38 +257,50 @@ public struct PortalApi: Sendable {
         return try await client.send("GET", "/api/v2/epg").body
     }
 
-    /// Which provider's channels these are: the account keeps its last channel per provider.
-    public func providerKey() async -> String {
+    /// Which provider's channels these are: the account keeps its last channel per provider. nil when it
+    /// cannot be told now; a server too old for the question has the usual one.
+    public func providerKey() async -> String? {
         struct Answer: Decodable, Sendable { let providerKey: String? }
-        let key = try? await cache.value("provider-key", owner: await owner()) {
-            try await client.get("/api/v2/provider-key", as: Answer.self).providerKey?.nonBlank ?? "stalker_unknown"
+        let usual = "stalker_unknown"
+        return try? await cache.value("provider-key", owner: await owner()) {
+            do {
+                return try await client.get("/api/v2/provider-key", as: Answer.self).providerKey?.nonBlank ?? usual
+            } catch ApiError.http(let status, _, _) where status == 404 {
+                return usual
+            }
         }
-        return key ?? "stalker_unknown"
     }
 
     /// The favourites after it. The list is sent whole.
     public func toggleFavourite(_ channel: String) async throws -> [String] {
-        let now = try await preferences(fresh: true).favorites ?? []
-        var change = Preferences()
-        change.favorites = now.contains(channel) ? now.filter { $0 != channel } : now + [channel]
-        return try await update(change).favorites ?? change.favorites ?? []
+        try await changePreferences { own in
+            let now = own.favorites ?? []
+            var change = Preferences()
+            change.favorites = now.contains(channel) ? now.filter { $0 != channel } : now + [channel]
+            return change
+        }.favorites ?? []
     }
 
     /// A channel was opened: the account's recent ones, its last channel and group. Nothing waits
     /// for it, and nothing is said when it fails. Without the account's own lists nothing is sent:
     /// a list is replaced whole, and the others in it would be gone.
     public func remember(channel: String, group: String?) async {
-        guard !channel.isBlank, let own = try? await preferences(fresh: true) else { return }
+        if channel.isBlank { return }
+        // Not known: the maps are left alone rather than given another provider's entry.
         let key = await providerKey()
-        func with(_ map: [String: String]?, _ key: String, _ value: String) -> [String: String] {
-            (map ?? [:]).merging([key: value]) { _, new in new }
+        _ = try? await changePreferences { own in
+            func with(_ map: [String: String]?, _ key: String, _ value: String) -> [String: String] {
+                (map ?? [:]).merging([key: value]) { _, new in new }
+            }
+            var change = Preferences()
+            change.recentChannels = LiveRules.recent(own.recentChannels ?? [], playing: channel)
+            if let key {
+                change.lastSelectedTvChannel = with(own.lastSelectedTvChannel, key, channel)
+                if let group = group?.nonBlank { change.lastSelectedTvGroup = with(own.lastSelectedTvGroup, key, group) }
+            }
+            change.lastSelectedCategory = with(own.lastSelectedCategory, "lastPlayedTvChannelId", channel)
+            return change
         }
-        var change = Preferences()
-        change.recentChannels = LiveRules.recent(own.recentChannels ?? [], playing: channel)
-        change.lastSelectedTvChannel = with(own.lastSelectedTvChannel, key, channel)
-        if let group = group?.nonBlank { change.lastSelectedTvGroup = with(own.lastSelectedTvGroup, key, group) }
-        change.lastSelectedCategory = with(own.lastSelectedCategory, "lastPlayedTvChannelId", channel)
-        _ = try? await update(change)
     }
 
     // MARK: Progress
@@ -313,6 +341,13 @@ public struct PortalApi: Sendable {
         }
     }
 
+    /// Changes a list or a map of the account's: read, changed and sent whole, one change after the
+    /// other, so that none undoes the one before.
+    @discardableResult
+    public func changePreferences(_ change: @escaping @Sendable (Preferences) -> Preferences) async throws -> Preferences {
+        try await changes.run { try await update(change(try await preferences(fresh: true))) }
+    }
+
     /// Sends the keys that are set; the answer is all of them.
     @discardableResult
     public func update(_ change: Preferences) async throws -> Preferences {
@@ -321,5 +356,20 @@ public struct PortalApi: Sendable {
         let all = try ApiClient.decode(response, as: PreferencesAnswer.self).preferences ?? own.merged(with: change)
         await cache.put(all, for: "preferences", owner: await owner())
         return all
+    }
+}
+
+/// Runs one piece of work after the other.
+private actor ChangeQueue {
+    private var last: Task<Void, Never>?
+
+    func run<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        let before = last
+        let task = Task<T, any Error> {
+            await before?.value
+            return try await work()
+        }
+        last = Task { _ = try? await task.value }
+        return try await task.value
     }
 }

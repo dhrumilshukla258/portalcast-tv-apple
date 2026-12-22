@@ -37,10 +37,14 @@ struct CannedServer: HTTPTransport {
             body = #"{"genres":[{"value":"Drama","count":10},{"value":"Crime","count":10}]}"#
         case "/api/v2/discover/variants":
             body = value("id") == "movie_Alpha-3" ? Self.twoVersions : #"{"variants":[]}"#
+        case "/api/v2/series" where value("search") != nil:
+            body = #"{"data":[],"total_items":0}"#
         case "/api/v2/series" where value("seasonId") != nil:
             body = #"{"data":[{"id":"e1","name":"Episode 1. Part 1"},{"id":"e2","name":"Episode 2. Part 2"},{"id":"e3","name":"Episode 3. Part 3"}],"total_items":3}"#
         case "/api/v2/series":
             body = #"{"data":[{"id":"s1","name":"Season 1"},{"id":"s2","name":"Season 2"}]}"#
+        case "/api/v2/movies" where value("search") != nil:
+            body = #"{"data":\#(Self.titles("Found")),"total_items":10}"#
         case "/api/v2/movies":
             body = #"{"data":[{"id":"file","name":"1080p"}]}"#
         case "/api/v2/people":
@@ -57,7 +61,7 @@ struct CannedServer: HTTPTransport {
         case "/api/user/hidden":
             body = #"{"ids":[]}"#
         case "/api/user/profile":
-            body = #"{"id":1,"email":"tv@example.com"}"#
+            body = #"{"id":1,"email":"tv@example.com","preferences":{"recentSearches":["found"]}}"#
         default:
             return HTTPResponse(status: 404, body: Data(#"{"error":"Not Found"}"#.utf8))
         }

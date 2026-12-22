@@ -165,7 +165,11 @@ final class ShellViewController: UIViewController {
             page.onOpenCast = { [weak self] in self?.open(Copy.Home.cast, nil) }
             return page
         case .live: return LivePage(app: app, server: server)
-        case .sports, .search, .mylist, .people:
+        case .search:
+            return SearchPage(app: app, server: server, onOpen: { [weak self] in self?.open($0) }, onOpenPerson: { [weak self] in
+                self?.open($0.name, $0.knownFor)
+            })
+        case .sports, .mylist, .people:
             return PagePlaceholder(title: tab.title)
         }
     }

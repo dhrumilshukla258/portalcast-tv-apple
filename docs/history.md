@@ -166,3 +166,11 @@ Append only: what, why, how it was checked.
   test's app never told the outbox whose rows it holds, as the real one does at its start, so nothing was kept.
   The runner opens its apps like the real one now. "Signed out: it goes" had passed only because of this.
 - A guide of 7.4 MB with 10,000 channels is read in 1.37 s, in a debug build on a Mac.
+
+## 2026-12-22: Search
+
+- The field, a filter with its counts, the recent ones, and the results: under "All" a row of each kind, else a
+  grid or a list. One collection view, its cells those of Home and Live TV.
+- As Android since today: changes of the account's lists go one after the other, and a provider that is not known
+  leaves the maps per provider alone.
+- **Not compiled yet.**

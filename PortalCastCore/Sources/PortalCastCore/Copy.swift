@@ -96,6 +96,14 @@ public enum Copy {
         public static func couldNotOpen(_ title: String, _ why: String) -> String { "Couldn't open \"\(title)\": \(why)" }
     }
 
+    public enum Search {
+        public static let field = "Search"
+        public static let hint = "Movies, series, actors, channels…"
+        public static let start = "Search every category at once. Press OK on the field to type."
+        public static let recent = "Recent searches"
+        public static let searching = "Searching…"
+    }
+
     public enum Live {
         public static let noFavourites = "No favourites yet. Hold OK on a channel to add it."
         public static let noRecent = "Channels you watch will show up here."
