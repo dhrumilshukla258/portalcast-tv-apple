@@ -11,6 +11,8 @@ final class ShellViewController: UIViewController {
     private let bar = UIView()
     private let content = UIView()
     private let notice = PillLabel()
+    private let offline = PillLabel()
+    private let watch: IptvWatch
     private var tabs: [HomeTab: TabButton] = [:]
     private let settings = TabButton(title: "Settings", symbolName: "gearshape.fill")
     private var pages: [HomeTab: any ShellPage] = [:]
@@ -42,6 +44,7 @@ final class ShellViewController: UIViewController {
     init(app: AppEnvironment, server: String?) {
         self.app = app
         self.server = server
+        watch = IptvWatch(api: app.portal, status: app.iptv)
         current = app.defaults.string(forKey: Self.lastTabKey).flatMap(HomeTab.init(rawValue:)) ?? .discover
         super.init(nibName: nil, bundle: nil)
     }
@@ -79,9 +82,19 @@ final class ShellViewController: UIViewController {
         notice.clipsToBounds = true
         notice.isHidden = true
 
+        offline.text = Copy.iptvOffline
+        offline.font = .app(.labelLarge, .medium)
+        offline.textColor = .white
+        offline.backgroundColor = UIColor(FixedColor.offlineBanner)
+        offline.padding = UIEdgeInsets(top: Layout.points(8), left: Layout.points(16), bottom: Layout.points(8), right: Layout.points(16))
+        offline.layer.cornerRadius = Layout.points(10)
+        offline.clipsToBounds = true
+        NotificationCenter.default.addObserver(self, selector: #selector(updateOffline), name: .iptvChanged, object: nil)
+        updateOffline()
+
         for v in [row, settings] { bar.addSubview(v) }
-        for v in [content, bar, notice] { view.addSubview(v) }
-        for v in [row, settings, bar, content, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [content, bar, offline, notice] { view.addSubview(v) }
+        for v in [row, settings, bar, content, offline, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
         let page: UIView = view
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: page.topAnchor),
@@ -98,6 +111,8 @@ final class ShellViewController: UIViewController {
             content.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             content.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            offline.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            offline.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: Layout.points(8)),
             notice.centerXAnchor.constraint(equalTo: page.centerXAnchor),
             notice.bottomAnchor.constraint(equalTo: page.bottomAnchor, constant: -Layout.points(40)),
         ])
@@ -121,6 +136,9 @@ final class ShellViewController: UIViewController {
         view.addGestureRecognizer(back)
         showPage()
     }
+
+    /// The internet is down: the library still plays.
+    @objc private func updateOffline() { offline.isHidden = !IptvOffline.isOn }
 
     // MARK: Tabs
 
@@ -281,8 +299,14 @@ final class ShellViewController: UIViewController {
 
     // MARK: Focus
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        watch.stop()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        watch.start()
         Task { [weak self] in
             // The system moves it by itself, a moment later.
             try? await Task.sleep(for: .milliseconds(150))

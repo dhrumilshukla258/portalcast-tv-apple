@@ -19,6 +19,12 @@ public struct PortalApi: Sendable {
         }
     }
 
+    /// "online" or "offline"; asked for only when no other answer has told it for a while.
+    public func iptvHealth() async throws -> String? {
+        struct Answer: Decodable, Sendable { let iptv: String? }
+        return try await client.get("/api/v2/health/iptv", as: Answer.self).iptv
+    }
+
     // MARK: Home and Discover
 
     /// The viewer's own rows. An older server has none (404): then `recommendations`.

@@ -253,6 +253,7 @@ private struct RoundPhoto: View {
 struct PosterTile: View {
     let item: MediaItem
     let server: String?
+    @State private var isOffline = IptvOffline.isOn
 
     var body: some View {
         let width = Layout.points(118)
@@ -265,5 +266,7 @@ struct PosterTile: View {
         .foregroundStyle(Color(Theme.current.palette.text))
         .frame(width: width)
         .padding(Layout.points(4))
+        .opacity(isOffline && item.localBadge == nil ? IptvOffline.dimmed : 1)
+        .onReceive(NotificationCenter.default.publisher(for: .iptvChanged)) { _ in isOffline = IptvOffline.isOn }
     }
 }

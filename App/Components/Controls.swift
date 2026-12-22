@@ -209,15 +209,16 @@ final class LineLabel: UILabel {
 
 /// Text on a small filled ground.
 final class PillLabel: UILabel {
-    private let insets = UIEdgeInsets(
-        top: Layout.points(3), left: Layout.points(7), bottom: Layout.points(3), right: Layout.points(7)
-    )
+    /// Around the text.
+    var padding = UIEdgeInsets(top: Layout.points(3), left: Layout.points(7), bottom: Layout.points(3), right: Layout.points(7)) {
+        didSet { invalidateIntrinsicContentSize() }
+    }
 
-    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: padding)) }
 
     override var intrinsicContentSize: CGSize {
         let size = super.intrinsicContentSize
-        return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)
+        return CGSize(width: size.width + padding.left + padding.right, height: size.height + padding.top + padding.bottom)
     }
 }
 

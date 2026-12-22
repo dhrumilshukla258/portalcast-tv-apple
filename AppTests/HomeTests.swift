@@ -132,6 +132,38 @@ final class HomeTests: XCTestCase {
         XCTAssertNil(gone)
     }
 
+    /// The server's answers say that the provider is away: a banner, the provider's titles dimmed, the library's not.
+    func testIptvOffline() async throws {
+        struct Offline: HTTPTransport {
+            let server: Server
+            let status: String
+            func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+                var answer = try await server.send(request)
+                answer.headers["x-iptv"] = status
+                return answer
+            }
+        }
+        defer { IptvOffline.set(false) }
+        var answers = Self.picturedAnswers
+        answers["/api/v2/home"] = answers["/api/v2/home"]?.replacingOccurrences(of: #""name":"Night Train""#, with: #""is_local":"1","name":"Night Train""#)
+        let storage = CannedServer.Viewer()
+        let app = AppEnvironment(storage: storage, transport: Offline(server: Server(answers), status: "offline"), defaults: CannedServer.freshDefaults())
+        let shell = ShellViewController(app: app, server: "http://tv.example.com")
+        let window = try makeWindow(showing: shell)
+        defer { window.isHidden = true }
+        try await wait { IptvOffline.isOn }
+        try await Task.sleep(for: .seconds(1))
+        func all<T: UIView>(_ type: T.Type, in view: UIView) -> [T] { view.subviews.flatMap { ($0 as? T).map { [$0] } ?? all(type, in: $0) } }
+        XCTAssertEqual(all(PillLabel.self, in: shell.view).filter { $0.text == Copy.iptvOffline && !$0.isHidden }.count, 1)
+        let posters = all(PosterCell.self, in: shell.view)
+        func alpha(_ name: String) -> CGFloat? { posters.first { $0.label.text == name }?.contentView.alpha }
+        XCTAssertEqual(alpha("The Film") ?? 0, 0.35, accuracy: 0.01)
+        XCTAssertEqual(alpha("Night Train"), 1)
+        try keepPicture(of: window, "iptv-offline", in: self)
+        IptvOffline.set(false)
+        XCTAssertEqual(alpha("The Film"), 1)
+    }
+
     /// Set on one page, taken over by the next one with the genre's other name; Movies knows no channels.
     func testFiltersGoFromPageToPage() async throws {
         let server = Server(Self.answers)

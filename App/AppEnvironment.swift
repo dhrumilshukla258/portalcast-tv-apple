@@ -23,6 +23,7 @@ final class AppEnvironment {
     let watched: WatchReporter
     /// Of Home, Movies and Series together.
     let filters = SharedFilter()
+    let iptv = IptvStatus()
     /// The last Home, for the next start; nil keeps none.
     let homes: SavedHomes?
     private let userAgent: String
@@ -40,7 +41,10 @@ final class AppEnvironment {
         )
         keeper = SessionKeeper(storage: storage, transport: transport, userAgent: userAgent)
         if let folder { homes = SavedHomes(folder: folder, keeper: keeper) } else { homes = nil }
-        let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent)
+        let client = ApiClient(keeper: keeper, transport: transport, userAgent: userAgent) { [iptv] answer in
+            guard let value = answer.headers["x-iptv"], iptv.report(value) else { return }
+            Task { @MainActor in IptvOffline.set(iptv.isOffline) }
+        }
         account = AccountApi(client: client)
         portal = PortalApi(client: client)
         let choice = DirectLive(defaults: defaults)

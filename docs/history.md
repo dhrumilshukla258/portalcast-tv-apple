@@ -295,3 +295,8 @@ Append only: what, why, how it was checked.
 
 - After a refused email sign-in the page says that the code works without one, and focus is on Sign in, right above the
   code's button. Not for other errors. **Not compiled yet.**
+
+## 2026-12-22: IPTV is offline
+
+- The banner under the tabs and the provider's posters at 35 %, as the server's answers say (`X-IPTV`). The server is asked
+  only after five quiet minutes with the tabs on screen. **Not compiled yet.**

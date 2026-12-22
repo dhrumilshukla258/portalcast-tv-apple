@@ -98,8 +98,14 @@ final class PosterCell: CardCell {
         badge.layer.cornerCurve = .continuous
         badge.clipsToBounds = true
         channel.onResize = { [weak self] in self?.setNeedsLayout() }
+        NotificationCenter.default.addObserver(self, selector: #selector(updateDimming), name: .iptvChanged, object: nil)
         for v in [missing, art, channel, badge] as [UIView] { card.addSubview(v) }
         updateLook()
+    }
+
+    /// A title that cannot be played now. People are never dimmed.
+    @objc private func updateDimming() {
+        contentView.alpha = IptvOffline.isOn && item != nil && item?.localBadge == nil ? IptvOffline.dimmed : 1
     }
 
     /// What a poster of this width takes with its texts.
@@ -133,12 +139,14 @@ final class PosterCell: CardCell {
             badge.backgroundColor = UIColor(white: 0, alpha: 0.6)
         }
         badge.isHidden = item.localBadge == nil && item.badgeRating == nil
+        updateDimming()
         setNeedsLayout()
     }
 
     /// A person in a poster's place: photo, name, "Actor · 112".
     func show(person: PersonHit, server: String?) {
         item = nil
+        updateDimming()
         label.text = person.name
         missing.text = person.initials
         missing.textColor = UIColor(Theme.current.palette.textMuted)
