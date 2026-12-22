@@ -79,7 +79,7 @@ final class ChannelCell: UICollectionViewCell {
     private let heart = UIImageView(image: UIImage(systemName: "heart.fill"))
     private let now = UILabel()
     private let bar = ProgressLine(frame: .zero)
-    private let next = UILabel()
+    private let nextProgramme = UILabel()
     private var nameWidth: CGFloat = 0
 
     override init(frame: CGRect) {
@@ -95,11 +95,11 @@ final class ChannelCell: UICollectionViewCell {
         name.textColor = UIColor(palette.text)
         now.font = .app(.bodySmall)
         now.textColor = UIColor(palette.text).withAlphaComponent(0.85)
-        next.font = .app(.bodySmall)
-        next.textColor = UIColor(palette.textMuted)
+        nextProgramme.font = .app(.bodySmall)
+        nextProgramme.textColor = UIColor(palette.textMuted)
         heart.tintColor = UIColor(palette.error)
         heart.contentMode = .scaleAspectFit
-        for v in [number, logo, name, heart, now, bar, next] as [UIView] { contentView.addSubview(v) }
+        for v in [number, logo, name, heart, now, bar, nextProgramme] as [UIView] { contentView.addSubview(v) }
         updateLook()
     }
 
@@ -127,9 +127,9 @@ final class ChannelCell: UICollectionViewCell {
         now.isHidden = programmes.now == nil
         bar.isHidden = programmes.now == nil
         bar.fraction = programmes.now?.progress(at: nowMs) ?? 0
-        next.text = programmes.next.map { LiveRules.nextLine(of: $0, use24h: GuideClock.uses24h) }
-        next.isHidden = programmes.next == nil
-        accessibilityValue = [now.text, next.text].compactMap { $0 }.joined(separator: ", ")
+        nextProgramme.text = programmes.next.map { LiveRules.nextLine(of: $0, use24h: GuideClock.uses24h) }
+        nextProgramme.isHidden = programmes.next == nil
+        accessibilityValue = [now.text, nextProgramme.text].compactMap { $0 }.joined(separator: ", ")
         setNeedsLayout()
     }
 
@@ -144,7 +144,7 @@ final class ChannelCell: UICollectionViewCell {
         let (nameHeight, line) = (Layout.points(24), Layout.points(16))
         var block = nameHeight
         if !now.isHidden { block += Layout.points(2) + line }
-        if !next.isHidden { block += Layout.points(3) + line }
+        if !nextProgramme.isHidden { block += Layout.points(3) + line }
         var y = (height - block) / 2
         let heartSpace = heart.isHidden ? 0 : Layout.points(20)
         let nameShown = min(nameWidth, width - heartSpace)
@@ -158,7 +158,7 @@ final class ChannelCell: UICollectionViewCell {
             bar.frame = CGRect(x: left + width - barWidth, y: y + (line - Layout.points(4)) / 2, width: barWidth, height: Layout.points(4))
             y += line
         }
-        if !next.isHidden { next.frame = CGRect(x: left, y: y + Layout.points(3), width: width, height: line) }
+        if !nextProgramme.isHidden { nextProgramme.frame = CGRect(x: left, y: y + Layout.points(3), width: width, height: line) }
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

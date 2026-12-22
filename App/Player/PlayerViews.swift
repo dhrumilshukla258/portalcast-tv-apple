@@ -169,7 +169,7 @@ final class LiveBanner: UIView {
     private let hint = UILabel()
     private let now = UILabel()
     private let bar = ProgressLine(frame: .zero)
-    private let next = UILabel()
+    private let nextProgramme = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -191,9 +191,9 @@ final class LiveBanner: UIView {
         top.alignment = .center
         now.font = .app(.bodyLarge)
         now.textColor = UIColor(palette.text)
-        next.font = .app(.bodyMedium)
-        next.textColor = UIColor(palette.textMuted)
-        let column = UIStackView(arrangedSubviews: [top, facts, hint, now, bar, next])
+        nextProgramme.font = .app(.bodyMedium)
+        nextProgramme.textColor = UIColor(palette.textMuted)
+        let column = UIStackView(arrangedSubviews: [top, facts, hint, now, bar, nextProgramme])
         column.axis = .vertical
         column.setCustomSpacing(Layout.points(8), after: hint)
         column.setCustomSpacing(Layout.points(6), after: now)
@@ -217,8 +217,8 @@ final class LiveBanner: UIView {
         now.isHidden = programmes.now == nil
         bar.isHidden = programmes.now == nil
         bar.fraction = programmes.now?.progress(at: nowMs) ?? 0
-        next.text = programmes.next.map { "Next: \($0.name ?? "")" }
-        next.isHidden = programmes.next == nil
+        nextProgramme.text = programmes.next.map { "Next: \($0.name ?? "")" }
+        nextProgramme.isHidden = programmes.next == nil
         number.text = channel.number.map(String.init)
         number.isHidden = channel.number == nil
         name.text = channel.displayName
