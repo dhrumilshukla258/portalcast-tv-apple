@@ -29,6 +29,11 @@ public struct SessionState: Equatable, Sendable {
     public var server: String?
     public var session: Session?
 
+    public init(server: String?, session: Session?) {
+        self.server = server
+        self.session = session
+    }
+
     /// Whose answers a cache holds; another viewer or server never sees them.
     public var owner: String? {
         guard let session, let server else { return nil }
