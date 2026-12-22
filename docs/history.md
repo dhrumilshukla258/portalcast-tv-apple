@@ -253,3 +253,4 @@ Append only: what, why, how it was checked.
   proven until the test passes.
 - The second try for the series page (525e1c5) did not help: focus is still gone when it closes. The tabs keep bringing
   it back, and the test only tells of it (parity.md).
+- Home's Filters button lies as far from its chips as Settings from the tabs: the same guide.

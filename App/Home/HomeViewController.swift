@@ -37,6 +37,7 @@ final class HomeViewController: UIViewController, ShellPage {
     private var above: FocusStrip?
     private var below: FocusStrip?
     private var underChips: FocusStrip?
+    private var toFilters: FocusStrip?
     private var rows: [RowView] = []
     /// The row in use, at the top of the window; the first one until the viewer goes into the rows.
     private var current = 0
@@ -150,6 +151,7 @@ final class HomeViewController: UIViewController, ShellPage {
         above = strip { $0.topAnchor.constraint(equalTo: window.topAnchor) }
         below = strip { $0.bottomAnchor.constraint(equalTo: window.bottomAnchor) }
         underChips = strip { $0.topAnchor.constraint(equalTo: chips.bottomAnchor, constant: Layout.points(8)) }
+        toFilters = FocusStrip.between(chips, filtersButton, in: page)
         NotificationCenter.default.addObserver(forName: .titlesChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.model.titlesChanged() }
         }
@@ -361,6 +363,8 @@ final class HomeViewController: UIViewController, ShellPage {
     /// Up and Down between chips, rows and tabs: the next row lies outside what is seen, so the
     /// focus engine would not find it.
     private func updateStrips() {
+        let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem
+        toFilters?.lead(to: chips.holds(focused) ? [filtersButton] : filtersButton.isFocused ? Array(chips.arrangedSubviews.suffix(1)) : [])
         guard grid == nil else {
             for strip in [above, below, underChips] { strip?.lead(to: []) }
             // Up from the first titles goes to the chips: the strip lies on that way too.
