@@ -468,3 +468,5 @@ Append only: what, why, how it was checked.
   places on their way. Before, a newer update could leave it open.
 - A second file marks who is signed in; the extension shows a shelf only of that viewer, also when deleting the old one failed.
 - `archive` checks that the extension is in the app and has its entry point, and prints its size. **Not compiled yet.**
+- `testARowSavedWhileTheOldOnesAreRead` failed once on a busy Mac (kiln 3074): it counted on 10 ms being over before 50 ms. Both rows had
+  been kept. The test now says itself when reading goes on.

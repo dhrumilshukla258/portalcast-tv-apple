@@ -544,13 +544,17 @@ final class FinishedEpisodeTests: XCTestCase {
     }
 
     /// The player saves while what the last run left is still being read: both are kept.
-    func testARowSavedWhileTheOldOnesAreRead() async throws {
+    func testARowSavedWhileTheOldOnesAreRead() async {
         final class Slow: KeptProgress, @unchecked Sendable {
             private let lock = NSLock()
             private var rows = [Unsent(row: ProgressRecord(mediaId: "old", progress: 60), at: 1)]
             var ids: [String] { lock.withLock { rows.map(\.row.mediaId) } }
+            /// Reading begins, and goes on when the test says so: no time decides it.
+            let began = AsyncStream<Void>.makeStream()
+            let goOn = AsyncStream<Void>.makeStream()
             func load(owner: String) async -> [Unsent] {
-                try? await Task.sleep(for: .milliseconds(50))
+                began.continuation.yield()
+                for await _ in goOn.stream { break }
                 return lock.withLock { rows }
             }
             func keep(_ rows: [Unsent], owner: String) { lock.withLock { self.rows = rows } }
@@ -560,9 +564,10 @@ final class FinishedEpisodeTests: XCTestCase {
             save: { _ in throw ApiError.network(reason: "down") }, read: { throw ApiError.network(reason: "down") }, kept: device
         )
         async let opened: Void = reporter.outbox.resume(owner: "viewer")
-        try await Task.sleep(for: .milliseconds(10))
+        for await _ in device.began.stream { break }
         await reporter.outbox.put([ProgressRecord(mediaId: "new", progress: 60)])
         XCTAssertEqual(device.ids, ["old"], "not written over")
+        device.goOn.continuation.yield()
         await opened
         XCTAssertEqual(device.ids.sorted(), ["new", "old"])
         await reporter.outbox.forget()
