@@ -208,39 +208,16 @@ final class PlaybackTests: XCTestCase {
         XCTAssertFalse(isOther, "no answer changes nothing")
     }
 
-    func testARefusedAddressIsAskedForOncePerMinuteOfPlaying() {
+    func testAFilmThatGetsFurtherEachTimeGoesOn() {
         var tries = StreamTries()
-        XCTAssertTrue(tries.mayAskAnew())
-        tries.opened()
-        tries.played(ms: 59_000)
-        XCTAssertFalse(tries.mayAskAnew(), "it opened, but is refused each time")
-        tries.opened()
-        tries.played(ms: 59_000)
-        XCTAssertFalse(tries.mayAskAnew(), "each opening counts its own minute")
-        tries.played(ms: 1_000)
-        XCTAssertTrue(tries.mayAskAnew())
-    }
-
-    func testALiveStreamThatEndsIsOpenedAgainWithAGrowingPause() {
-        var tries = StreamTries()
-        var pauses: [Int64] = []
-        for _ in 0..<7 {
-            tries.opened()
-            pauses.append(tries.reopenPauseMs())
+        tries.plays(at: 0)
+        XCTAssertEqual(tries.failed(at: 5_000), 0)
+        for n in 1...30 {
+            tries.plays(at: Int64(n) * 10_000)
+            tries.advanced()
+            XCTAssertEqual(tries.failed(at: Int64(n) * 10_000 + 5_000), 1_000)
         }
-        XCTAssertEqual(pauses, [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000])
-        tries.played(ms: 60_000)
-        XCTAssertEqual(tries.reopenPauseMs(), 1_000)
-    }
-
-    func testAServerThatIsNotReachedIsTriedForHalfAMinute() {
-        let away = PlayerFailure(kind: .network)
-        let pauses = (1...10).compactMap { PlayerRules.retryAfterMs(away, failures: $0) }
-        XCTAssertEqual(pauses, [0, 1_000, 2_000, 3_000, 4_000, 5_000, 5_000, 5_000, 5_000, 5_000])
-        XCTAssertNil(PlayerRules.retryAfterMs(away, failures: 11))
-        XCTAssertNil(PlayerRules.retryAfterMs(PlayerFailure(kind: .unsupported), failures: 1))
-        XCTAssertNil(PlayerRules.retryAfterMs(PlayerFailure(kind: .refused, status: 401), failures: 1))
-        XCTAssertEqual(PlayerRules.retryAfterMs(PlayerFailure(kind: .refused, status: 503), failures: 3), 4_000)
+        XCTAssertEqual(tries.failed(at: 306_000), 2_000, "not this time")
     }
 
     func testFailuresAreReadFromAppleSErrors() {
@@ -255,6 +232,7 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(read("NSURLErrorDomain", -1001).message(isLive: false), "Network error while streaming")
         XCTAssertEqual(read("AVFoundationErrorDomain", -11828).message(isLive: false, container: "mkv"),
                        "This Apple TV app can't play this file format yet (MKV).")
+        XCTAssertEqual(read("AVFoundationErrorDomain", -11821).kind, .unreadable, "it cannot be decoded: opening it again does not help")
         XCTAssertEqual(read("AVFoundationErrorDomain", -11829).message(isLive: true), "The stream could not be parsed")
         XCTAssertEqual(read("AVFoundationErrorDomain", -11800).message(isLive: true), "words")
         XCTAssertEqual(read("CoreMediaErrorDomain", -12660).message(isLive: true), "Stream authorization expired (HTTP 403)")

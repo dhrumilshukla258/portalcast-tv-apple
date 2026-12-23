@@ -19,6 +19,8 @@ final class SystemPlayerEngine: PlayerEngine {
     private let userAgent: String
     private var item: AVPlayerItem?
     private var startMs: Int64?
+    /// The seek to where it starts is under way: it is there already for whoever asks.
+    private var seeksToMs: Int64?
     private var wantsToPlay = false
     private var isReady = false
     private var watching: [NSKeyValueObservation] = []
@@ -45,7 +47,7 @@ final class SystemPlayerEngine: PlayerEngine {
         })
     }
 
-    var positionMs: Int64 { max(Self.ms(player.currentTime()) ?? 0, 0) }
+    var positionMs: Int64 { seeksToMs ?? max(Self.ms(player.currentTime()) ?? 0, 0) }
 
     var durationMs: Int64 { item.flatMap { Self.ms($0.duration) } ?? 0 }
 
@@ -99,7 +101,10 @@ final class SystemPlayerEngine: PlayerEngine {
             guard !isReady else { return }
             isReady = true
             if let startMs, startMs > 0 {
-                changed.seek(to: Self.time(startMs), toleranceBefore: .zero, toleranceAfter: .positiveInfinity, completionHandler: nil)
+                seeksToMs = startMs
+                changed.seek(to: Self.time(startMs), toleranceBefore: .zero, toleranceAfter: .positiveInfinity) { [weak self] _ in
+                    Task { @MainActor [weak self] in if let self, changed === self.item { self.seeksToMs = nil } }
+                }
             }
             onEvent?(.ready)
             if wantsToPlay { player.play() } else { onEvent?(.paused) }
@@ -245,6 +250,7 @@ final class SystemPlayerEngine: PlayerEngine {
     }
 
     func seek(toMs: Int64) {
+        seeksToMs = nil
         player.seek(to: Self.time(toMs), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
@@ -260,6 +266,7 @@ final class SystemPlayerEngine: PlayerEngine {
         audios = nil
         audioFormats = []
         item = nil
+        seeksToMs = nil
         isReady = false
         player.pause()
         player.replaceCurrentItem(with: nil)

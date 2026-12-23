@@ -26,6 +26,8 @@ final class PlayerTests: XCTestCase {
         func load(_ stream: ResolvedStream, startMs: Int64?, plays: Bool) {
             loads.append((stream.url, startMs))
             self.plays = plays
+            positionMs = 0
+            bufferedMs = 0
             isStopped = false
         }
         func play() { onEvent?(.playing) }
@@ -34,7 +36,12 @@ final class PlayerTests: XCTestCase {
             seeks.append(toMs)
             positionMs = toMs
         }
-        func stop() { isStopped = true }
+        /// As the real one: nothing of the stream is left.
+        func stop() {
+            isStopped = true
+            positionMs = 0
+            bufferedMs = 0
+        }
         func selectText(_ id: String?) {
             texts.append(id)
             textTracks = textTracks.map { EngineTrack(id: $0.id, label: $0.label, isSelected: $0.id == id) }
@@ -44,8 +51,9 @@ final class PlayerTests: XCTestCase {
         /// It opened and plays.
         func open(durationMs: Int64) {
             self.durationMs = durationMs
+            positionMs = loads.last?.startMs ?? 0
             onEvent?(.ready)
-            onEvent?(.playing)
+            onEvent?(plays ? .playing : .paused)
         }
     }
 
@@ -94,10 +102,26 @@ final class PlayerTests: XCTestCase {
         }
     }
 
+    /// Moves only when the player waits, or a test plays on.
+    @MainActor
+    private final class Clock {
+        var ms: Int64 = 0
+        func pass(_ time: Duration) { ms += time.components.seconds * 1000 + time.components.attoseconds / 1_000_000_000_000_000 }
+    }
+
     private struct Rig {
+        let clock: Clock
         let engine: FakeEngine
         let model: PlayerModel
         let server: Server
+
+        @MainActor
+        func play(seconds: Int) {
+            for _ in 0..<seconds {
+                clock.ms += 1000
+                model.tick()
+            }
+        }
     }
 
     private func makeApp(_ server: Server) -> AppEnvironment {
@@ -110,11 +134,12 @@ final class PlayerTests: XCTestCase {
         let memory = SubtitleMemory(defaults ?? UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard)
         let api = makeApp(server).portal
         let engine = FakeEngine()
+        let clock = Clock()
         let model = PlayerModel(
             session: session, engine: engine, api: api, resolver: StreamResolver(api: api), reporter: WatchReporter(api: api),
-            memory: memory, wait: { _ in }
+            memory: memory, wait: { time in await clock.pass(time) }, clock: { clock.ms }
         )
-        return Rig(engine: engine, model: model, server: server)
+        return Rig(clock: clock, engine: engine, model: model, server: server)
     }
 
     private func movie(_ container: String = "mp4") -> PlaybackSession {
@@ -181,10 +206,22 @@ final class PlayerTests: XCTestCase {
         r.model.leave()
     }
 
-    func testAMissingTitleIsTriedThreeTimesMore() async throws {
+    func testATitleTheServerCannotStartIsGivenUpSooner() async throws {
         let r = rig(movie())
         r.model.start(resumeMs: 0)
-        for n in 1...4 {
+        for n in 1...6 {
+            try await wait { r.engine.loads.count == n }
+            r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 500)))
+        }
+        XCTAssertEqual(r.clock.ms, 18_000)
+        XCTAssertEqual(r.model.state.error, "Your provider couldn't start this stream (error 500). Try again later.")
+        r.model.leave()
+    }
+
+    func testAMissingTitleIsTriedFourTimesMore() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        for n in 1...5 {
             try await wait { r.engine.loads.count == n }
             r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 404)))
         }
@@ -239,11 +276,11 @@ final class PlayerTests: XCTestCase {
         r.engine.open(durationMs: 3_600_000)
         r.engine.positionMs = 500_000
         r.model.tick()
-        for n in 2...11 {
+        for n in 2...8 {
             r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
             try await wait { r.engine.loads.count == n }
         }
-        XCTAssertEqual(r.engine.loads[10].startMs, 500_000)
+        XCTAssertEqual(r.engine.loads[7].startMs, 500_000)
         XCTAssertNil(r.model.state.error)
         r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
         XCTAssertEqual(r.model.state.error, "Network error while streaming")
@@ -263,7 +300,7 @@ final class PlayerTests: XCTestCase {
         r.model.play()
         // Steady for a minute, then it stopped by itself.
         r.engine.onEvent?(.ready)
-        for _ in 0..<60 { r.model.tick() }
+        r.play(seconds: 61)
         r.engine.onEvent?(.paused)
         r.engine.onEvent?(.failed(PlayerFailure(kind: .refused, status: 401)))
         try await wait { r.engine.loads.count == 3 }
@@ -298,6 +335,105 @@ final class PlayerTests: XCTestCase {
         r.model.leave()
     }
 
+    func testALiveStreamThatEndsAtOnceEachTimeIsGivenUp() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        for n in 1...8 {
+            try await wait { r.engine.loads.count == n }
+            r.engine.open(durationMs: 0)
+            r.engine.onEvent?(.ended)
+        }
+        XCTAssertEqual(r.clock.ms, 58_000)
+        XCTAssertEqual(r.model.state.error, "This channel keeps stopping. Try again later.")
+        r.model.retry()
+        try await wait { r.engine.loads.count == 9 }
+        XCTAssertNil(r.model.state.error)
+        r.model.leave()
+    }
+
+    func testAStreamThatOpensAndFailsEachTimeIsGivenUp() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        for n in 1...8 {
+            try await wait { r.engine.loads.count == n }
+            r.engine.open(durationMs: 3_600_000)
+            r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        }
+        XCTAssertEqual(r.model.state.error, "Network error while streaming")
+        r.model.leave()
+    }
+
+    func testAStreamThatSendsNothingIsOpenedAgain() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.positionMs = 500_000
+        r.engine.onEvent?(.waiting)
+        r.play(seconds: 20)
+        XCTAssertEqual(r.model.state.status, .buffering)
+        r.play(seconds: 11)
+        XCTAssertTrue(r.model.state.isRetrying)
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].startMs, 500_000)
+        // Little comes, but it comes.
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.onEvent?(.waiting)
+        for _ in 0..<6 {
+            r.play(seconds: 20)
+            r.engine.bufferedMs += 1_000
+        }
+        XCTAssertEqual(r.engine.loads.count, 2)
+        // Paused is not stalled.
+        r.engine.open(durationMs: 3_600_000)
+        r.model.pause()
+        r.play(seconds: 60)
+        XCTAssertEqual(r.engine.loads.count, 2)
+        r.model.leave()
+    }
+
+    func testAFilmThatGetsFurtherEachTimeGoesOn() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        for n in 1...20 {
+            try await wait { r.engine.loads.count == n }
+            r.engine.open(durationMs: 3_600_000)
+            r.engine.positionMs += 3_000
+            r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        }
+        XCTAssertNil(r.model.state.error)
+        try await wait { r.engine.loads.count == 21 }
+        XCTAssertEqual(r.engine.loads[20].startMs, 60_000)
+        r.model.leave()
+    }
+
+    func testPauseAndANewPlaceCountWhileAFilmIsWaitedFor() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.positionMs = 500_000
+        // Before the engine opens it again nothing else runs here.
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        XCTAssertTrue(r.model.state.isRetrying)
+        r.model.togglePlay()
+        r.model.seek(byMs: 10_000)
+        XCTAssertEqual(r.model.state.positionMs, 510_000)
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertEqual(r.engine.loads[1].startMs, 510_000)
+        XCTAssertFalse(r.engine.plays)
+        // Also while the engine is opening it.
+        r.model.seek(byMs: 10_000)
+        r.engine.open(durationMs: 3_600_000)
+        XCTAssertEqual(r.engine.seeks, [520_000])
+        // Another failure does not start it.
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        try await wait { r.engine.loads.count == 3 }
+        XCTAssertEqual(r.engine.loads[2].startMs, 520_000)
+        XCTAssertFalse(r.engine.plays)
+        r.model.leave()
+    }
+
     func testTheNextEpisodeDoesNotStartAfterThePlayerClosed() async throws {
         let r = rig(episode())
         r.model.start(resumeMs: 0)
@@ -313,8 +449,8 @@ final class PlayerTests: XCTestCase {
         let r = rig(movie())
         r.model.start(resumeMs: 500_000)
         try await wait { r.engine.loads.count == 1 }
-        r.engine.positionMs = 5_000
         r.engine.open(durationMs: 3_600_000)
+        r.engine.positionMs = 5_000
         r.model.seek(byMs: -10_000)
         r.engine.onEvent?(.failed(PlayerFailure(kind: .unreadable)))
         XCTAssertNotNil(r.model.state.error)
@@ -462,9 +598,9 @@ final class PlayerTests: XCTestCase {
         let window = try makeWindow(showing: PlayerViewController(model: r.model, resumeMs: 0))
         defer { window.isHidden = true }
         try await wait { r.engine.loads.count == 1 }
+        r.engine.open(durationMs: 5_400_000)
         r.engine.positionMs = 1_500_000
         r.engine.bufferedMs = 2_000_000
-        r.engine.open(durationMs: 5_400_000)
         r.engine.onEvent?(.picture(PictureFacts(width: 1920, height: 1080, fps: 24, codec: "H.264")))
         try await settle(window, within: .milliseconds(500))
         try keepPicture(of: window, "player-controls")
@@ -491,7 +627,7 @@ final class PlayerTests: XCTestCase {
         pages.pushViewController(player, animated: true)
         try await Task.sleep(for: .seconds(2))
         try keepPicture(of: window, "player-problem")
-        XCTAssertEqual((UIFocusSystem.focusSystem(for: window)?.focusedItem as? ActionButton)?.title, "Retry")
+        XCTAssertEqual((UIFocusSystem.focusSystem(for: window)?.focusedItem as? ActionButton)?.title, "Try again")
     }
 
     // MARK: Apple's player with real, small films

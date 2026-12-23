@@ -1,6 +1,6 @@
 import Foundation
 
-/// The player's times, speeds, retries and words (Android: ui/player/PlayerViewModel.kt,
+/// The player's times, speeds and words (Android: ui/player/PlayerViewModel.kt,
 /// PlayerScreen.kt, playback/PlayerFactory.kt).
 public enum PlayerRules {
     public static let seekStepMs: Int64 = 10_000
@@ -10,6 +10,9 @@ public enum PlayerRules {
     /// Channel up and down tunes this long after the last press, so that flipping through does
     /// not open every channel on the way.
     public static let channelSettles: Duration = .milliseconds(800)
+    /// A stream of which nothing more comes for this long while it should play has failed: Apple's player waits without end.
+    /// (Android's gives up on a silent server after as long.)
+    public static let stallsAfter: Duration = .seconds(30)
     /// Away longer than this, the stream is asked for again.
     public static let staleAfter: Duration = .seconds(30)
     /// A held key starts to move the bar after this long, then this often: Android's key repeat.
@@ -29,31 +32,10 @@ public enum PlayerRules {
         return Int64(speed * Float(min(max(sinceLastMs, 0), 250)))
     }
 
-    /// How long until the stream is tried again after `failures` answers of this status; nil to
-    /// stop. 401 and 403 are not tried again: the address is asked for anew, once.
-    public static func retryAfterMs(status: Int, failures: Int) -> Int64? {
-        let limit: Int
-        switch status {
-        case 404, 500: limit = 3
-        case 429, 502, 503: limit = 10
-        default: return nil
-        }
-        guard failures <= limit else { return nil }
-        return min(1_000 << Int64(min(max(failures - 1, 0), 12)), 5_000)
-    }
-
-    /// The same for any failure. A server that is not reached is tried again for half a minute, which a restart
-    /// takes: ExoPlayer's own pauses, as often as Android allows.
-    public static func retryAfterMs(_ failure: PlayerFailure, failures: Int) -> Int64? {
-        if let status = failure.status { return retryAfterMs(status: status, failures: failures) }
-        guard failure.kind == .network, failures <= 10 else { return nil }
-        return min(Int64(max(failures - 1, 0)) * 1_000, 5_000)
-    }
-
     /// What the error panel says about an HTTP answer of the stream.
     public static func message(status: Int, isLive: Bool) -> String? {
         switch status {
-        case 429: return Copy.Player.rateLimited
+        case 429: return Copy.Player.tooManyRequests
         case 401, 403: return "Stream authorization expired (HTTP \(status))"
         case 404: return "This \(isLive ? "channel" : "title") isn't available from your provider right now."
         case 500...: return "Your provider couldn't start this stream (error \(status)). Try again later."
@@ -78,37 +60,81 @@ public enum PlayerRules {
     }
 }
 
-/// What the player does again by itself for one stream, and when that starts anew: after a minute of playing.
-/// That it opened is not enough: one that opens and is refused, or ends, each time would go round without end
-/// (Android: playback/StreamTries.kt).
+/// What the player does again by itself for one title or channel whose stream stops, how fast, and when it gives up. The rule is
+/// shared with the Android and web apps (Fixtures/shared-cases/stream-tries.json; Android: playback/StreamTries.kt).
+/// It starts anew after a minute of playing: that a stream opened is not enough, one that opens and ends, or is
+/// refused, each time would go round without end. Times are a clock's that never goes back.
 public struct StreamTries: Equatable, Sendable {
-    public static let steadyMs: Int64 = 60_000
+    private static let steadyMs: Int64 = 60_000
+    private static let giveUpMs: Int64 = 60_000
+    private static let pausesMs: [Int64] = [0, 1_000, 2_000, 5_000, 10_000, 20_000]
+    /// 404: it is not there. The first pauses only.
+    private static let missingTries = 4
+    /// Before the first picture ever came.
+    private static let firstTries = 5
 
     private var hasAskedAnew = false
-    private var ends = 0
-    private var playedMs: Int64 = 0
+    private var hasPlayed = false
+    private var tries = 0
+    private var missing = 0
+    /// Since the first failure, without the time it played.
+    private var spentMs: Int64 = 0
+    private var failedAt: Int64?
+    private var playsSince: Int64?
 
     public init() {}
 
-    public mutating func opened() { playedMs = 0 }
+    /// It is open or playing at `now`.
+    public mutating func plays(at now: Int64) {
+        hasPlayed = true
+        if let failedAt { spentMs += now - failedAt }
+        failedAt = nil
+        let since = playsSince ?? now
+        playsSince = since
+        if now - since >= Self.steadyMs { startAnew() }
+    }
 
-    public mutating func played(ms: Int64) {
-        playedMs += ms
-        guard playedMs >= Self.steadyMs else { return }
-        hasAskedAnew = false
-        ends = 0
+    /// It failed, ended or stalled: how long until it is opened again; nil: give up.
+    public mutating func failed(at now: Int64, status: Int? = nil) -> Int64? {
+        stopped(at: now)
+        if let failedAt { spentMs += now - failedAt }
+        failedAt = now
+        if status == 404 {
+            missing += 1
+            if missing > Self.missingTries { return nil }
+        }
+        let pause = Self.pausesMs[min(tries, Self.pausesMs.count - 1)]
+        if spentMs + pause > Self.giveUpMs || (!hasPlayed && tries >= Self.firstTries) { return nil }
+        tries += 1
+        return pause
     }
 
     /// A refused address is asked for anew once.
-    public mutating func mayAskAnew() -> Bool {
+    public mutating func mayAskAnew(at now: Int64) -> Bool {
+        stopped(at: now)
         defer { hasAskedAnew = true }
         return !hasAskedAnew
     }
 
-    /// A live stream ended: 1, 2, 4 ... 30 s until it is opened again.
-    public mutating func reopenPauseMs() -> Int64 {
-        defer { ends += 1 }
-        return min(1_000 << Int64(min(ends, 5)), 30_000)
+    /// A film got further since it last failed: it goes on as long as it does, a second apart (Android: ExoPlayer
+    /// counts the failures of a file anew when some of it came).
+    public mutating func advanced() {
+        tries = min(tries, 1)
+        missing = 0
+        spentMs = 0
+        failedAt = nil
+    }
+
+    /// The viewer wants it again, or it played for a minute.
+    public mutating func startAnew() {
+        let hadPlayed = hasPlayed
+        self = StreamTries()
+        hasPlayed = hadPlayed
+    }
+
+    private mutating func stopped(at now: Int64) {
+        if playsSince != nil { plays(at: now) }
+        playsSince = nil
     }
 }
 

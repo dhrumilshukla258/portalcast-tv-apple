@@ -49,8 +49,9 @@ public struct PlayerFailure: Error, Equatable, Sendable {
         // AVError: file format not recognized, decoder not found, incompatible asset.
         case ("AVFoundationErrorDomain", -11828), ("AVFoundationErrorDomain", -11833), ("AVFoundationErrorDomain", -11848):
             return PlayerFailure(kind: .unsupported, detail: text)
-        // AVError: file failed to parse, failed to parse.
-        case ("AVFoundationErrorDomain", -11829), ("AVFoundationErrorDomain", -11853):
+        // AVError: file failed to parse, failed to parse; decode failed, undecodable media data.
+        case ("AVFoundationErrorDomain", -11829), ("AVFoundationErrorDomain", -11853),
+             ("AVFoundationErrorDomain", -11821), ("AVFoundationErrorDomain", -11855):
             return PlayerFailure(kind: .unreadable, detail: text)
         default: return PlayerFailure(kind: .other, detail: text)
         }

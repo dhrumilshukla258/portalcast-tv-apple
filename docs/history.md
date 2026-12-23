@@ -502,3 +502,18 @@ Append only: what, why, how it was checked.
 - The page asks for the update itself and names the chip as its preferred place meanwhile, the way Home moves focus. Should it
   still be on the card, the list goes to its top first. Otherwise the list scrolls to its top afterwards.
 - A wait that fails in that test says where focus is and what `UIFocusDebugger` thinks of the chip. **Not compiled yet.**
+
+## 2026-12-23: a stream that stops is tried again by one rule
+
+- Asked: is a live stream that ends at once opened again without a pause? No, since the day before (1 to 30 s), but without end.
+  Without a pause was something else: a stream that opened and then lost the server. Each opening set the count of failures back,
+  and the first pause for the network was 0, so it went round as fast as the server answered. One that sent nothing was waited
+  for without end.
+- One rule now for whatever stops, the same as on Android and the web: `StreamTries`, cases in `stream-tries.json`. The count starts
+  anew only after a minute of playing; before the first picture it gives up after 18 s. 30 s in which nothing more is loaded
+  count as a failure, counted by the tick that is there anyway.
+- The engine forgets its position when it stops: the model keeps the place, also while the first seek is under way. Pause and
+  seek count while it waits.
+- A film's link is also asked for again while the server is away. The panel's button says "Try again".
+- Tests: the shared cases; a channel that ends each time, a film that opens and fails each time, a film that sends nothing.
+  **Not compiled, no test has run.** Not known: which errors Apple's player reports for each case with a real provider.

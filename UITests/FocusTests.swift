@@ -198,7 +198,7 @@ final class FocusTests: XCTestCase {
         press(.select)
         expectPage("Play", in: app)
         press(.select)
-        expectPage("Retry", in: app)
+        expectPage("Try again", in: app)
         keepScreen("player-problem")
         press(.menu)
         expectPage("Play", in: app)

@@ -94,6 +94,26 @@ final class SharedRulesTests: XCTestCase {
         }
     }
 
+    func testAStreamThatStopsIsTriedAgain() throws {
+        struct Step: Decodable { let atMs: Int64, `do`: String, status: Int?, pauseMs: Int64?, asksAnew: Bool? }
+        struct Story: Decodable { let name: String, steps: [Step] }
+        let cases = try Fixture.read("shared-cases/stream-tries", as: File<Story>.self).cases
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            var tries = StreamTries()
+            for (i, s) in c.steps.enumerated() {
+                let name = "\(c.name), step \(i + 1)"
+                switch s.do {
+                case "fails": XCTAssertEqual(tries.failed(at: s.atMs, status: s.status), s.pauseMs, name)
+                case "plays": tries.plays(at: s.atMs)
+                case "refused": XCTAssertEqual(tries.mayAskAnew(at: s.atMs), s.asksAnew, name)
+                case "again": tries.startAnew()
+                default: XCTFail("unknown step \(s.do)")
+                }
+            }
+        }
+    }
+
     private static func isSame(_ a: JSONValue, _ b: JSONValue) -> Bool {
         switch (a, b) {
         case (.int(let x), .double(let y)), (.double(let y), .int(let x)): return Double(x) == y
@@ -162,7 +182,6 @@ final class SharedRulesTests: XCTestCase {
         case "image.resolved": return out(ImageAddress.resolved(c.text("path"), server: c.text("server")))
         case "server.address": return out(WebAddress.server(from: c.string))
         case "player.nextEpisodeWindow": return out(PlayerRules.nextEpisodeWindowMs(durationMs: c.ms))
-        case "player.retryAfter": return out(PlayerRules.retryAfterMs(status: c.int("status") ?? 0, failures: c.int("failures") ?? 0))
         case "player.message": return out(PlayerRules.message(status: c.int("status") ?? 0, isLive: c["live"] == .bool(true)))
         case "player.isSavable": return out(ProgressRules.isSavable(positionMs: c.ms("positionMs"), durationMs: c.ms("durationMs")))
         case "video.label": return out(VideoStats.label(width: In.int(c.list[0]) ?? 0, height: In.int(c.list[1]) ?? 0))

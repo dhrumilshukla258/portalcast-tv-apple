@@ -46,7 +46,7 @@ final class PlayerViewController: UIViewController {
     private weak var lastButton: PlayerButton?
     private var panelPage: UIViewController?
     private lazy var floatingNext = ActionButton(title: Copy.Player.nextEpisode) { [weak self] in self?.model.playNextEpisode() }
-    private lazy var retryButton = ActionButton(title: Copy.retry) { [weak self] in self?.model.retry() }
+    private lazy var retryButton = ActionButton(title: Copy.Player.tryAgain) { [weak self] in self?.model.retry() }
 
     private enum Place { case video, buttons, next }
     private var place = Place.video
@@ -261,7 +261,7 @@ final class PlayerViewController: UIViewController {
         bar.destination = state.scrubMs.map { PlayerRules.scrubLabel(toMs: $0, fromMs: state.positionMs) }
         elapsed.text = Formatting.playerTime(ms: shown)
         remaining.text = PlayerRules.remainingLabel(positionMs: shown, durationMs: state.durationMs)
-        playButton.show(title: state.isPlaying ? Copy.Player.pause : Copy.play, symbolName: state.isPlaying ? "pause.fill" : "play.fill")
+        playButton.show(title: model.playsOrWill ? Copy.Player.pause : Copy.play, symbolName: model.playsOrWill ? "pause.fill" : "play.fill")
 
         if case .live(let channel, _) = state.session {
             banner.isHidden = hasError || !(state.isOverlayShown || state.pendingChannel != nil)
@@ -275,7 +275,7 @@ final class PlayerViewController: UIViewController {
         }
         busy.isHidden = hasError || !state.isBusy
         busy.text = state.isReauthorizing ? Copy.Player.reauthorizing : state.isReopening ? Copy.Player.reopening
-            : state.status == .loading ? Copy.loading : Copy.Player.buffering
+            : state.isRetrying ? Copy.Player.tryingAgain : state.status == .loading ? Copy.loading : Copy.Player.buffering
         paused.isHidden = hasError || isLive || state.status != .paused
         limited.isHidden = hasError || !state.isRateLimited
 
@@ -356,7 +356,7 @@ final class PlayerViewController: UIViewController {
     // MARK: Keys
 
     private func toggle() {
-        if !model.state.session.isLive { showFlash(isPlaying: !model.state.isPlaying) }
+        if !model.state.session.isLive { showFlash(isPlaying: !model.playsOrWill) }
         model.togglePlay()
     }
 

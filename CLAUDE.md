@@ -20,7 +20,7 @@ Repos, side by side in one folder: [portalcast-tv-apple](https://github.com/dhru
 | Path | What |
 |---|---|
 | `PortalCastCore/` | Swift package, Foundation only: models, networking behind `HTTPTransport`, session, pairing, progress, all rules, all words (`Copy.swift`), colours and sizes (`Design.swift`) |
-| `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels`, `episode-order`, `season-number` and `rating-label` are the files the Android and web repos run too: never edit them here, copy them again |
+| `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels`, `episode-order`, `season-number`, `rating-label` and `stream-tries` are the files the Android and web repos run too: never edit them here, copy them again |
 | `PortalCastCore/Sources/PortalCastShelf/` | What the app and its Top Shelf share: the file and the `portalcast://` addresses. The extension links nothing else |
 | `TopShelf/` | The Top Shelf extension: shows the file `App/TopShelfUpdater.swift` writes, asks no server |
 | `App/` | The app: UIKit, SwiftUI for forms |
