@@ -423,3 +423,15 @@ Append only: what, why, how it was checked.
 - Tried and dropped: choosing by the members of a type. Over the last 16 commits it left out at most three more test classes
   in a round and no walk, as most of these commits change Home, the tabs or what every page uses.
 - **Not run yet.**
+
+## 2026-12-22: the checks on two simulators
+
+- kiln 2891 (tvos-all, 8421aa1), 110 of 110, 376 s: build 114, check 262. App tests 50 s (75 before the waits), but still 31 s
+  to the first one, though the simulator was ready after 1; walks 154, of it 14 the measurement of a start; the result 18 s for
+  39 MB. 848 MB were written in the check.
+- Neither the result nor the pictures explain those. Xcode films UI tests by default and throws the film away when they pass; the
+  scheme asks for no film and no pictures of its own now. A walk that fails keeps its own picture.
+- Tests and walks are shared over two simulators by their last times. The intro, the title's page change, Live TV and the
+  measurement of a start run afterwards, alone. xcodebuild gets the `.xctestrun`, not the project.
+- The script prints the time of each part per simulator, and what the disk wrote in each, to see where the rest goes.
+- **Not run yet.**

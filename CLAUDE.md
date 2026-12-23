@@ -52,7 +52,9 @@ signed ad hoc, which needs no account and gives the tests a Keychain. What is bu
 
 `scripts/tvos-check.mjs` chooses for `tvos` and prints what it left out (`--list`: only prints). A test class runs again when
 a declaration it reaches changed. A walk (`UITests`) is tied to the pages it visits, the table `WALKS` in that script: **a new
-walk, or one that visits another page, gets its line there**; a walk without a line always runs.
+walk, or one that visits another page, gets its line there**; a walk without a line always runs. From a minute of tests on they
+are shared over two simulators (the second, "PortalCast checks 2", is made once and kept). **A test that looks at a fixed moment
+or measures goes into `ALONE`** there and runs after the others.
 
 ## Where we differ (from the baseline)
 

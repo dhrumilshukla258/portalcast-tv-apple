@@ -3,16 +3,11 @@ import UIKit
 import XCTest
 @testable import PortalCast
 
-/// screens of this checkout, where the build service lists the pictures as outputs. It stays
-/// between runs, so the last run's go first; UITests looks after its own ("ui-…").
+/// screens of this checkout, where the build service lists the pictures as outputs. scripts/tvos-check.mjs empties it.
 private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("screens")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    where !picture.lastPathComponent.hasPrefix("ui-") {
-        try FileManager.default.removeItem(at: picture)
-    }
     return folder
 }
 

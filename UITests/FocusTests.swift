@@ -1,14 +1,10 @@
 import XCTest
 
-/// screens of this checkout. The last run's pictures of these tests go first.
+/// screens of this checkout. Two simulators can write there at once, so nothing is removed here.
 private let pictureFolder = Result {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("screens")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    for picture in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    where picture.lastPathComponent.hasPrefix("ui-") {
-        try FileManager.default.removeItem(at: picture)
-    }
     return folder
 }
 

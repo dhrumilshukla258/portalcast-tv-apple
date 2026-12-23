@@ -8,7 +8,8 @@
 //   these name of the core.
 // What passed is kept in $CARGO_TARGET_DIR, the one place kiln keeps between commits. What is left out is printed,
 // and a round in which no test ran has failed. `--list` only prints what it would run, `--all` runs every test (`tvos-all`).
-// The last lines say where the time went.
+// With enough to do the tests are shared over two simulators; those that depend on the moment come after, alone (ALONE).
+// The last lines say where the time went and what was written.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -203,57 +204,174 @@ const never = left.filter((t) => t.never);
 if (never.length) say(`LEFT OUT, only in tvos-all: ${short(never)}`);
 if (process.argv.includes("--list")) process.exit(0);
 
-const DEVICE = "Apple TV 4K (4th generation)"; // as in kiln.toml, which starts it while the app is built
+const TYPE = "Apple TV 4K (4th generation)"; // as in kiln.toml, which starts the one of this name while the app is built
+const OWN = "PortalCast checks 2"; // the second one: made once, kept, and used by nothing else
 const TARGET = process.env.CARGO_TARGET_DIR ?? "target";
-const marks = [["", Date.now()]];
-const mark = (what) => marks.push([what, Date.now()]);
-const simctl = (...args) => spawnSync("/usr/bin/xcrun", ["simctl", ...args], { stdio: "ignore", timeout: 180_000 });
+const tool = (command, args) => spawnSync(command, args, { encoding: "utf8", timeout: 180_000, maxBuffer: 1 << 26 });
+const simctl = (...args) => tool("/usr/bin/xcrun", ["simctl", ...args]);
 
-simctl("bootstatus", DEVICE, "-b"); // starts it when it is not; xcodebuild says what is wrong when this fails
-mark("simulator ready");
-// Only the last round's: each is as large as its logs.
-const RESULT = path.join(TARGET, "tvos.xcresult");
-for (const old of [RESULT, path.join(TARGET, "xcode/Logs/Test")]) fs.rmSync(old, { recursive: true, force: true });
+/** The simulator of this name, one that runs before one that does not. */
+function simulator(name) {
+  const known = Object.values(JSON.parse(simctl("list", "devices", "available", "-j").stdout).devices).flat().filter((d) => d.name === name);
+  return (known.find((d) => d.state === "Booted") ?? known.at(-1))?.udid;
+}
+
+const began = Date.now();
+const since = (at) => ((Date.now() - at) / 1000).toFixed(1);
+/** What the whole disk has written, in bytes. */
+const written = () => [...(tool("/usr/sbin/ioreg", ["-r", "-c", "IOBlockStorageDriver", "-w0"]).stdout ?? "").matchAll(/"Bytes \(Write\)"=(\d+)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+const disk = [["", written()]];
+const wrote = (what) => disk.push([what, written()]);
+const sizeOf = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true, recursive: true }).filter((e) => e.isFile())
+  .reduce((sum, e) => sum + fs.statSync(path.join(e.parentPath, e.name)).size, 0) : 0);
+
+// Only the last round's results stay.
+const RESULTS = path.join(TARGET, "tvos-results");
+for (const old of [RESULTS, path.join(TARGET, "tvos.xcresult"), path.join(TARGET, "xcode/Logs/Test")]) fs.rmSync(old, { recursive: true, force: true });
+fs.mkdirSync(RESULTS, { recursive: true });
+// The pictures of an earlier round: the tests only add theirs, as two simulators do so at once.
+if (fs.existsSync("screens")) for (const f of fs.readdirSync("screens")) if (f.endsWith(".png")) fs.rmSync(path.join("screens", f));
+
+// What the build step made for the tests. Named directly, the project is not read again and two runs share no lock.
+const PRODUCTS = path.join(TARGET, "xcode/Build/Products");
+const RUN = fs.readdirSync(PRODUCTS).filter((f) => f.endsWith(".xctestrun")).map((f) => path.join(PRODUCTS, f))
+  .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+if (!RUN) throw new Error(`${PRODUCTS}: no .xctestrun, the build step has not run`);
+
+/** How long each took the last time, for sharing them out. */
+const TIMES = path.join(TARGET, "tvos-test-times.json");
+let times = {};
+try {
+  times = JSON.parse(fs.readFileSync(TIMES, "utf8"));
+} catch {
+  // guessed
+}
+const secondsOf = (t) => {
+  const known = t.names.map((name) => times[name]).filter((x) => x !== undefined);
+  return known.length ? known.reduce((a, b) => a + b, 0) : t.size === Infinity ? 8 : 3;
+};
 
 const seen = new Map();
 const took = [];
-const child = spawn("/usr/bin/xcodebuild", [
-  "test-without-building", "-project", "PortalCast.xcodeproj", "-scheme", "PortalCast",
-  "-destination", `platform=tvOS Simulator,name=${DEVICE}`, "-derivedDataPath", path.join(TARGET, "xcode"), "-resultBundlePath", RESULT,
-  ...(all ? [] : wanted.map((t) => `-only-testing:${t.id}`)),
-], { stdio: ["ignore", "pipe", "inherit"] });
-createInterface({ input: child.stdout }).on("line", (line) => {
-  console.log(line);
-  const m = /Test Case '-\[(\S+ \S+)\]' (passed|failed|skipped)(?: \(([\d.]+) seconds\))?/.exec(line);
-  if (m) seen.set(m[1], m[2] === "skipped" ? "passed" : m[2]);
-  if (m?.[3]) took.push([Number(m[3]), m[1].replace(/^\w+\./, "")]);
-  const bundle = /^Test Suite '(\w+)\.xctest' (started|passed|failed)/.exec(line);
-  if (bundle) mark(bundle[2] === "started" ? `${bundle[1]} installed and started` : bundle[1]);
-});
-child.on("error", (error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
-child.on("close", (code) => {
-  mark("result written");
-  simctl("shutdown", DEVICE);
-  mark("simulator stopped");
-  for (const t of wanted) {
-    if (t.key && t.names.every((name) => seen.get(name) === "passed")) passed[t.id] = [t.key, ...(passed[t.id] ?? []).filter((k) => k !== t.key)].slice(0, KEPT_PER_TEST);
+const lines = [];
+let exit = 0;
+
+/** One xcodebuild on one simulator; `mark` stands before its lines and its times. */
+function run(mark, udid, list, ready = Promise.resolve()) {
+  if (list.length === 0) return Promise.resolve();
+  return ready.then(() => new Promise((done) => {
+    let at = Date.now();
+    const steps = [];
+    const step = (what) => {
+      steps.push(`${what} ${since(at)} s`);
+      at = Date.now();
+    };
+    const child = spawn("/usr/bin/xcodebuild", [
+      "test-without-building", "-xctestrun", RUN, "-destination", `platform=tvOS Simulator,id=${udid}`, "-parallel-testing-enabled", "NO",
+      "-resultBundlePath", path.join(RESULTS, `${mark}.xcresult`), ...list.map((t) => `-only-testing:${t.id}`),
+    ], { stdio: ["ignore", "pipe", "inherit"] });
+    let hasSpoken = false;
+    let hasApp = false;
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      console.log(`${mark}: ${line}`);
+      if (!hasSpoken) step("xcodebuild there");
+      hasSpoken = true;
+      if (!hasApp && / PortalCast\w*(?:-Runner)?\[\d+:/.test(line)) {
+        hasApp = true;
+        step("app installed");
+      }
+      const m = /Test Case '-\[(\S+ \S+)\]' (passed|failed|skipped)(?: \(([\d.]+) seconds\))?/.exec(line);
+      if (m) seen.set(m[1], m[2] === "skipped" ? "passed" : m[2]);
+      if (m?.[3]) took.push([Number(m[3]), m[1]]);
+      const bundle = /^Test Suite '(\w+)\.xctest' (started|passed|failed)/.exec(line);
+      if (bundle) step(bundle[2] === "started" ? `${bundle[1]} begins` : bundle[1]);
+    });
+    let isOver = false;
+    const over = (code) => {
+      if (isOver) return;
+      isOver = true;
+      step("result written");
+      lines.push(`TIMES ${mark}: ${steps.join(", ")}`);
+      if (code !== 0) exit = 1;
+      done();
+    };
+    child.on("error", (error) => {
+      console.error(error.message);
+      over(1);
+    });
+    child.on("close", over);
+  }));
+}
+
+/** Shows or measures something at a fixed moment: never beside another simulator. */
+const ALONE = /\/(?:IntroTests|TitleTransitionTests|LiveTests|testWhatAStartCosts)$/;
+/** Seconds of tests from which a second simulator is worth its start. */
+const SHARED_FROM = 60;
+
+const main = simulator(TYPE);
+if (!main) throw new Error(`There is no simulator "${TYPE}"`);
+simctl("bootstatus", main, "-b"); // starts it when it is not
+lines.push(`TIMES: simulator ready ${since(began)} s`);
+wrote("simulator");
+
+const beside = wanted.filter((t) => !ALONE.test(t.id));
+const isShared = beside.reduce((sum, t) => sum + secondsOf(t), 0) >= SHARED_FROM;
+let second = isShared ? simulator(OWN) : undefined;
+if (isShared && !second) {
+  const made = simctl("create", OWN, TYPE);
+  second = made.stdout?.trim();
+  console.log(second ? `Made the simulator "${OWN}"` : `No second simulator, all runs on one: ${made.stderr}`);
+}
+if (second) {
+  // The app's own tests stay together. The walks go one by one, the longest first, to whoever has less to do.
+  const lists = [beside.filter((t) => t.size !== Infinity), []];
+  const load = [lists[0].reduce((sum, t) => sum + secondsOf(t), 0), 10]; // the second one has to start first
+  for (const walk of beside.filter((t) => t.size === Infinity).sort((a, b) => secondsOf(b) - secondsOf(a))) {
+    const i = load[1] < load[0] ? 1 : 0;
+    lists[i].push(walk);
+    load[i] += secondsOf(walk);
   }
-  fs.mkdirSync(path.dirname(PASSED), { recursive: true });
-  fs.writeFileSync(PASSED, JSON.stringify(passed));
-  const silent = wanted.flatMap((t) => t.names).filter((name) => !seen.has(name));
-  if (silent.length) say(`Chosen but not run: ${silent.join(", ")}`);
-  const failed = [...seen].filter(([, how]) => how === "failed").map(([name]) => name);
-  const seconds = marks.slice(1).map(([what, at], i) => `${what} ${((at - marks[i][1]) / 1000).toFixed(1)} s`);
-  say(`TIMES: ${seconds.join(", ")}`);
-  say(`Longest: ${took.sort((a, b) => b[0] - a[0]).slice(0, 10).map(([s, name]) => `${name} ${s.toFixed(1)} s`).join(", ")}`);
-  const bytes = fs.existsSync(RESULT) ? fs.readdirSync(RESULT, { withFileTypes: true, recursive: true }).filter((e) => e.isFile())
-    .reduce((sum, e) => sum + fs.statSync(path.join(e.parentPath, e.name)).size, 0) : 0;
-  say(`The result takes ${(bytes / 1e6).toFixed(0)} MB`);
-  say(`${seen.size - failed.length} passed, ${failed.length} failed${failed.length ? `: ${failed.join(", ")}` : ""}; left out: ${left.length} of ${tests.length} test classes and walks`);
-  fs.mkdirSync("screens", { recursive: true });
-  fs.writeFileSync("screens/tests.txt", `${said.join("\n")}\n`);
-  if (code !== 0 || failed.length || silent.length || seen.size === 0) process.exitCode = 1;
-});
+  const at = Date.now();
+  const ready = new Promise((done) => {
+    const starting = spawn("/usr/bin/xcrun", ["simctl", "bootstatus", second, "-b"], { stdio: "ignore" });
+    starting.on("error", done);
+    starting.on("close", () => {
+      lines.push(`TIMES: second simulator ready ${since(at)} s`);
+      done();
+    });
+  });
+  await Promise.all([run("one", main, lists[0]), run("two", second, lists[1], ready)]);
+  await ready;
+  simctl("shutdown", second);
+  wrote("tests on two simulators");
+  await run("alone", main, wanted.filter((t) => ALONE.test(t.id)));
+  wrote("tests alone");
+} else {
+  await run("one", main, wanted);
+  wrote("tests");
+}
+const stopping = Date.now();
+simctl("shutdown", main);
+lines.push(`TIMES: simulator stopped ${since(stopping)} s, all ${since(began)} s`);
+wrote("the end");
+
+for (const t of wanted) {
+  if (t.key && t.names.every((name) => seen.get(name) === "passed")) passed[t.id] = [t.key, ...(passed[t.id] ?? []).filter((k) => k !== t.key)].slice(0, KEPT_PER_TEST);
+}
+fs.writeFileSync(PASSED, JSON.stringify(passed));
+for (const [s, name] of took) times[name] = s;
+fs.writeFileSync(TIMES, JSON.stringify(times));
+
+const silent = wanted.flatMap((t) => t.names).filter((name) => !seen.has(name));
+if (silent.length) say(`Chosen but not run: ${silent.join(", ")}`);
+const failed = [...seen].filter(([, how]) => how === "failed").map(([name]) => name);
+lines.forEach(say);
+say(`Longest: ${took.sort((a, b) => b[0] - a[0]).slice(0, 10).map(([s, name]) => `${name.replace(/^\w+\./, "")} ${s.toFixed(1)} s`).join(", ")}`);
+const mb = (bytes) => `${(bytes / 1e6).toFixed(0)} MB`;
+say(`WRITTEN by the whole disk: ${disk.slice(1).map(([what, bytes], i) => `${what} ${mb(bytes - disk[i][1])}`).join(", ")}`);
+const apps = fs.readdirSync(path.join(PRODUCTS, "Debug-appletvsimulator")).filter((f) => f.endsWith(".app"));
+say(`SIZES: results ${mb(sizeOf(RESULTS))}, pictures ${mb(sizeOf("screens"))}, ${apps.map((f) => `${f} ${mb(sizeOf(path.join(PRODUCTS, "Debug-appletvsimulator", f)))}`).join(", ")}`);
+say(`${seen.size - failed.length} passed, ${failed.length} failed${failed.length ? `: ${failed.join(", ")}` : ""}; left out: ${left.length} of ${tests.length} test classes and walks`);
+fs.mkdirSync("screens", { recursive: true });
+fs.writeFileSync("screens/tests.txt", `${said.join("\n")}\n`);
+if (exit || failed.length || silent.length || seen.size === 0) process.exitCode = 1;
