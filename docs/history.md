@@ -484,3 +484,12 @@ Append only: what, why, how it was checked.
   asked for, so nothing can come between.
 - Test: `testUpFromACardAboveTheChipsEndsOnThePickedOne` puts the list in that state. It calls the rule itself, as a test in the
   app cannot press the remote; that tvOS reports the failed press is for the walk to show. **Not compiled yet.**
+
+## 2026-12-22: two tests that did not set up what they look at
+
+- kiln 3120 (b8693d3): 117 passed, `testMyList` among them; two app tests failed.
+- `testUpFromACardAboveTheChipsEndsOnThePickedOne`: focus never came to the card the test asked for, so it said nothing about the
+  rule. The row check is tested on the cards themselves now, and focus enters the list the way it does for a viewer.
+- `testContinueWatchingIsFirstAlsoWhenItComesLast`: Continue Watching came 400 ms late, and the test had to look in between; a busy
+  Mac took longer to show the page. The answer is held until the test has seen the rows now, also in `testTheLastHomeIsShownAtOnce`.
+  **Not run yet.**

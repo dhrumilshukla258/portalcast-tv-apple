@@ -133,32 +133,32 @@ final class MyListTests: XCTestCase {
     /// everything Up could lead to.
     func testUpFromACardAboveTheChipsEndsOnThePickedOne() async throws {
         let page = MyListPage(app: makeApp(Server()), server: "http://tv.example.com", onOpen: { _ in }, onHold: { _ in })
+        // The titles first: focus goes into the list by itself then, as a card cannot be asked for from outside.
+        page.loadViewIfNeeded()
+        page.model.load()
+        try await wait { page.model.state.hasAnswer }
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
-        try await wait { page.model.state.hasAnswer }
         try await settle(window, within: .seconds(1))
         let list = try XCTUnwrap(page.wayUp?.list as? UICollectionView)
         let system = try XCTUnwrap(UIFocusSystem.focusSystem(for: window))
-        func focus(_ item: Int) async throws -> UICollectionViewCell {
-            let cell = try XCTUnwrap(list.cellForItem(at: IndexPath(item: item, section: 0)))
-            system.requestFocusUpdate(to: cell)
+        func cell(_ item: Int) throws -> UICollectionViewCell { try XCTUnwrap(list.cellForItem(at: IndexPath(item: item, section: 0))) }
+        XCTAssertEqual(try (0..<8).map { MyListPage.isInTopRow(try cell($0), of: list) }, [true, true, true, true, true, true, false, false])
+
+        if !list.holds(system.focusedItem) {
+            system.requestFocusUpdate(to: page)
             system.updateFocusIfNeeded()
-            try await wait { system.focusedItem === cell }
-            try await settle(window, within: .seconds(1))
-            return cell
         }
-
-        let lower = try await focus(7)
-        page.upFailed(.up)
-        try await Task.sleep(for: .milliseconds(200))
-        XCTAssertTrue(system.focusedItem === lower, "there is a row above it")
-
-        let card = try await focus(2)
+        try await wait { list.holds(system.focusedItem) }
+        let card = try XCTUnwrap(system.focusedItem as? UICollectionViewCell, "focus is on \(String(describing: system.focusedItem))")
+        XCTAssertTrue(MyListPage.isInTopRow(card, of: list))
         page.upFailed(.left)
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertTrue(system.focusedItem === card)
+        XCTAssertTrue(system.focusedItem === card, "only Up leads out")
+
         list.setContentOffset(CGPoint(x: 0, y: card.frame.maxY - 60), animated: false)
         XCTAssertLessThan(card.convert(card.bounds, to: window).minY, 0, "above the chips, as while the list scrolls")
+        XCTAssertTrue(MyListPage.isInTopRow(card, of: list), "wherever it is on screen")
         page.upFailed(.up)
         try await wait { (system.focusedItem as? PickChip)?.isPicked == true }
     }

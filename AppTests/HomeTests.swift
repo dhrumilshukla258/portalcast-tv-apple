@@ -11,17 +11,25 @@ final class HomeTests: XCTestCase {
         private(set) var most = 0
         private(set) var asked: [String] = []
         private let answers: [String: String]
-        private let slow: String?
+        private let held: String?
+        private var isReleased = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
 
-        /// `slow`: a path that answers after all the others.
-        init(_ answers: [String: String], slow: String? = nil) {
+        /// `held`: a path that answers only after `release`.
+        init(_ answers: [String: String], held: String? = nil) {
             self.answers = answers
-            self.slow = slow
+            self.held = held
+        }
+
+        func release() {
+            isReleased = true
+            waiting.forEach { $0.resume() }
+            waiting = []
         }
 
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             asked.append(request.url)
-            if let slow, request.url.contains(slow) { try? await Task.sleep(for: .milliseconds(400)) }
+            if let held, request.url.contains(held), !isReleased { await withCheckedContinuation { waiting.append($0) } }
             let isGenre = request.url.contains("genre=")
             if isGenre {
                 running += 1
@@ -119,12 +127,14 @@ final class HomeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
 
-        let (again, second) = start(Server(Self.answers, slow: "/api/v2/home"))
+        let server = Server(Self.answers, held: "/api/v2/home")
+        let (again, second) = start(server)
         second.appear()
         try await wait { !second.state.rows.isEmpty }
         XCTAssertTrue(second.state.isLoading, "the new one is still on its way")
         XCTAssertEqual(second.state.rows.map(\.title), ["Top picks for you", "What's new"])
         XCTAssertEqual(second.state.watching, first.state.watching)
+        await server.release()
         try await wait { !second.state.isLoading }
         XCTAssertEqual(second.state.rows.count, 6)
         await again.saved?.clear()
@@ -222,12 +232,14 @@ final class HomeTests: XCTestCase {
     /// The server's rows can be there before Continue Watching, which then goes in above them:
     /// Home still starts at its first row.
     func testContinueWatchingIsFirstAlsoWhenItComesLast() async throws {
-        let app = makeApp(Server(Self.answers, slow: "/api/user/progress"))
+        let server = Server(Self.answers, held: "/api/user/progress")
+        let app = makeApp(server)
         let page = HomeViewController(app: app, server: nil, tab: .discover) { _ in }
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         func rowInUse() -> String? { (page.preferredFocusEnvironments.first as? RowView)?.content.id }
         try await wait { rowInUse() == "home:top" }
+        await server.release()
         try await wait { rowInUse() == "watching" }
     }
 

@@ -44,7 +44,7 @@ extension ListUnderChips {
     }
 
     /// By the layout, which does not move while the list scrolls. A card can lie in a row that is a list of its own.
-    private static func isInTopRow(_ card: UIView, of list: UIView) -> Bool {
+    static func isInTopRow(_ card: UIView, of list: UIView) -> Bool {
         var view: UIView? = card
         while let at = view, at !== list {
             if let cell = at as? UICollectionViewCell,
