@@ -467,6 +467,8 @@ Append only: what, why, how it was checked.
 - The time asked for when the app is left is handed back by the work itself, however it ends, and it waits at most 5 s for
   places on their way. Before, a newer update could leave it open.
 - A second file marks who is signed in; the extension shows a shelf only of that viewer, also when deleting the old one failed.
-- `archive` checks that the extension is in the app and has its entry point, and prints its size. **Not compiled yet.**
+- `archive` checks that the extension is in the app and has its entry point, and prints its size.
 - `testARowSavedWhileTheOldOnesAreRead` failed once on a busy Mac (kiln 3074): it counted on 10 ms being over before 50 ms. Both rows had
   been kept. The test now says itself when reading goes on.
+- `testMyList` lost one of two quick presses of Up on a busy Mac (kiln 3081): it now looks after each. 117 of 118 passed there, with the
+  Top Shelf, the icon and the archive for the device (3075: 5.5 MB, of it 112 KB for the shelf).
