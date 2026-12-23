@@ -33,6 +33,9 @@ final class ImageStore {
     /// The picture if it is in memory already.
     func ready(_ url: String, pixels: CGSize) -> UIImage? { decoded.object(forKey: Self.key(url, pixels) as NSString) }
 
+    /// Nothing is being loaded.
+    var isIdle: Bool { underWay.isEmpty }
+
     /// nil when it cannot be had. `pixels`: the size it fills.
     func image(_ url: String, pixels: CGSize) async -> UIImage? {
         let key = Self.key(url, pixels)

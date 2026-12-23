@@ -85,9 +85,9 @@ final class MovieTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "movie", in: self)
+        try keepPicture(of: window, "movie")
         page.present(ReadMoreViewController(title: "The Film", text: String(repeating: "A film about things. ", count: 200)), animated: false)
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "read-more", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "read-more")
     }
 }

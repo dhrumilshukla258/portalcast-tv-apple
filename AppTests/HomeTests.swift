@@ -159,7 +159,7 @@ final class HomeTests: XCTestCase {
         func alpha(_ name: String) -> CGFloat? { posters.first { $0.label.text == name }?.contentView.alpha }
         XCTAssertEqual(alpha("The Film") ?? 0, 0.35, accuracy: 0.01)
         XCTAssertEqual(alpha("Night Train"), 1)
-        try keepPicture(of: window, "iptv-offline", in: self)
+        try keepPicture(of: window, "iptv-offline")
         IptvOffline.set(false)
         XCTAssertEqual(alpha("The Film"), 1)
     }
@@ -193,7 +193,7 @@ final class HomeTests: XCTestCase {
         let page = HomeViewController(app: app, server: nil, tab: .discover) { _ in }
         var window = try makeWindow(showing: page)
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "filtered", in: self)
+        try keepPicture(of: window, "filtered")
         window.isHidden = true
 
         let state = FiltersState()
@@ -201,8 +201,8 @@ final class HomeTests: XCTestCase {
         state.facets.languages = [FacetValue(value: "hi", count: 40)]
         state.filter = DiscoverFilter(genres: ["Drama"])
         window = try makeWindow(showing: FiltersPanel.controller(state: state, type: nil, onApply: { _ in }, onSource: { _ in }, onClose: {}))
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "filters", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "filters")
         window.isHidden = true
     }
 
@@ -253,10 +253,10 @@ final class HomeTests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
         XCTAssertEqual((focused as? TabButton)?.accessibilityLabel, "Home")
-        try keepPicture(of: window, "home", in: self)
+        try keepPicture(of: window, "home")
         shell.select(.movies)
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "movies", in: self)
+        try keepPicture(of: window, "movies")
         XCTAssertEqual(defaults.string(forKey: "lastTab"), "movies")
     }
 }

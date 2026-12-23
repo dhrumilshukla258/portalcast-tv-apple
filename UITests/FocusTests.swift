@@ -115,14 +115,9 @@ final class FocusTests: XCTestCase {
         if let problem = screenProblem(name) { XCTFail(problem) }
     }
 
-    /// Keeps a picture of the screen in the result and as a file; says why when the file cannot be
-    /// written.
+    /// Keeps a picture of the screen as a file; says why when it cannot be written.
     private func screenProblem(_ name: String) -> String? {
         let screenshot = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
         do {
             let folder = try pictureFolder.get()
             try screenshot.pngRepresentation.write(to: folder.appendingPathComponent("ui-\(name).png"))

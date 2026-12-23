@@ -466,17 +466,17 @@ final class PlayerTests: XCTestCase {
         r.engine.bufferedMs = 2_000_000
         r.engine.open(durationMs: 5_400_000)
         r.engine.onEvent?(.picture(PictureFacts(width: 1920, height: 1080, fps: 24, codec: "H.264")))
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "player-controls", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "player-controls")
         r.model.subtitles.open()
         r.model.subtitles.findBest()
         try await wait { r.model.subtitles.state.isExternal }
         r.engine.positionMs = 11_000
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "player-subtitles", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "player-subtitles")
         r.model.subtitles.close()
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "player-subtitle-line", in: self)
+        try keepPicture(of: window, "player-subtitle-line")
         r.model.leave()
     }
 
@@ -490,7 +490,7 @@ final class PlayerTests: XCTestCase {
         print("The window has a display manager: \(window.responds(to: #selector(getter: UIWindow.avDisplayManager)))")
         pages.pushViewController(player, animated: true)
         try await Task.sleep(for: .seconds(2))
-        try keepPicture(of: window, "player-problem", in: self)
+        try keepPicture(of: window, "player-problem")
         XCTAssertEqual((UIFocusSystem.focusSystem(for: window)?.focusedItem as? ActionButton)?.title, "Retry")
     }
 

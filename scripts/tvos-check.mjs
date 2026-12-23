@@ -7,8 +7,9 @@
 // - A walk (a test of UITests) goes through the whole app, so it is tied to the pages it visits (WALKS) and to what
 //   these name of the core.
 // What passed is kept in $CARGO_TARGET_DIR, the one place kiln keeps between commits. What is left out is printed,
-// and a round in which no test ran has failed. `--list` only prints what it would run.
-import { spawn } from "node:child_process";
+// and a round in which no test ran has failed. `--list` only prints what it would run, `--all` runs every test (`tvos-all`).
+// The last lines say where the time went.
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -185,7 +186,8 @@ try {
 } catch {
   // no earlier round: everything runs
 }
-let wanted = tests.filter((t) => !t.never && !passed[t.id]?.includes(t.key));
+const all = process.argv.includes("--all");
+let wanted = all ? tests : tests.filter((t) => !t.never && !passed[t.id]?.includes(t.key));
 if (wanted.length === 0) wanted = [tests.reduce((a, b) => (b.size < a.size ? b : a))]; // never a round without a test
 const left = tests.filter((t) => !wanted.includes(t));
 const said = []; // for screens/tests.txt
@@ -201,23 +203,41 @@ const never = left.filter((t) => t.never);
 if (never.length) say(`LEFT OUT, only in tvos-all: ${short(never)}`);
 if (process.argv.includes("--list")) process.exit(0);
 
+const DEVICE = "Apple TV 4K (4th generation)"; // as in kiln.toml, which starts it while the app is built
+const TARGET = process.env.CARGO_TARGET_DIR ?? "target";
+const marks = [["", Date.now()]];
+const mark = (what) => marks.push([what, Date.now()]);
+const simctl = (...args) => spawnSync("/usr/bin/xcrun", ["simctl", ...args], { stdio: "ignore", timeout: 180_000 });
+
+simctl("bootstatus", DEVICE, "-b"); // starts it when it is not; xcodebuild says what is wrong when this fails
+mark("simulator ready");
+// Only the last round's: each is as large as its logs.
+const RESULT = path.join(TARGET, "tvos.xcresult");
+for (const old of [RESULT, path.join(TARGET, "xcode/Logs/Test")]) fs.rmSync(old, { recursive: true, force: true });
+
 const seen = new Map();
+const took = [];
 const child = spawn("/usr/bin/xcodebuild", [
   "test-without-building", "-project", "PortalCast.xcodeproj", "-scheme", "PortalCast",
-  "-destination", "platform=tvOS Simulator,name=Apple TV 4K (4th generation)",
-  "-derivedDataPath", path.join(process.env.CARGO_TARGET_DIR ?? "target", "xcode"),
-  ...wanted.map((t) => `-only-testing:${t.id}`),
+  "-destination", `platform=tvOS Simulator,name=${DEVICE}`, "-derivedDataPath", path.join(TARGET, "xcode"), "-resultBundlePath", RESULT,
+  ...(all ? [] : wanted.map((t) => `-only-testing:${t.id}`)),
 ], { stdio: ["ignore", "pipe", "inherit"] });
 createInterface({ input: child.stdout }).on("line", (line) => {
   console.log(line);
-  const m = /Test Case '-\[(\S+ \S+)\]' (passed|failed|skipped)/.exec(line);
+  const m = /Test Case '-\[(\S+ \S+)\]' (passed|failed|skipped)(?: \(([\d.]+) seconds\))?/.exec(line);
   if (m) seen.set(m[1], m[2] === "skipped" ? "passed" : m[2]);
+  if (m?.[3]) took.push([Number(m[3]), m[1].replace(/^\w+\./, "")]);
+  const bundle = /^Test Suite '(\w+)\.xctest' (started|passed|failed)/.exec(line);
+  if (bundle) mark(bundle[2] === "started" ? `${bundle[1]} installed and started` : bundle[1]);
 });
 child.on("error", (error) => {
   console.error(error.message);
   process.exitCode = 1;
 });
 child.on("close", (code) => {
+  mark("result written");
+  simctl("shutdown", DEVICE);
+  mark("simulator stopped");
   for (const t of wanted) {
     if (t.key && t.names.every((name) => seen.get(name) === "passed")) passed[t.id] = [t.key, ...(passed[t.id] ?? []).filter((k) => k !== t.key)].slice(0, KEPT_PER_TEST);
   }
@@ -226,6 +246,12 @@ child.on("close", (code) => {
   const silent = wanted.flatMap((t) => t.names).filter((name) => !seen.has(name));
   if (silent.length) say(`Chosen but not run: ${silent.join(", ")}`);
   const failed = [...seen].filter(([, how]) => how === "failed").map(([name]) => name);
+  const seconds = marks.slice(1).map(([what, at], i) => `${what} ${((at - marks[i][1]) / 1000).toFixed(1)} s`);
+  say(`TIMES: ${seconds.join(", ")}`);
+  say(`Longest: ${took.sort((a, b) => b[0] - a[0]).slice(0, 10).map(([s, name]) => `${name} ${s.toFixed(1)} s`).join(", ")}`);
+  const bytes = fs.existsSync(RESULT) ? fs.readdirSync(RESULT, { withFileTypes: true, recursive: true }).filter((e) => e.isFile())
+    .reduce((sum, e) => sum + fs.statSync(path.join(e.parentPath, e.name)).size, 0) : 0;
+  say(`The result takes ${(bytes / 1e6).toFixed(0)} MB`);
   say(`${seen.size - failed.length} passed, ${failed.length} failed${failed.length ? `: ${failed.join(", ")}` : ""}; left out: ${left.length} of ${tests.length} test classes and walks`);
   fs.mkdirSync("screens", { recursive: true });
   fs.writeFileSync("screens/tests.txt", `${said.join("\n")}\n`);

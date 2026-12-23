@@ -63,15 +63,15 @@ final class CatalogTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await wait { model.state.list.hasLoaded }
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "categories", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "categories")
         // In a category the list of them makes room: what the page does when a title gets the focus.
         page.setSide(shown: false)
-        try await Task.sleep(for: .milliseconds(600))
+        try await settle(window, within: .milliseconds(600))
         func posters(in view: UIView) -> [PosterCell] { view.isHidden ? [] : (view as? PosterCell).map { [$0] } ?? view.subviews.flatMap(posters) }
         func place(_ cell: PosterCell) -> CGPoint { cell.convert(cell.bounds.origin, to: window) }
         let first = try XCTUnwrap(posters(in: window).min { (place($0).y, place($0).x) < (place($1).y, place($1).x) })
         XCTAssertEqual(place(first).x, Layout.points(Design.sidePadding), accuracy: 1)
-        try keepPicture(of: window, "categories-open", in: self)
+        try keepPicture(of: window, "categories-open")
     }
 }

@@ -126,14 +126,14 @@ final class SignInTests: XCTestCase {
         let (flow, _) = makeFlow(["/device/code": (200, Self.code), "/device/poll": (200, #"{"status":"pending"}"#)])
         let window = try makeWindow(showing: UIHostingController(rootView: SignInView(flow: flow)))
         try await wait { if case .showing = flow.pairing.state { return true } else { return false } }
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "pairing", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "pairing")
         flow.usePassword()
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "password", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "password")
         flow.changeServer()
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "server", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "server")
         window.isHidden = true
     }
 }

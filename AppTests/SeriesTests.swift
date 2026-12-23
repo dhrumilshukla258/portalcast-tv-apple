@@ -182,7 +182,7 @@ final class SeriesTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await Task.sleep(for: .seconds(2))
-        try keepPicture(of: window, "series", in: self)
+        try keepPicture(of: window, "series")
         let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem as? EpisodeCell
         XCTAssertEqual(focused?.accessibilityLabel, "Part 5")
     }

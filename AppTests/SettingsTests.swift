@@ -87,11 +87,11 @@ final class SettingsTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "settings", in: self)
+        try keepPicture(of: window, "settings")
         app.choose(.console)
         XCTAssertEqual(Theme.current.id, .console)
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "settings-console", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "settings-console")
         let sent = await server.sent
         XCTAssertEqual(sent, [#"PUT /api/user/preferences {"theme":"console"}"#])
         XCTAssertEqual(app.defaults.string(forKey: "theme"), "console", "for the next start")

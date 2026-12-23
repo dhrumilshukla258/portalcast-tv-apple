@@ -123,16 +123,16 @@ final class SearchTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await wait { !page.model.state.recent.isEmpty }
-        try keepPicture(of: window, "search-start", in: self)
+        try keepPicture(of: window, "search-start")
         page.model.submit("night")
         try await wait { page.model.state.searched == "night" }
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "search-all", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "search-all")
         page.model.set(filter: .movies)
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "search-movies", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "search-movies")
         page.model.set(filter: .people)
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "search-cast", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "search-cast")
     }
 }

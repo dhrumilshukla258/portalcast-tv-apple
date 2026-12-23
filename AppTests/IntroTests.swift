@@ -13,11 +13,11 @@ final class IntroTests: XCTestCase {
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(650))
         XCTAssertNil(root.part, "nothing is built while the logo moves")
-        try keepPicture(of: window, "intro-moving", in: self)
+        try keepPicture(of: window, "intro-moving")
         for _ in 0..<200 where root.part == nil { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(root.part, .home)
         XCTAssertTrue(root.children.contains { $0 is IntroViewController }, "still over it")
-        try keepPicture(of: window, "intro-still", in: self)
+        try keepPicture(of: window, "intro-still")
         for _ in 0..<200 where root.children.contains(where: { $0 is IntroViewController }) { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertFalse(root.children.contains { $0 is IntroViewController })
         try await Task.sleep(for: .milliseconds(300))

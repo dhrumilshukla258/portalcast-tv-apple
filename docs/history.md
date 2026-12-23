@@ -411,3 +411,15 @@ Append only: what, why, how it was checked.
 - Wound back to the beginning, a stream that fails starts there again. An account's late answer leaves a newer session alone.
 - The system's error text, which can hold an address, is no longer logged: only its domain and number.
 - Tests for each but the log in `PlayerTests`, `PlaybackTests`, `ApiTests`. **Not compiled yet.**
+
+## 2026-12-22: where the time of `tvos` goes
+
+- kiln 2513 (17f4726), 353 s: build 88; to the first test 24; 89 app tests 75, of it up to 31 in fixed waits; between the two
+  2; 18 walks 138 (280 key presses 81, looking and page changes 37, four starts of the app about 13); writing the result 14; 12
+  around it. 1.1 GB written. 34 of 37 ran, as in 2467 (328 s).
+- The simulator starts beside the build and is stopped by the script. Pictures are encoded once, as files, and no longer
+  kept in the result too. 16 waits before a picture end when nothing moves. Only the last result stays in the target.
+- `tvos-all` runs through the same script (`--all`), which prints the time of every part and the size of the result.
+- Tried and dropped: choosing by the members of a type. Over the last 16 commits it left out at most three more test classes
+  in a round and no walk, as most of these commits change Home, the tabs or what every page uses.
+- **Not run yet.**

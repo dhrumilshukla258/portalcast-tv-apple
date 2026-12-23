@@ -105,7 +105,7 @@ final class SportsPageTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await wait { page.model.state.schedule?.games.isEmpty == false && !page.model.channels.isEmpty }
-        try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "sports", in: self)
+        try await settle(window, within: .milliseconds(500))
+        try keepPicture(of: window, "sports")
     }
 }

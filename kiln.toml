@@ -10,11 +10,12 @@ node = "26.14.0-1"                # runs scripts/tvos-check.mjs; nothing of it i
 # Only $CARGO_TARGET_DIR stays between jobs (one per platform; kiln empties the checkout for every commit), so what
 # is built goes there, and /bin/sh fills in its name. kiln splits a line on double quotes only. Both steps name the
 # same simulator: the tests run what the build step made, and nothing is built twice.
+# The simulator starts beside the build, which leaves it running for the tests; scripts/tvos-check.mjs stops it.
 
 # Day to day: the app is built, and the tests run whose code changed since they last passed (scripts/tvos-check.mjs).
 [platform.tvos]
 needs = ["ios"]
-build = '''/bin/sh -c "exec /usr/bin/xcodebuild build-for-testing -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -derivedDataPath $CARGO_TARGET_DIR/xcode"'''
+build = '''/bin/sh -c "/usr/bin/xcrun simctl boot 'Apple TV 4K (4th generation)' >/dev/null 2>&1 & /usr/bin/xcodebuild build-for-testing -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -derivedDataPath $CARGO_TARGET_DIR/xcode || { wait; /usr/bin/xcrun simctl shutdown 'Apple TV 4K (4th generation)'; exit 1; }; wait"'''
 test.host = "${toolchain.node}/bin/node scripts/tvos-check.mjs"
 # The pictures the tests take of the screens: `kiln get portalcast-tv-apple tvos <job>` (failed job: --failed),
 # with tests.txt: what ran and what was left out, there also when no test took a picture.
@@ -24,10 +25,9 @@ fail_outputs = ["screens/*.png"]
 # Every test in the simulator, before a release.
 [platform.tvos-all]
 needs = ["ios"]
-toolchains = []
-build = '''/bin/sh -c "exec /usr/bin/xcodebuild build-for-testing -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -derivedDataPath $CARGO_TARGET_DIR/xcode"'''
-test.host = '''/bin/sh -c "exec /usr/bin/xcodebuild test-without-building -project PortalCast.xcodeproj -scheme PortalCast -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -derivedDataPath $CARGO_TARGET_DIR/xcode"'''
-outputs = ["screens/*.png"]
+build = '''/bin/sh -c "/usr/bin/xcrun simctl boot 'Apple TV 4K (4th generation)' >/dev/null 2>&1 & /usr/bin/xcodebuild build-for-testing -quiet -project PortalCast.xcodeproj -scheme PortalCast -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -derivedDataPath $CARGO_TARGET_DIR/xcode || { wait; /usr/bin/xcrun simctl shutdown 'Apple TV 4K (4th generation)'; exit 1; }; wait"'''
+test.host = "${toolchain.node}/bin/node scripts/tvos-check.mjs --all"
+outputs = ["screens/*"]
 fail_outputs = ["screens/*.png"]
 
 # The rules, models and networking, as a Mac program: no simulator. For a change in

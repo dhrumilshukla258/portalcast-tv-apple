@@ -81,7 +81,7 @@ final class PeopleTests: XCTestCase {
         let cast = CastPage(app: app, server: "http://tv.example.com", kind: nil, onOpen: { _ in })
         var window = try makeWindow(showing: cast)
         try await wait { !cast.model.state.people.isEmpty }
-        try await Task.sleep(for: .seconds(1))
+        try await settle(window, within: .seconds(1))
         // Our own distance from the edges, and not the screen's safe area on top of it.
         func frames(in view: UIView) -> [CGRect] {
             if let cell = view as? PosterCell { return [cell.convert(cell.bounds, to: window)] }
@@ -90,11 +90,11 @@ final class PeopleTests: XCTestCase {
         let cards = frames(in: cast.view)
         XCTAssertEqual(cards.map(\.minX).min() ?? 0, Layout.points(56), accuracy: 1)
         XCTAssertEqual(cards.map(\.maxX).max() ?? 0, 1920 - Layout.points(40), accuracy: Layout.points(4))
-        try keepPicture(of: window, "cast", in: self)
+        try keepPicture(of: window, "cast")
         window.isHidden = true
         window = try makeWindow(showing: PersonViewController(id: 7, app: app, server: "http://tv.example.com", onOpen: { _ in }))
         try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "person", in: self)
+        try keepPicture(of: window, "person")
         window.isHidden = true
     }
 }

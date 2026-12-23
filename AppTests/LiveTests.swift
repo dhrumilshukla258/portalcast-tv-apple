@@ -166,7 +166,7 @@ final class LiveTests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         let open = Measures.megabytes
         print("MEASURED Live TV, 10,000 channels with guide: open after \(loaded), \(open) MB, of them \(((open - before) * 10).rounded() / 10) MB for it")
-        try keepPicture(of: window, "live", in: self)
+        try keepPicture(of: window, "live")
 
         var cells = Set<ObjectIdentifier>()
         var steps: [Duration] = []
@@ -196,6 +196,6 @@ final class LiveTests: XCTestCase {
         XCTAssertLessThan(mean, .milliseconds(8))
         XCTAssertLessThan(jumps[50], .milliseconds(16))
         page.list.layoutIfNeeded()
-        try keepPicture(of: window, "live-far-down", in: self)
+        try keepPicture(of: window, "live-far-down")
     }
 }

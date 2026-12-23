@@ -134,10 +134,10 @@ final class MyListTests: XCTestCase {
         let window = try makeWindow(showing: page)
         defer { window.isHidden = true }
         try await wait { page.model.state.hasAnswer }
-        try await Task.sleep(for: .seconds(1))
-        try keepPicture(of: window, "my-list", in: self)
+        try await settle(window, within: .seconds(1))
+        try keepPicture(of: window, "my-list")
         page.model.select(.hidden)
         try await Task.sleep(for: .milliseconds(500))
-        try keepPicture(of: window, "my-list-empty", in: self)
+        try keepPicture(of: window, "my-list-empty")
     }
 }
