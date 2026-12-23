@@ -69,6 +69,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5043A5000000000000000017,
+				5043A5000000000000000040,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +86,7 @@
 				5043A5000000000000000007,
 				5043A5000000000000000008,
 				5043A5000000000000000024,
+				5043A5000000000000000047,
 				5043A5000000000000000004,
 				5043A5000000000000000003,
 			);
@@ -94,6 +96,8 @@
 			isa = PBXGroup;
 			children = (
 				5043A500000000000000000B,
+				5043A5000000000000000051,
+				5043A5000000000000000052,
 				5043A500000000000000000C,
 				5043A5000000000000000009,
 				5043A500000000000000000A,
@@ -107,6 +111,7 @@
 				5043A5000000000000000005,
 				5043A5000000000000000006,
 				5043A5000000000000000023,
+				5043A5000000000000000044,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -118,10 +123,12 @@
 				5043A500000000000000000F,
 				5043A5000000000000000010,
 				5043A5000000000000000011,
+				5043A5000000000000000046,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5043A500000000000000004D,
 			);
 			fileSystemSynchronizedGroups = (
 				5043A5000000000000000007,
@@ -129,6 +136,7 @@
 			name = PortalCast;
 			packageProductDependencies = (
 				5043A5000000000000000016,
+				5043A5000000000000000041,
 			);
 			productName = PortalCast;
 			productReference = 5043A5000000000000000005;
@@ -191,6 +199,7 @@
 				5043A500000000000000000D,
 				5043A500000000000000000E,
 				5043A5000000000000000025,
+				5043A500000000000000004B,
 			);
 		};
 		5043A5000000000000000011 = {
@@ -243,9 +252,12 @@
 		5043A500000000000000001E = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = "$(inherited) -Wl,-needed_framework,AVKit";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = PortalCast;
 			};
@@ -254,9 +266,12 @@
 		5043A500000000000000001F = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = "$(inherited) -Wl,-needed_framework,AVKit";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = PortalCast;
 			};
@@ -412,6 +427,158 @@
 			buildConfigurations = (
 				5043A500000000000000002C,
 				5043A500000000000000002D,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5043A5000000000000000040 = {
+			isa = PBXBuildFile;
+			productRef = 5043A5000000000000000041;
+		};
+		5043A5000000000000000041 = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PortalCastShelf;
+		};
+		5043A5000000000000000042 = {
+			isa = PBXBuildFile;
+			productRef = 5043A5000000000000000043;
+		};
+		5043A5000000000000000043 = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PortalCastShelf;
+		};
+		5043A5000000000000000044 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = PortalCastTopShelf.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		5043A5000000000000000045 = {
+			isa = PBXBuildFile;
+			fileRef = 5043A5000000000000000044;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		5043A5000000000000000046 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5043A5000000000000000045,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A5000000000000000047 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TopShelf;
+			sourceTree = "<group>";
+		};
+		5043A5000000000000000048 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A5000000000000000049 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5043A5000000000000000042,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A500000000000000004A = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5043A500000000000000004B = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5043A5000000000000000050;
+			buildPhases = (
+				5043A5000000000000000048,
+				5043A5000000000000000049,
+				5043A500000000000000004A,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5043A5000000000000000047,
+			);
+			name = PortalCastTopShelf;
+			packageProductDependencies = (
+				5043A5000000000000000043,
+			);
+			productName = PortalCastTopShelf;
+			productReference = 5043A5000000000000000044;
+			productType = "com.apple.product-type.tv-app-extension";
+		};
+		5043A500000000000000004C = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5043A5000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 5043A500000000000000004B;
+			remoteInfo = PortalCastTopShelf;
+		};
+		5043A500000000000000004D = {
+			isa = PBXTargetDependency;
+			target = 5043A500000000000000004B;
+			targetProxy = 5043A500000000000000004C;
+		};
+		5043A5000000000000000051 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "TopShelf-Info.plist";
+			sourceTree = "<group>";
+		};
+		5043A5000000000000000052 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = Shared.entitlements;
+			sourceTree = "<group>";
+		};
+		5043A500000000000000004E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
+				INFOPLIST_FILE = "Config/TopShelf-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = PortalCastTopShelf;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		5043A500000000000000004F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
+				INFOPLIST_FILE = "Config/TopShelf-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = PortalCastTopShelf;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		5043A5000000000000000050 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5043A500000000000000004E,
+				5043A500000000000000004F,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

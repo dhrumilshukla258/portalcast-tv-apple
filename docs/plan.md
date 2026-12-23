@@ -74,7 +74,7 @@ Apple platforms are about 120 MB zipped.) kiln builds without network, so it has
 | **Session in the Keychain, this device only** | Android keeps it in plain app storage; the Keychain costs nothing |
 | **`NSAllowsArbitraryLoads`** | Servers are the viewer's own and often plain http, also by name from outside. `NSAllowsLocalNetworking` covers [IP addresses, `.local` and bare names](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) only, and with both keys the wide one is ignored. App Review wants a [reason](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowsarbitraryloads): the server is chosen by the user |
 | **Pictures** decoded to the size shown, off the main thread, 60 MB in memory, the rest on disk | An Apple TV HD has 2 GB; tvOS closes apps that take too much. The limit is a first guess, to be measured |
-| **Top Shelf** (Continue Watching) after the App Store | It is an extension of its own and needs the session in a shared Keychain group; Android has no counterpart |
+| **Top Shelf** (Continue Watching): the app writes a ready file into an App Group container, the extension only shows it | The token stays in the app's Keychain, and only the app renews it: a refresh token has one successor, so two that renew sign the viewer out. The price: what other devices watched shows only after the app has run |
 
 ### App Review
 
@@ -118,6 +118,29 @@ The simulator decodes with the Mac's hardware, so "opens here" is no promise for
 verified until there is one:** HDR and Dolby Vision, Dolby sound and what a receiver gets, frame rate
 matching, HEVC and AV1 in the Apple TV's hardware, smoothness (M5's numbers), memory limits, the touch
 surface of the remote. The app does not go to the App Store before these are checked.
+
+### M6: what is open
+
+Written ([parity.md](parity.md), "Top Shelf"). Only an Apple TV, signed with a team, shows:
+
+- whether tvOS loads pictures from a plain http server for the shelf, as both Info.plists allow it. If not, the app has to
+  put the pictures beside the file;
+- that the shared container can be written (`Library/Caches`; tvOS allows nothing else there);
+- that the shelf changes right after the app is left.
+
+### M5: what is open
+
+Done: icon, privacy manifest, release build for the device ([testflight.md](testflight.md) has the steps that need an account).
+Possible savings, to be measured before they are built; the gains are guesses:
+
+| What | Gain |
+|---|---|
+| Let go of the decoded pictures when the app is left, not only when memory is short | up to 60 MB while another app runs, so tvOS closes it less often |
+| Stop loading a picture when its card has scrolled away; now it is loaded to its end for the disk | network and processor in fast scrolling through grids |
+| Channels, groups, guide and sports fetched 3 s after every start (as on Android), also by who never opens them | 10 to 20 MB with 10,000 channels |
+| Answers older than ten minutes stay in memory until 300 newer ones came | a few MB after long browsing |
+| The line of a subtitle is looked up every 80 ms, also while paused | below 1 % of a core |
+| `-Osize` in place of `-O` | 10 to 20 % of the program, perhaps slower |
 
 ## Risks
 

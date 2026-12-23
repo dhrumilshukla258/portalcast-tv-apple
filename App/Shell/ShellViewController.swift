@@ -1,5 +1,6 @@
 import OSLog
 import PortalCastCore
+import PortalCastShelf
 import UIKit
 
 /// The tabs across the top and the page under them (Android: ui/home/HomeScreen.kt).
@@ -27,6 +28,7 @@ final class ShellViewController: UIViewController {
     private var toSettings: FocusStrip?
     private var pendingSwitch: Task<Void, Never>?
     private var exitWindow: Task<Void, Never>?
+    private var opening: Task<Void, Never>?
     private let back = UITapGestureRecognizer()
     /// Where the next focus update goes; the tabs at the start.
     private var isTabsWanted = true
@@ -265,14 +267,52 @@ final class ShellViewController: UIViewController {
         updateFocusIfNeeded()
     }
 
+    /// From the Top Shelf: the title's page in place of what is open, and its player when it is to be played.
+    func open(_ address: TitleAddress) {
+        opening?.cancel()
+        if navigationController?.presentedViewController != nil { navigationController?.dismiss(animated: false) }
+        // A player saves its place as it goes.
+        navigationController?.popToRootViewController(animated: false)
+        say(Copy.Home.opening)
+        opening = Task { [weak self, api = app.portal] in
+            let found: Result<MediaItem, ApiError>
+            do { found = .success(try await api.title(at: address)) } catch { found = .failure(error.asApiError) }
+            guard !Task.isCancelled, let self else { return }
+            self.unsay(Copy.Home.opening)
+            switch found {
+            case .success(let item):
+                // Not over what the viewer went to meanwhile.
+                guard let navigation = self.navigationController, navigation.topViewController === self,
+                      navigation.presentedViewController == nil else { return }
+                navigation.pushViewController(self.titlePage(of: item, plays: address.plays), animated: false)
+            case .failure(let error):
+                let message = HomeRules.message(for: error)
+                self.say(message)
+                try? await Task.sleep(for: .seconds(4))
+                self.unsay(message)
+            }
+        }
+    }
+
+    private func say(_ text: String) {
+        notice.text = text
+        notice.isHidden = false
+    }
+
+    /// Unless something else is said by now.
+    private func unsay(_ text: String) { if notice.text == text { notice.isHidden = true } }
+
     private func open(_ item: MediaItem) {
+        navigationController?.pushViewController(titlePage(of: item), animated: true)
+    }
+
+    private func titlePage(of item: MediaItem, plays: Bool = false) -> UIViewController {
         let isSeries = item.isSeries == true || item.discoverType == "series"
         let onOpen: (MediaItem) -> Void = { [weak self] in self?.open($0) }
         let onOpenPerson: (PersonCredit) -> Void = { [weak self] in if let id = $0.id { self?.openPerson(id) } }
-        let page: UIViewController = isSeries
-            ? SeriesViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
-            : MovieViewController(item: item, app: app, server: server, onOpen: onOpen, onOpenPerson: onOpenPerson)
-        navigationController?.pushViewController(page, animated: true)
+        return isSeries
+            ? SeriesViewController(item: item, app: app, server: server, plays: plays, onOpen: onOpen, onOpenPerson: onOpenPerson)
+            : MovieViewController(item: item, app: app, server: server, plays: plays, onOpen: onOpen, onOpenPerson: onOpenPerson)
     }
 
     /// From Sports: the search page looks for it among Live TV.

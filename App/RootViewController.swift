@@ -1,4 +1,5 @@
 import PortalCastCore
+import PortalCastShelf
 import SwiftUI
 import UIKit
 
@@ -20,6 +21,11 @@ final class RootViewController: UIViewController {
     /// What came while the intro's logo moved.
     private var held: SessionState?
     private var isHeld = false
+    /// A title pressed on the Top Shelf, until Home can open it.
+    private var wanted: TitleAddress?
+    /// Home is drawn again in the account's look, which would take an open page away: a title waits for that.
+    private var isLookKnown = false
+    private weak var shell: ShellViewController?
     private(set) var part: Part?
     private(set) var signIn: SignInFlow?
 
@@ -71,6 +77,19 @@ final class RootViewController: UIViewController {
         intro.didMove(toParent: self)
     }
 
+    /// A title from the Top Shelf. With nobody signed in it is forgotten: Home comes after signing in, as always.
+    func open(_ address: TitleAddress) {
+        if part == .signIn { return }
+        wanted = address
+        openWanted()
+    }
+
+    private func openWanted() {
+        guard part == .home, isLookKnown, let shell, let address = wanted else { return }
+        wanted = nil
+        shell.open(address)
+    }
+
     private func show(_ state: SessionState) {
         if isHeld {
             held = state
@@ -82,6 +101,8 @@ final class RootViewController: UIViewController {
         switch part {
         case .signIn:
             ahead.stop()
+            wanted = nil
+            isLookKnown = false
             let flow = SignInFlow(account: app.account, server: state.server)
             signIn = flow
             replaceChild(with: UIHostingController(rootView: SignInView(flow: flow)))
@@ -92,6 +113,9 @@ final class RootViewController: UIViewController {
             // The account's look, picked on any device; Home is drawn again when it is another one.
             Task { [weak self, app] in
                 if await app.loadTheme(), self?.part == .home { self?.showHome(server: state.server) }
+                guard self?.part == .home else { return }
+                self?.isLookKnown = true
+                self?.openWanted()
             }
         }
     }
@@ -99,6 +123,7 @@ final class RootViewController: UIViewController {
     private func showHome(server: String?, fromSettings: Bool = false) {
         let shell = ShellViewController(app: app, server: server, fromSettings: fromSettings)
         shell.onNewTheme = { [weak self] in self?.showHome(server: server, fromSettings: true) }
+        self.shell = shell
         let navigation = UINavigationController(rootViewController: shell)
         navigation.isNavigationBarHidden = true
         navigation.delegate = transitions

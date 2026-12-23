@@ -435,3 +435,36 @@ Append only: what, why, how it was checked.
   measurement of a start run afterwards, alone. xcodebuild gets the `.xctestrun`, not the project.
 - The script prints the time of each part per simulator, and what the disk wrote in each, to see where the rest goes.
 - **Not run yet.**
+
+## 2026-12-22: ready for TestFlight but for the account, and lighter
+
+- Icon in three layers, App Store icon and both Top Shelf pictures, drawn from the brand kit by `scripts/brand-assets.mjs`. Sizes
+  from Apple's Asset Catalog reference and Human Interface Guidelines. The layers put together were looked at on a PC.
+- `PrivacyInfo.xcprivacy`: nothing collected, no tracking; user defaults (CA92.1) are the only API with a required reason in
+  the code. The encryption answer is in Info.plist. All of `App/Debug` and every call of it is inside `#if DEBUG`.
+- kiln platform `archive`: an unsigned release for a real Apple TV; its script checks icon, manifest, version, architecture and
+  that no debug code is in it, and prints the sizes. [testflight.md](testflight.md) has the steps that need the account.
+- The logo was decoded at 1592x384 (2.4 MB) and is shown 80 points high at most: two sizes now, 0.1 or 0.4 MB. Decoded pictures
+  are let go of when memory is short. The formatter for the date of every answer was made twice per answer, now once per start.
+  Live TV ends its clock before it starts another.
+- Tests: `BundleTests`, `testTheDateOfAnAnswer`. **Not compiled yet**, and the archive not built.
+
+## 2026-12-22: Top Shelf
+
+- Continue Watching on the Top Shelf, in an extension of its own (`TopShelf/`). It shows a file the app writes into a shared
+  App Group container: titles, picture addresses and ids, no token. A shared Keychain group was the other way; then two
+  processes could renew one refresh token, which has one successor, and the viewer would be signed out.
+- `PortalCastShelf` is a small target beside PortalCastCore, so the extension links Foundation, TVServices and two files of ours.
+- The server signs picture addresses without an end date and serves them without a session, so the shelf uses them as they are.
+- A title opened from outside waits for the account's look: Home is drawn again when that is another one, which would have
+  taken the page away.
+- The project file's references resolve, and the plists parse. Tests: `TopShelfTests` (core and app), one each in `MovieTests`
+  and `SeriesTests`. **Not compiled yet.**
+
+## 2026-12-22: Top Shelf, after a second reading
+
+- The flag that loads AVKit is the app target's own now; the extension keeps the linker flags Xcode gives it, with its entry point.
+- The time asked for when the app is left is handed back by the work itself, however it ends, and it waits at most 5 s for
+  places on their way. Before, a newer update could leave it open.
+- A second file marks who is signed in; the extension shows a shelf only of that viewer, also when deleting the old one failed.
+- `archive` checks that the extension is in the app and has its entry point, and prints its size. **Not compiled yet.**

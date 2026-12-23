@@ -5,9 +5,14 @@ import PackageDescription
 let package = Package(
     name: "PortalCastCore",
     platforms: [.tvOS(.v18), .macOS(.v15)],
-    products: [.library(name: "PortalCastCore", targets: ["PortalCastCore"])],
+    products: [
+        .library(name: "PortalCastCore", targets: ["PortalCastCore"]),
+        // All that the Top Shelf extension links.
+        .library(name: "PortalCastShelf", targets: ["PortalCastShelf"]),
+    ],
     targets: [
-        .target(name: "PortalCastCore"),
-        .testTarget(name: "PortalCastCoreTests", dependencies: ["PortalCastCore"], resources: [.copy("Fixtures")]),
+        .target(name: "PortalCastShelf"),
+        .target(name: "PortalCastCore", dependencies: ["PortalCastShelf"]),
+        .testTarget(name: "PortalCastCoreTests", dependencies: ["PortalCastCore", "PortalCastShelf"], resources: [.copy("Fixtures")]),
     ]
 )

@@ -1,4 +1,5 @@
 import PortalCastCore
+import PortalCastShelf
 import UIKit
 
 /// The parts of the app that live as long as it does, put together once.
@@ -13,7 +14,7 @@ final class AppEnvironment {
         }
         #endif
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        return AppEnvironment(saved: caches?.appendingPathComponent("answers"))
+        return AppEnvironment(saved: caches?.appendingPathComponent("answers"), topShelf: TopShelfFile.shared())
     }
 
     let account: AccountApi
@@ -26,6 +27,8 @@ final class AppEnvironment {
     let iptv = IptvStatus()
     /// The last Home and Sports, for the next start; nil keeps none.
     let saved: SavedAnswers?
+    /// nil: a build without the container it shares with its Top Shelf.
+    let topShelf: TopShelfUpdater?
     private let userAgent: String
     private let directLive: DirectLive
     /// What this device remembers: the last tab, the last look.
@@ -33,7 +36,7 @@ final class AppEnvironment {
 
     init(
         storage: any SessionStorage = KeychainSessionStorage(), transport: any HTTPTransport = URLSessionTransport(),
-        defaults: UserDefaults = .standard, saved folder: URL? = nil
+        defaults: UserDefaults = .standard, saved folder: URL? = nil, topShelf shelf: TopShelfFile? = nil
     ) {
         self.defaults = defaults
         userAgent = ApiClient.userAgent(
@@ -51,6 +54,9 @@ final class AppEnvironment {
         directLive = choice
         streams = StreamResolver(api: portal, wantsDirectLive: { choice.isOn })
         watched = WatchReporter(api: portal, kept: UnsentProgress(defaults))
+        topShelf = shelf.map { [keeper, portal, watched] in
+            TopShelfUpdater(file: $0, sessions: keeper, api: portal, outbox: watched.outbox)
+        }
     }
 
     /// `resumeMs`: 0 starts over, nil goes on where the account left it.
@@ -65,6 +71,7 @@ final class AppEnvironment {
     /// Somebody signed in, or the session ended: progress on its way belongs to one viewer (Android:
     /// di/AppContainer.kt).
     func sessionChanged(_ state: SessionState) {
+        topShelf?.sessionChanged(owner: state.owner)
         guard state.owner != owner else { return }
         owner = state.owner
         let outbox = watched.outbox
@@ -76,6 +83,7 @@ final class AppEnvironment {
 
     /// The viewer signs out: nothing of theirs stays on this Apple TV.
     func signOut() async {
+        await topShelf?.signedOut()
         await watched.outbox.signedOut()
         await account.signOut()
         // Last, when nothing can be saved for them any more.

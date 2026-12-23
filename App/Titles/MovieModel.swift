@@ -14,6 +14,8 @@ final class MovieModel {
     let extras: TitleExtras
     /// The player opens: from `resumeMs`, 0 is the beginning.
     @ObservationIgnored var onPlay: ((PlaybackSession, Int64?) -> Void)?
+    /// Opened to be played: it does so once, when the place is known.
+    @ObservationIgnored var playsAtOnce = false
     @ObservationIgnored private let api: PortalApi
     @ObservationIgnored private var file: MediaItem?
     @ObservationIgnored private var isLoaded = false
@@ -34,7 +36,10 @@ final class MovieModel {
 
     /// On screen: everything once; the place again each time, as it moved on while playing.
     func appear() {
-        Task { await loadProgress() }
+        Task {
+            await loadProgress()
+            if playsAtOnce { play(fromStart: false) }
+        }
         guard !isLoaded else { return }
         isLoaded = true
         Task { await loadFile() }
@@ -70,6 +75,7 @@ final class MovieModel {
     }
 
     func play(fromStart: Bool) {
+        playsAtOnce = false
         guard !isStarting else { return }
         isStarting = true
         error = nil

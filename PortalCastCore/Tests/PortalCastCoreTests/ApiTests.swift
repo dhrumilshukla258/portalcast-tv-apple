@@ -107,6 +107,11 @@ final class ApiTests: XCTestCase {
         XCTAssertEqual(odd, .malformed(Copy.Errors.unreadable))
     }
 
+    func testTheDateOfAnAnswer() {
+        XCTAssertEqual(ServerTime.httpDate("Tue, 22 Dec 2026 13:26:02 GMT")?.timeIntervalSince1970, 1_797_945_962)
+        XCTAssertNil(ServerTime.httpDate("yesterday"))
+    }
+
     func testAnswerVersions() {
         var v = AnswerVersions()
         func pinned(_ path: String, _ query: Query = []) -> String? { v.pinned(query, path: path).first { $0.name == "v" }?.value }

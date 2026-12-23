@@ -62,6 +62,18 @@ final class MovieTests: XCTestCase {
         XCTAssertEqual(movie.category, "9")
     }
 
+    func testOpenedToBePlayedItGoesOnWhereItStoppedOnce() async throws {
+        let model = MovieModel(item: item, api: makeApp(Self.answers).portal)
+        var places: [Int64?] = []
+        model.onPlay = { places.append($1) }
+        model.playsAtOnce = true
+        model.appear()
+        try await wait { !places.isEmpty }
+        model.appear() // back from the player
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(places, [754_000])
+    }
+
     func testAFilmWithoutAFileSaysSo() async throws {
         let model = MovieModel(item: item, api: makeApp([:]).portal)
         model.play(fromStart: true)

@@ -1,3 +1,4 @@
+import PortalCastShelf
 import UIKit
 
 @main
@@ -23,8 +24,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // The focus tests start the app many times; the intro has tests of its own.
         if ProcessInfo.processInfo.arguments.contains(CannedServer.launchArgument) { hasIntro = false }
         #endif
-        window.rootViewController = RootViewController(app: AppEnvironment.shared, hasIntro: hasIntro)
+        let address = Self.address(in: options.urlContexts)
+        // Whoever pressed a title waits for that.
+        if address != nil { hasIntro = false }
+        let root = RootViewController(app: AppEnvironment.shared, hasIntro: hasIntro)
+        if let address { root.open(address) }
+        window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
+    }
+
+    /// The app was running already.
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        guard let address = Self.address(in: contexts) else { return }
+        (window?.rootViewController as? RootViewController)?.open(address)
+    }
+
+    private static func address(in contexts: Set<UIOpenURLContext>) -> TitleAddress? {
+        contexts.lazy.compactMap { TitleAddress($0.url) }.first
     }
 }

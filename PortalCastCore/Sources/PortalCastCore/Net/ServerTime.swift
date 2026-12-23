@@ -18,14 +18,22 @@ public final class ServerTime: @unchecked Sendable {
 
     static func ms(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
 
-    /// "Tue, 22 Dec 2026 13:26:02 GMT".
-    static func httpDate(_ text: String) -> Date? {
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.timeZone = TimeZone(identifier: "GMT")
-        format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
-        return format.date(from: text)
+    /// Made once: every answer of the server has a date, and making a formatter costs more than reading one. A
+    /// DateFormatter that nobody changes may be used from any thread.
+    private struct HTTPDateFormat: @unchecked Sendable {
+        let formatter = DateFormatter()
+
+        init() {
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(identifier: "GMT")
+            formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        }
     }
+
+    private static let httpDateFormat = HTTPDateFormat()
+
+    /// "Tue, 22 Dec 2026 13:26:02 GMT".
+    static func httpDate(_ text: String) -> Date? { httpDateFormat.formatter.date(from: text) }
 
     /// "2026-12-22T13:26:02.123Z", with or without the fraction.
     static func ms(_ text: String) -> Int64? {

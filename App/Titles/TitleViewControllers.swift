@@ -6,8 +6,13 @@ import UIKit
 final class MovieViewController: UIHostingController<MoviePage> {
     private var picker: ExtrasPicker?
 
-    init(item: MediaItem, app: AppEnvironment, server: String?, onOpen: @escaping (MediaItem) -> Void, onOpenPerson: @escaping (PersonCredit) -> Void) {
+    /// `plays`: the player opens by itself, once it is known where the viewer stopped.
+    init(
+        item: MediaItem, app: AppEnvironment, server: String?, plays: Bool = false, onOpen: @escaping (MediaItem) -> Void,
+        onOpenPerson: @escaping (PersonCredit) -> Void
+    ) {
         let model = MovieModel(item: item, api: app.portal)
+        model.playsAtOnce = plays
         // The page's reading view is presented by this controller, which exists only after init.
         let reader = Reader()
         super.init(rootView: MoviePage(model: model, server: server, onOpenPerson: onOpenPerson) { [title = item.displayTitle] in

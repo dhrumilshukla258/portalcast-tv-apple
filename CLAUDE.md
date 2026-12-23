@@ -21,11 +21,15 @@ Repos, side by side in one folder: [portalcast-tv-apple](https://github.com/dhru
 |---|---|
 | `PortalCastCore/` | Swift package, Foundation only: models, networking behind `HTTPTransport`, session, pairing, progress, all rules, all words (`Copy.swift`), colours and sizes (`Design.swift`) |
 | `PortalCastCore/Tests/…/Fixtures/shared-cases/` | Rules as plain JSON. `scrub-speed`, `variant-labels`, `episode-order`, `season-number` and `rating-label` are the files the Android and web repos run too: never edit them here, copy them again |
+| `PortalCastCore/Sources/PortalCastShelf/` | What the app and its Top Shelf share: the file and the `portalcast://` addresses. The extension links nothing else |
+| `TopShelf/` | The Top Shelf extension: shows the file `App/TopShelfUpdater.swift` writes, asks no server |
 | `App/` | The app: UIKit, SwiftUI for forms |
 | `AppTests/` | Tests that need the app; they leave pictures of the screens in `screens/` |
 | `UITests/` | The remote walks through the app, which answers itself then (`App/Debug/CannedServer.swift`, debug builds only) |
-| `PortalCast.xcodeproj` | Hand-kept. `App/`, `AppTests/` and `UITests/` are synchronized folders: adding a file needs no change |
+| `PortalCast.xcodeproj` | Hand-kept. `App/`, `TopShelf/`, `AppTests/` and `UITests/` are synchronized folders: adding a file needs no change |
 | `Config/` | Build settings and Info.plist. `Signing.xcconfig` (team id) is not in git |
+| `App/Assets.xcassets` | Icon, Top Shelf pictures and logo: drawn by `scripts/brand-assets.mjs` from the brand kit in portalcast-webui, never by hand |
+| `docs/testflight.md` | The way to TestFlight once there is an Apple account |
 
 ## Rules
 
@@ -47,8 +51,9 @@ signed ad hoc, which needs no account and gives the tests a Keychain. What is bu
 | Platform | When | Tests |
 |---|---|---|
 | `core` | `PortalCastCore/` changed | all of the package's (seconds, no simulator) |
-| `tvos` | `App/`, `AppTests/` or `UITests/` changed | those whose code changed since they last passed |
+| `tvos` | `App/`, `TopShelf/`, `AppTests/` or `UITests/` changed | those whose code changed since they last passed |
 | `tvos-all` | before a release | every one |
+| `archive` | before a release; settings, pictures or the project changed | none: the release for a real Apple TV, unsigned, with the size of its parts (`scripts/tvos-archive.mjs`) |
 
 `scripts/tvos-check.mjs` chooses for `tvos` and prints what it left out (`--list`: only prints). A test class runs again when
 a declaration it reaches changed. A walk (`UITests`) is tied to the pages it visits, the table `WALKS` in that script: **a new
@@ -58,5 +63,5 @@ or measures goes into `ALONE`** there and runs after the others.
 
 ## Where we differ (from the baseline)
 
-- Swift, not Rust: the gate is `core` and `tvos`, before a release `core` and `tvos-all` (the lead submits).
+- Swift, not Rust: the gate is `core` and `tvos`, before a release `core`, `tvos-all` and `archive` (the lead submits).
 - Work goes to the branch `beta`; the lead pushes.

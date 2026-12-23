@@ -132,6 +132,23 @@ final class SeriesTests: XCTestCase {
     }
 
     /// Finished on a device that went off before it could look on: this page does.
+    func testOpenedToBePlayedItGoesOnWithItsEpisodeOnce() async throws {
+        let app = makeApp(Server(progress: Self.watching))
+        let model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
+        var played: [(PlaybackSession, Int64?)] = []
+        model.onPlay = { played.append(($0, $1)) }
+        model.playsAtOnce = true
+        model.appear()
+        try await wait { !played.isEmpty }
+        model.appear() // back from the player
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(played.count, 1)
+        XCTAssertEqual(played.first?.1, 754_000)
+        guard case .episode(let episode)? = played.first?.0 else { return XCTFail("no episode") }
+        XCTAssertEqual(episode.episode.id, "s2e5")
+        XCTAssertEqual(episode.siblings.count, 20, "the whole season, for the next episode")
+    }
+
     func testAFinishedEpisodeLeadsToTheNext() async throws {
         let ended = Self.watching
             .replacingOccurrences(of: #""progress":754,"#, with: #""progress":2700,"#)

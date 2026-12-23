@@ -168,7 +168,7 @@ public final class ProgressOutbox {
     }
 
     /// True once nothing is left to store; false when the server cannot be reached now.
-    func stored() async -> Bool {
+    public func stored() async -> Bool {
         if rows.isEmpty { return true }
         return await withCheckedContinuation { waiting.append($0) }
     }

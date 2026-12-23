@@ -25,10 +25,15 @@ final class SeriesViewController: UIViewController {
 
     private static let moreHeight = Layout.points(290)
 
-    init(item: MediaItem, app: AppEnvironment, server: String?, onOpen: @escaping (MediaItem) -> Void, onOpenPerson: @escaping (PersonCredit) -> Void) {
+    /// `plays`: the episode to go on with plays by itself, once it is known.
+    init(
+        item: MediaItem, app: AppEnvironment, server: String?, plays: Bool = false, onOpen: @escaping (MediaItem) -> Void,
+        onOpenPerson: @escaping (PersonCredit) -> Void
+    ) {
         self.server = server
         self.onOpenPerson = onOpenPerson
         model = SeriesModel(item: item, api: app.portal, reporter: app.watched)
+        model.playsAtOnce = plays
         episodes = EpisodesView(server: server)
         super.init(nibName: nil, bundle: nil)
         model.extras.opener.onOpen = onOpen
@@ -110,6 +115,7 @@ final class SeriesViewController: UIViewController {
     /// page that is being taken away.
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        model.playsAtOnce = false
         guard isMovingFromParent else { return }
         #if DEBUG
         FocusTrace.shared?.restart("series page closes, focus on \(FocusTrace.name(UIFocusSystem.focusSystem(for: view)?.focusedItem))")

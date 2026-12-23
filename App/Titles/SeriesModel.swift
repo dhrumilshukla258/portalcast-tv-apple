@@ -63,6 +63,8 @@ final class SeriesModel {
     /// The player opens; nil: from where the account left it.
     @ObservationIgnored var onPlay: ((PlaybackSession, Int64?) -> Void)?
     @ObservationIgnored var lastFocusedEpisode: String?
+    /// Opened to be played: it does so once, when the episode to go on with is known.
+    @ObservationIgnored var playsAtOnce = false
 
     @ObservationIgnored private let api: PortalApi
     @ObservationIgnored private let reporter: WatchReporter
@@ -87,6 +89,15 @@ final class SeriesModel {
         guard next != state else { return }
         state = next
         onChange?()
+        resumeIfWanted()
+    }
+
+    /// Its season has to be there, as for a press on Resume. A show with nothing to go on with only shows its page.
+    private func resumeIfWanted() {
+        guard playsAtOnce, let row = state.continueRow, !state.isLoadingSeasons, !state.isLoadingEpisodes,
+              state.episodes.hasLoaded || state.episodesError != nil else { return }
+        let wanted = SeasonIds.find(row.meta.seasonId, in: state.seasons)?.id
+        if wanted == nil || wanted == state.seasonId { resume() }
     }
 
     private var id: String { state.series.id }
@@ -207,6 +218,7 @@ final class SeriesModel {
     }
 
     func pick(season: String) {
+        playsAtOnce = false
         hasPickedSeason = true
         if season != state.seasonId { show(season: season) }
     }
@@ -297,6 +309,7 @@ final class SeriesModel {
     }
 
     func play(_ episode: MediaItem) {
+        playsAtOnce = false
         guard let seasonId = state.seasonId, !state.isStarting else { return }
         lastFocusedEpisode = episode.id
         let siblings = state.episodes.items
@@ -319,6 +332,7 @@ final class SeriesModel {
     /// The episode of `continueRow`: from its place, the next one from the start. Looked up are only the
     /// season's episodes when another season is open, and the file of one not started.
     func resume() {
+        playsAtOnce = false
         guard let row = state.continueRow, !state.isStarting else { return }
         let meta = row.meta
         let own = meta.seasonId.flatMap { $0.isEmpty ? nil : $0 }

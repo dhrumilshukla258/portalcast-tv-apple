@@ -26,6 +26,10 @@ final class ImageStore {
         #endif
         session = URLSession(configuration: configuration)
         decoded.totalCostLimit = Self.memoryLimit
+        // tvOS asks for memory before it closes the app. What is on screen stays, the rest is read from disk again.
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.decoded.removeAllObjects() }
+        }
     }
 
     private static func key(_ url: String, _ size: CGSize) -> String { "\(Int(size.width))x\(Int(size.height)) \(url)" }

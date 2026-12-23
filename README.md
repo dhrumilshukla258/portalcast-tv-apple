@@ -40,6 +40,7 @@ It needs a running [PortalCast Server](https://github.com/dhrumilshukla258/porta
 - **Sports**: the coming matches of the sports each viewer picks, with the channel showing each one.
 - **Search** across movies, series, people and channels.
 - **Player**: resume, the next episode, subtitles with per-title timing, audio tracks.
+- **Top Shelf**: Continue Watching on the Apple TV's Home Screen; a press opens the title, Play plays on.
 - Sign in with a pairing code from your phone, or with email and password; progress, My List and favourites sync with the other apps.
 
 ### Not yet

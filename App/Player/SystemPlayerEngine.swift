@@ -139,6 +139,7 @@ final class SystemPlayerEngine: PlayerEngine {
     /// AVKit adds it to the window. Asked for first: without it the TV keeps its mode, and nothing
     /// worse happens.
     private var displayManager: AVDisplayManager? {
+        // AVKit's addition to UIWindow alone does not make the linker load AVKit: the app target's linker flags do.
         guard let window = picture.window, window.responds(to: #selector(getter: UIWindow.avDisplayManager)) else { return nil }
         return window.avDisplayManager
     }

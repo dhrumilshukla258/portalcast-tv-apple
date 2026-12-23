@@ -10,11 +10,11 @@ SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 APP_BUNDLE_ID = com.portalcast.tv
+// The container the app shares with its Top Shelf (Shared.entitlements, both Info.plists).
+APP_GROUP = group.$(APP_BUNDLE_ID)
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY[sdk=appletvsimulator*] = -
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 CLANG_ENABLE_MODULES = YES
-// Only its addition to UIWindow (avDisplayManager) is used, which alone does not make the linker load it.
-OTHER_LDFLAGS = $(inherited) -Wl,-needed_framework,AVKit
 GCC_WARN_ABOUT_RETURN_TYPE = YES
 #include? "Signing.xcconfig"

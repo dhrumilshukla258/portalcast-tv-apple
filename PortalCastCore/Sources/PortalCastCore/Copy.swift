@@ -100,6 +100,8 @@ public enum Copy {
             return error.userMessage
         }
         public static let opening = "Opening…"
+        /// Pressed on the Top Shelf, and the catalog has it no longer.
+        public static let titleGone = "This title is no longer there."
         public static let clearFilters = "Clear filters"
         public static let noMatch = "Nothing matches these filters."
         public static func availableVersions(_ count: Int) -> String { "Available in \(count) versions. Pick one:" }

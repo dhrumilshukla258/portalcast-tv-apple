@@ -140,6 +140,9 @@ final class LivePage: UIViewController, ShellPage {
                 MainActor.assumeIsolated { self?.model.refresh() }
             }
         }
+        // It can appear twice without having gone.
+        clock?.cancel()
+        refreshing?.cancel()
         clock = Task { [weak self] in
             while !Task.isCancelled {
                 self?.refreshTimes()

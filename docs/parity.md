@@ -153,6 +153,21 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 9. **Swipes.** The Siri Remote's surface swipes; in the player, swipes up and down open and close the
    button row of a movie. They do not change channels: a thumb resting on the remote would.
 
+## Top Shelf
+
+tvOS only; Android has no counterpart.
+
+| Behaviour | Where | State |
+|---|---|---|
+| Continue Watching as on Home, newest first, at most 10, with backdrop (else poster) and bar; no hidden titles | PortalCastCore `TopShelfRules`; TopShelf/ContentProvider.swift | done |
+| Written 10 s after a start, after a change in the title menu and when the app is left; not when the server or the hidden titles cannot be read | App/TopShelfUpdater.swift | done |
+| Signing out, another viewer or server empties it at once, also when the session ended before this start; a file that cannot be deleted is not shown, as its owner is not who is signed in | `TopShelfKeeper`, `TopShelfFile` | done |
+| OK opens the title's page, Play also plays on from where the viewer stopped; both in place of what is open, and without the intro at a start | App/RootViewController.swift, App/Shell/ShellViewController.swift `open` | done |
+| Signed out: the sign-in, then Home. A title that is gone: Home, with "This title is no longer there." for 4 s | the same | done |
+| Only `portalcast://open` or `play`, `/movie/` or `/series/`, and a plain id are taken | PortalCastShelf `TitleAddress` | done |
+| Picture addresses do not expire. One that no longer answers (another server secret, a replaced picture) leaves the card with its title until the file is written again | the server's `portalAssets.ts`, `art.ts` | as it is |
+| Nothing to show, or no shared container: the app's own Top Shelf picture | TopShelf/ContentProvider.swift | done |
+
 ## Found on the way
 
 For the Android and web side; nothing here was chosen. Settled 2026-12-22 and taken over here: direct live

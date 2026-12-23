@@ -20,7 +20,7 @@ public struct AnswerVersions: Equatable, Sendable {
     /// of the local cache is older than the newest one and says nothing.
     public mutating func read(_ response: HTTPResponse, path: String) {
         guard path.hasPrefix("/api/") else { return }
-        if let made = response.headers["date"].flatMap(Self.date(from:)) {
+        if let made = response.headers["date"].flatMap(ServerTime.httpDate) {
             if let newest, made < newest { return }
             newest = made
         }
@@ -48,13 +48,4 @@ public struct AnswerVersions: Equatable, Sendable {
     }
 
     public static func == (a: AnswerVersions, b: AnswerVersions) -> Bool { a.catalog == b.catalog && a.home == b.home }
-
-    /// "Tue, 22 Dec 2026 10:15:00 GMT".
-    static func date(from header: String) -> Date? {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "GMT")
-        f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return f.date(from: header)
-    }
 }

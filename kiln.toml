@@ -37,3 +37,11 @@ needs = ["ios"]
 toolchains = []
 build = '/bin/sh -c "exec /usr/bin/xcrun swift build --build-tests --package-path PortalCastCore --scratch-path $CARGO_TARGET_DIR/core"'
 test.host = '/bin/sh -c "exec /usr/bin/xcrun swift test --package-path PortalCastCore --scratch-path $CARGO_TARGET_DIR/core"'
+
+# The app as a release for a real Apple TV, unsigned: does it compile for the device, has it what an upload needs, how
+# large is it? No simulator, no Apple account; it cannot be installed. Before a release, and when settings, pictures or
+# the project changed.
+[platform.archive]
+needs = ["ios"]
+build = '/bin/sh -c "exec /usr/bin/xcodebuild archive -quiet -project PortalCast.xcodeproj -scheme PortalCast -configuration Release -destination generic/platform=tvOS -derivedDataPath $CARGO_TARGET_DIR/xcode -archivePath $CARGO_TARGET_DIR/PortalCast.xcarchive CODE_SIGNING_ALLOWED=NO"'
+test.host = "${toolchain.node}/bin/node scripts/tvos-archive.mjs"
