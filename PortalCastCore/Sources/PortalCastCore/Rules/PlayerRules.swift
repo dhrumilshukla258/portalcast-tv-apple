@@ -13,6 +13,9 @@ public enum PlayerRules {
     /// A stream of which nothing more comes for this long while it should play has failed: Apple's player waits without end.
     /// (Android's gives up on a silent server after as long.)
     public static let stallsAfter: Duration = .seconds(30)
+    /// The same before it is open, when the player tells nothing of what comes: what Android gives one try (15 s to
+    /// connect, 30 s to answer).
+    public static let opensWithin: Duration = .seconds(45)
     /// Away longer than this, the stream is asked for again.
     public static let staleAfter: Duration = .seconds(30)
     /// A held key starts to move the bar after this long, then this often: Android's key repeat.

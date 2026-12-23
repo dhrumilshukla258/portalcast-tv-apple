@@ -407,6 +407,47 @@ final class PlayerTests: XCTestCase {
         r.model.leave()
     }
 
+    func testASlowOpeningIsNotSilenceAndASeekBackIsMovement() async throws {
+        let r = rig(movie())
+        r.model.start(resumeMs: 0)
+        try await wait { r.engine.loads.count == 1 }
+        r.play(seconds: 40)
+        XCTAssertEqual(r.engine.loads.count, 1)
+        XCTAssertFalse(r.model.state.isRetrying)
+        r.play(seconds: 6)
+        try await wait { r.engine.loads.count == 2 }
+        r.engine.open(durationMs: 3_600_000)
+        r.engine.bufferedMs = 900_000
+        r.engine.onEvent?(.waiting)
+        r.play(seconds: 20)
+        // Back: loaded from there, so less far.
+        r.engine.bufferedMs = 100_000
+        r.play(seconds: 20)
+        XCTAssertEqual(r.engine.loads.count, 2)
+        r.play(seconds: 11)
+        try await wait { r.engine.loads.count == 3 }
+        r.model.leave()
+    }
+
+    func testOKDoesNotPauseAChannelThatLoadsAndTriesAtOnce() async throws {
+        let r = rig(.live(channels[0], list: channels))
+        r.model.start(resumeMs: nil)
+        try await wait { r.engine.loads.count == 1 }
+        XCTAssertTrue(r.engine.plays)
+        r.model.togglePlay()
+        r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
+        XCTAssertTrue(r.model.state.isRetrying)
+        r.model.togglePlay()
+        XCTAssertFalse(r.model.state.isRetrying, "it is tried now")
+        try await wait { r.engine.loads.count == 2 }
+        XCTAssertTrue(r.engine.plays)
+        r.engine.open(durationMs: 0)
+        r.engine.onEvent?(.waiting)
+        r.model.togglePlay()
+        XCTAssertEqual(r.model.state.status, .paused, "while buffering it pauses, as ever")
+        r.model.leave()
+    }
+
     func testPauseAndANewPlaceCountWhileAFilmIsWaitedFor() async throws {
         let r = rig(movie())
         r.model.start(resumeMs: 0)
@@ -416,7 +457,7 @@ final class PlayerTests: XCTestCase {
         // Before the engine opens it again nothing else runs here.
         r.engine.onEvent?(.failed(PlayerFailure(kind: .network)))
         XCTAssertTrue(r.model.state.isRetrying)
-        r.model.togglePlay()
+        r.model.togglePause()
         r.model.seek(byMs: 10_000)
         XCTAssertEqual(r.model.state.positionMs, 510_000)
         try await wait { r.engine.loads.count == 2 }

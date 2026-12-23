@@ -342,13 +342,14 @@ final class PlayerModel {
 
     /// Once a second.
     func tick() {
-        if waitedMs != nil, engine.bufferedMs > loadedMs {
+        // Less counts too: after a seek back it is loaded from there.
+        if waitedMs != nil, engine.bufferedMs != loadedMs {
             loadedMs = engine.bufferedMs
             waitedMs = 0
         }
         if let waited = waitedMs, !isHidden {
             waitedMs = waited + Self.ms(PlayerRules.tick)
-            if waited >= Self.ms(PlayerRules.stallsAfter) { return failed(PlayerFailure(kind: .network)) }
+            if waited >= Self.ms(isOpen ? PlayerRules.stallsAfter : PlayerRules.opensWithin) { return failed(PlayerFailure(kind: .network)) }
         }
         guard state.error == nil, state.status != .loading, isOpen else { return }
         readTimes()
@@ -391,12 +392,18 @@ final class PlayerModel {
 
     // MARK: Keys
 
+    /// OK over the picture. It does not pause what is still loading, and what is tried again it tries at once.
     func togglePlay() {
+        if state.isPlaying { pause() } else { play() }
+    }
+
+    /// The remote's Play/Pause key and the button: they also pause a title that is waited for.
+    func togglePause() {
         if playsOrWill { pause() } else { play() }
     }
 
-    /// It plays, or will as soon as it can.
-    var playsOrWill: Bool { state.isPlaying || (state.status == .loading && !isPaused) }
+    /// It plays, or is a title that will as soon as it can.
+    var playsOrWill: Bool { state.isPlaying || (!isLive && state.status == .loading && !isPaused) }
 
     func play() {
         if state.isRetrying { return retry() }

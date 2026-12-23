@@ -29,7 +29,7 @@ final class PlayerViewController: UIViewController {
     private let flash = UIImageView()
     private let panel = UIStackView()
     private let panelText = UILabel()
-    private lazy var playButton = PlayerButton(title: Copy.Player.pause, symbolName: "pause.fill") { [weak self] in self?.model.togglePlay() }
+    private lazy var playButton = PlayerButton(title: Copy.Player.pause, symbolName: "pause.fill") { [weak self] in self?.model.togglePause() }
     private lazy var nextButton = PlayerButton(title: Copy.Player.nextEpisode, symbolName: "forward.end.fill") { [weak self] in
         self?.model.playNextEpisode()
     }
@@ -356,14 +356,17 @@ final class PlayerViewController: UIViewController {
     // MARK: Keys
 
     private func toggle() {
-        if !model.state.session.isLive { showFlash(isPlaying: !model.playsOrWill) }
+        if !model.state.session.isLive { showFlash(isPlaying: !model.state.isPlaying) }
         model.togglePlay()
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         guard model.state.error == nil, let type = presses.first?.type else { return super.pressesBegan(presses, with: event) }
         let isLive = model.state.session.isLive
-        if type == .playPause { return toggle() }
+        if type == .playPause {
+            if !isLive { showFlash(isPlaying: !model.playsOrWill) }
+            return model.togglePause()
+        }
         if type == .pageUp || type == .pageDown {
             if isLive { model.stepChannel(by: type == .pageUp ? 1 : -1) }
             return
