@@ -162,7 +162,7 @@ movie-link's answer, so that the right player is picked without a failed first t
 | What | Before |
 |---|---|
 | Apple Developer account (decided 2026-12-22, still to be made) | TestFlight, App Store |
-| The bundle id for good; now `com.portalcast.tv`, as on Android | the first upload |
+| The bundle id for good: `stream.portalcast.tv`, from our own domain portalcast.stream (chosen 2026-12-23; Android keeps `com.portalcast.tv`, a change there would be a new app to everybody who has it) | the first upload |
 | A demo server with free films for App Review | the App Store |
 | AetherEngine as second player (LGPL-3.0 with an App Store exception), for MKV and HEVC in TS | M7 |
 

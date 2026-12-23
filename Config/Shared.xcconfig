@@ -9,7 +9,7 @@ SWIFT_STRICT_CONCURRENCY = complete
 SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
-APP_BUNDLE_ID = com.portalcast.tv
+APP_BUNDLE_ID = stream.portalcast.tv
 // The container the app shares with its Top Shelf (Shared.entitlements, both Info.plists).
 APP_GROUP = group.$(APP_BUNDLE_ID)
 CODE_SIGN_STYLE = Automatic

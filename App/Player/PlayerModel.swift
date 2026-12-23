@@ -58,7 +58,7 @@ final class PlayerModel {
     private let wait: @Sendable (Duration) async throws -> Void
     /// Milliseconds of a clock that never goes back.
     private let clock: @MainActor () -> Int64
-    private static let log = Logger(subsystem: "com.portalcast.tv", category: "player")
+    private static let log = Logger(subsystem: "stream.portalcast.tv", category: "player")
 
     private var stream: ResolvedStream?
     /// Where it was asked to start, or the viewer went since; nil: where the account left it.

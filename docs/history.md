@@ -517,3 +517,8 @@ Append only: what, why, how it was checked.
 - A film's link is also asked for again while the server is away. The panel's button says "Try again".
 - Tests: the shared cases; a channel that ends each time, a film that opens and fails each time, a film that sends nothing.
   **Not compiled, no test has run.** Not known: which errors Apple's player reports for each case with a real provider.
+
+## 2026-12-23: the app's id
+
+- `stream.portalcast.tv` instead of `com.portalcast.tv`: from the domain portalcast.stream. Nothing had been uploaded. The Top Shelf's id and the
+  shared group follow from the one setting in `Config/Shared.xcconfig`. A simulator with the old id keeps that as an app of its own.

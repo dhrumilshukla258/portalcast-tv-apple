@@ -5,7 +5,7 @@ privacy manifest, encryption answer, release settings. It needs a Mac with Xcode
 
 ## Before the first upload
 
-1. **Decide the bundle id.** `com.portalcast.tv` now (`Config/Shared.xcconfig`). It cannot be changed after the first upload.
+1. **The bundle id is `stream.portalcast.tv`** (`Config/Shared.xcconfig`), from our domain portalcast.stream. It cannot be changed after the first upload.
 2. **Check the release**: kiln's platforms `core`, `tvos-all` and `archive` pass on the commit to be uploaded.
 3. **Create `Config/Signing.xcconfig`** (not in git) with the team id from the account's Membership page:
    ```

@@ -384,7 +384,7 @@ final class ShellViewController: UIViewController {
 
     private var hasAppeared = false
 
-    private static let log = Logger(subsystem: "com.portalcast.tv", category: "focus")
+    private static let log = Logger(subsystem: "stream.portalcast.tv", category: "focus")
 
     /// A press found nothing in its direction. `shouldUpdateFocus` is not asked then.
     @objc private func moveFailed(_ notification: Notification) {
