@@ -95,6 +95,7 @@ final class ShellViewController: UIViewController {
         offline.clipsToBounds = true
         NotificationCenter.default.addObserver(self, selector: #selector(updateOffline), name: .iptvChanged, object: nil)
         updateOffline()
+        NotificationCenter.default.addObserver(self, selector: #selector(moveFailed), name: UIFocusSystem.movementDidFailNotification, object: nil)
 
         for v in [row, settings] { bar.addSubview(v) }
         for v in [content, bar, offline, notice] { view.addSubview(v) }
@@ -384,6 +385,12 @@ final class ShellViewController: UIViewController {
     private var hasAppeared = false
 
     private static let log = Logger(subsystem: "com.portalcast.tv", category: "focus")
+
+    /// A press found nothing in its direction. `shouldUpdateFocus` is not asked then.
+    @objc private func moveFailed(_ notification: Notification) {
+        guard let context = notification.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext else { return }
+        (page as? any ListUnderChips)?.upFailed(context.focusHeading)
+    }
 
     private var isFocusInTabs: Bool {
         guard let focused = UIFocusSystem.focusSystem(for: view)?.focusedItem as? UIView else { return false }

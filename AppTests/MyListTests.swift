@@ -129,6 +129,40 @@ final class MyListTests: XCTestCase {
         XCTAssertFalse(isClosed)
     }
 
+    /// Two quick presses up from the second row: at the second one the list still scrolls, and the card of the first row is above
+    /// everything Up could lead to.
+    func testUpFromACardAboveTheChipsEndsOnThePickedOne() async throws {
+        let page = MyListPage(app: makeApp(Server()), server: "http://tv.example.com", onOpen: { _ in }, onHold: { _ in })
+        let window = try makeWindow(showing: page)
+        defer { window.isHidden = true }
+        try await wait { page.model.state.hasAnswer }
+        try await settle(window, within: .seconds(1))
+        let list = try XCTUnwrap(page.wayUp?.list as? UICollectionView)
+        let system = try XCTUnwrap(UIFocusSystem.focusSystem(for: window))
+        func focus(_ item: Int) async throws -> UICollectionViewCell {
+            let cell = try XCTUnwrap(list.cellForItem(at: IndexPath(item: item, section: 0)))
+            system.requestFocusUpdate(to: cell)
+            system.updateFocusIfNeeded()
+            try await wait { system.focusedItem === cell }
+            try await settle(window, within: .seconds(1))
+            return cell
+        }
+
+        let lower = try await focus(7)
+        page.upFailed(.up)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(system.focusedItem === lower, "there is a row above it")
+
+        let card = try await focus(2)
+        page.upFailed(.left)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(system.focusedItem === card)
+        list.setContentOffset(CGPoint(x: 0, y: card.frame.maxY - 60), animated: false)
+        XCTAssertLessThan(card.convert(card.bounds, to: window).minY, 0, "above the chips, as while the list scrolls")
+        page.upFailed(.up)
+        try await wait { (system.focusedItem as? PickChip)?.isPicked == true }
+    }
+
     func testThePageOnScreen() async throws {
         let page = MyListPage(app: makeApp(Server()), server: "http://tv.example.com", onOpen: { _ in }, onHold: { _ in })
         let window = try makeWindow(showing: page)

@@ -76,7 +76,7 @@ final class CastModel {
 
 /// Cast: photos in seven columns, a chip per role. It belongs to Home: its chips Movies and Series lead
 /// there (Android: ui/people/PeopleScreen.kt).
-final class CastPage: UIViewController, ShellPage {
+final class CastPage: UIViewController, ShellPage, ListUnderChips {
     private static let columns = 7
 
     let model: CastModel
@@ -208,8 +208,10 @@ final class CastPage: UIViewController, ShellPage {
         !model.state.people.isEmpty ? [list] : retry.isHidden ? [roles, sections] : [retry]
     }
 
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, roles.preferredFocusEnvironments) }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: roles.preferredFocusEnvironments)
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

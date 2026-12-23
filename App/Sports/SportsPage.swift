@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Sports: games of the viewer's leagues by day, a chip per sport (Android: ui/sports/SportsScreen.kt).
-final class SportsPage: UIViewController, ShellPage {
+final class SportsPage: UIViewController, ShellPage, ListUnderChips {
     let model: SportsModel
     private let app: AppEnvironment
     private let heading = UILabel()
@@ -227,8 +227,10 @@ final class SportsPage: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { days.isEmpty ? entrance : [list] + entrance }
 
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, chips.preferredFocusEnvironments) }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: chips.preferredFocusEnvironments)
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

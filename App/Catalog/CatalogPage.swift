@@ -3,7 +3,7 @@ import UIKit
 
 /// The categories at the left and the picked one's titles in five columns. In a category the list of
 /// them makes room; Left from the first column brings it back (Android: ui/movies/CatalogScreen.kt).
-final class CatalogPage: UIViewController, ShellPage {
+final class CatalogPage: UIViewController, ShellPage, ListUnderChips {
     private static let columns = 5
     private static let sideWidth = Layout.points(256)
 
@@ -212,8 +212,10 @@ final class CatalogPage: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { entrance }
 
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, [sort]) }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: [sort])
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

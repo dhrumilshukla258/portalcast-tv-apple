@@ -258,24 +258,6 @@ extension UIFocusEnvironment {
     }
 }
 
-extension UIViewController {
-    /// For `shouldUpdateFocus`: Up out of `list` ends on `target` and nowhere else. While the list still scrolls after the
-    /// last press its card is not yet where the strip above the list expects it, and a quick second press took whatever
-    /// lay straight above.
-    func goesUp(_ context: UIFocusUpdateContext, from list: UIView, to target: [any UIFocusEnvironment]) -> Bool {
-        guard context.focusHeading.contains(.up), let next = context.nextFocusedItem, let first = target.first,
-              list.holds(context.previouslyFocusedItem), !list.holds(next), !target.contains(where: { $0.holds(next) }) else { return true }
-        // Not from within the question itself.
-        DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, let window = self.viewIfLoaded?.window else { return }
-                UIFocusSystem.focusSystem(for: window)?.requestFocusUpdate(to: first)
-            }
-        }
-        return false
-    }
-}
-
 /// OK held down.
 final class HoldRecognizer: UILongPressGestureRecognizer {
     private let onHold: () -> Void

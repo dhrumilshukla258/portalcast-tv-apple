@@ -3,7 +3,7 @@ import UIKit
 
 /// Search: the field, what to look in, and the results; "All" shows a row of each kind (Android:
 /// ui/search/SearchScreen.kt).
-final class SearchPage: UIViewController, ShellPage {
+final class SearchPage: UIViewController, ShellPage, ListUnderChips {
     /// Channels shown under "All"; the Live TV filter has them all.
     private static let fewChannels = 5
     private static let columns = 6
@@ -409,8 +409,10 @@ final class SearchPage: UIViewController, ShellPage {
 
     private var pickedFilter: [any UIFocusEnvironment] { filterButtons[model.state.filter].map { [$0] } ?? [] }
 
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, pickedFilter) }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: pickedFilter)
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

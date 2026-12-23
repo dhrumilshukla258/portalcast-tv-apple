@@ -18,7 +18,7 @@ extension ShellPage {
 
 /// Home, Movies or Series: chips, the hero, and rows of which the one in use sits right under it
 /// (Android: ui/discover/DiscoverScreen.kt).
-final class HomeViewController: UIViewController, ShellPage {
+final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
     private let model: HomeModel
     // Not `tab`: UIViewController has one of its own since tvOS 18.
     private let homeTab: HomeTab
@@ -357,8 +357,11 @@ final class HomeViewController: UIViewController, ShellPage {
         }
     }
 
+    /// Of its grids only: the rows have strips of their own.
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { grid.map { ($0, Array(chips.arrangedSubviews.prefix(1))) } }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && (grid.map { goesUp(context, from: $0, to: Array(chips.arrangedSubviews.prefix(1))) } ?? true)
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

@@ -3,7 +3,7 @@ import UIKit
 
 /// My List: a chip per section, and its titles in six columns or its channels in a list (Android:
 /// ui/mylist/MyListScreen.kt).
-final class MyListPage: UIViewController, ShellPage {
+final class MyListPage: UIViewController, ShellPage, ListUnderChips {
     private static let columns = 6
 
     private enum Card: Hashable {
@@ -217,8 +217,10 @@ final class MyListPage: UIViewController, ShellPage {
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] { model.state.isEmpty ? pickedChip : [list] + pickedChip }
 
+    var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, pickedChip) }
+
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        super.shouldUpdateFocus(in: context) && goesUp(context, from: list, to: pickedChip)
+        super.shouldUpdateFocus(in: context) && goesUp(context)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

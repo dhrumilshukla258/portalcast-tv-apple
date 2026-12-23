@@ -473,3 +473,14 @@ Append only: what, why, how it was checked.
 - 117 of 118 passed (kiln 3081), with the Top Shelf, the icon and the archive for the device (3075: 5.5 MB, of it 112 KB for the shelf).
   `testMyList` failed: the second of two quick presses of Up, 0.28 s after the first, left the focus on the card. The walk presses that fast
   on purpose (above, "two quick presses up"), so this is a fault of the app that shows only sometimes.
+
+## 2026-12-22: the second of two quick presses up, again
+
+- kiln 3081, `testMyList`. Likely cause, by the sizes: the first press moves focus to the first row at once, but the list has
+  scrolled some 500 pixels and still has to come back. On a slow Mac the card is then above the chips and above the tabs, Up finds
+  nothing, and tvOS does not ask `shouldUpdateFocus`, where the rule was. Not seen in a trace.
+- The rule is in one place now, `ListUnderChips`, for My List, Search, Sports, Cast, categories and Home's grids: the tabs hear of a
+  press that found nothing, and from the top row it ends on the intended chip. The move is also done at once instead of only
+  asked for, so nothing can come between.
+- Test: `testUpFromACardAboveTheChipsEndsOnThePickedOne` puts the list in that state. It calls the rule itself, as a test in the
+  app cannot press the remote; that tvOS reports the failed press is for the walk to show. **Not compiled yet.**
