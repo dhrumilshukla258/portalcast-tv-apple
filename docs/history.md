@@ -493,3 +493,12 @@ Append only: what, why, how it was checked.
 - `testContinueWatchingIsFirstAlsoWhenItComesLast`: Continue Watching came 400 ms late, and the test had to look in between; a busy
   Mac took longer to show the page. The answer is held until the test has seen the rows now, also in `testTheLastHomeIsShownAtOnce`.
   **Not run yet.**
+
+## 2026-12-22: Up out of a scrolled list really moves
+
+- kiln 3146 (c97d5f2): 118 passed. `testUpFromACardAboveTheChipsEndsOnThePickedOne` has the focus on a card now and showed that
+  the rule had no effect. Likely cause: `requestFocusUpdate(to:)` was given the chip, which does not hold the focus; in 3120 the
+  same call for a card had no effect either.
+- The page asks for the update itself and names the chip as its preferred place meanwhile, the way Home moves focus. Should it
+  still be on the card, the list goes to its top first. Otherwise the list scrolls to its top afterwards.
+- A wait that fails in that test says where focus is and what `UIFocusDebugger` thinks of the chip. **Not compiled yet.**

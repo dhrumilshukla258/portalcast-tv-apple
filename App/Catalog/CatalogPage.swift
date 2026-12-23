@@ -210,7 +210,7 @@ final class CatalogPage: UIViewController, ShellPage, ListUnderChips {
 
     var isWaiting: Bool { model.state.groups.isEmpty && model.state.isLoadingGroups }
 
-    override var preferredFocusEnvironments: [any UIFocusEnvironment] { entrance }
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { leaving ?? entrance }
 
     var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, [sort]) }
 

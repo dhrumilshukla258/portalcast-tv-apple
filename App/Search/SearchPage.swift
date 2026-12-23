@@ -405,7 +405,7 @@ final class SearchPage: UIViewController, ShellPage, ListUnderChips {
 
     var entrance: [any UIFocusEnvironment] { [field] }
 
-    override var preferredFocusEnvironments: [any UIFocusEnvironment] { parts.isEmpty ? [field] : [list, field] }
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { leaving ?? (parts.isEmpty ? [field] : [list, field]) }
 
     private var pickedFilter: [any UIFocusEnvironment] { filterButtons[model.state.filter].map { [$0] } ?? [] }
 

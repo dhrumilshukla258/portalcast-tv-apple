@@ -31,17 +31,41 @@ extension ListUnderChips {
         leaveList()
     }
 
-    /// Not from within the focus system's own question. Done at once then, so that nothing comes between.
+    /// Not from within the focus system's own question. The page asks for it, naming the place itself (`leaving`): it holds the
+    /// card with focus. Asking for the chip, which does not, had no effect.
     private func leaveList() {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, let window = self.viewIfLoaded?.window, let system = UIFocusSystem.focusSystem(for: window),
-                      let (list, target) = self.wayUp, let first = target.first, list.holds(system.focusedItem) else { return }
-                system.requestFocusUpdate(to: first)
-                system.updateFocusIfNeeded()
+                      let list = self.wayUp?.list, list.holds(system.focusedItem) else { return }
+                let scroller = list as? UIScrollView ?? list.subviews.lazy.compactMap { $0 as? UIScrollView }.first
+                let top = CGPoint(x: scroller?.contentOffset.x ?? 0, y: -(scroller?.adjustedContentInset.top ?? 0))
+                self.moveUp()
+                if list.holds(system.focusedItem) {
+                    // Not as it lies now: once more with the list at its top, as when nothing scrolls.
+                    scroller?.setContentOffset(top, animated: false)
+                    window.layoutIfNeeded()
+                    self.moveUp()
+                } else if let scroller, scroller.contentOffset.y > top.y {
+                    // Where the scrolling was going that this has ended.
+                    scroller.setContentOffset(top, animated: true)
+                }
+                #if DEBUG
+                FocusTrace.shared?.note("up out of the list: on \(FocusTrace.name(system.focusedItem))")
+                #endif
             }
         }
     }
+
+    private func moveUp() {
+        LeavingList.page = self
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+        LeavingList.page = nil
+    }
+
+    /// For `preferredFocusEnvironments`, before anything else: where Up leads, while the page is moving focus there.
+    var leaving: [any UIFocusEnvironment]? { LeavingList.page === self ? wayUp?.target : nil }
 
     /// By the layout, which does not move while the list scrolls. A card can lie in a row that is a list of its own.
     static func isInTopRow(_ card: UIView, of list: UIView) -> Bool {
@@ -59,4 +83,10 @@ extension ListUnderChips {
         }
         return true
     }
+}
+
+/// The page that moves focus out of its list at this moment.
+@MainActor
+private enum LeavingList {
+    static weak var page: UIViewController?
 }

@@ -142,6 +142,17 @@ final class MyListTests: XCTestCase {
         try await settle(window, within: .seconds(1))
         let list = try XCTUnwrap(page.wayUp?.list as? UICollectionView)
         let system = try XCTUnwrap(UIFocusSystem.focusSystem(for: window))
+        /// Waits; when it does not come, says what the focus system thinks.
+        func expect(_ what: String, _ isTrue: () -> Bool) async throws {
+            for _ in 0..<300 where !isTrue() { try await Task.sleep(for: .milliseconds(10)) }
+            if isTrue() { return }
+            let chip = try XCTUnwrap(page.wayUp?.target.first as? PickChip)
+            XCTFail("""
+                \(what): it never came to that. Focus is on \(String(describing: system.focusedItem)); the window is key: \(window.isKeyWindow); \
+                the list is at \(list.contentOffset); "\(chip.title)" can have focus: \(chip.canBecomeFocused), \
+                is at \(chip.convert(chip.bounds, to: window)), \(UIFocusDebugger.checkFocusability(for: chip))
+                """)
+        }
         func cell(_ item: Int) throws -> UICollectionViewCell { try XCTUnwrap(list.cellForItem(at: IndexPath(item: item, section: 0))) }
         XCTAssertEqual(try (0..<8).map { MyListPage.isInTopRow(try cell($0), of: list) }, [true, true, true, true, true, true, false, false])
 
@@ -149,7 +160,7 @@ final class MyListTests: XCTestCase {
             system.requestFocusUpdate(to: page)
             system.updateFocusIfNeeded()
         }
-        try await wait { list.holds(system.focusedItem) }
+        try await expect("focus in the list") { list.holds(system.focusedItem) }
         let card = try XCTUnwrap(system.focusedItem as? UICollectionViewCell, "focus is on \(String(describing: system.focusedItem))")
         XCTAssertTrue(MyListPage.isInTopRow(card, of: list))
         page.upFailed(.left)
@@ -160,7 +171,8 @@ final class MyListTests: XCTestCase {
         XCTAssertLessThan(card.convert(card.bounds, to: window).minY, 0, "above the chips, as while the list scrolls")
         XCTAssertTrue(MyListPage.isInTopRow(card, of: list), "wherever it is on screen")
         page.upFailed(.up)
-        try await wait { (system.focusedItem as? PickChip)?.isPicked == true }
+        try await expect("up to the picked chip") { (system.focusedItem as? PickChip)?.isPicked == true }
+        try await expect("the list back at its top") { list.contentOffset.y <= 0 }
     }
 
     func testThePageOnScreen() async throws {

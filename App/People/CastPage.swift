@@ -205,7 +205,8 @@ final class CastPage: UIViewController, ShellPage, ListUnderChips {
     var isWaiting: Bool { model.state.people.isEmpty && model.state.isLoading }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
-        !model.state.people.isEmpty ? [list] : retry.isHidden ? [roles, sections] : [retry]
+        if let leaving { return leaving }
+        return !model.state.people.isEmpty ? [list] : retry.isHidden ? [roles, sections] : [retry]
     }
 
     var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, roles.preferredFocusEnvironments) }

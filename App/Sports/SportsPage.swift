@@ -225,7 +225,7 @@ final class SportsPage: UIViewController, ShellPage, ListUnderChips {
 
     var entrance: [any UIFocusEnvironment] { !retry.isHidden ? [retry] : model.state.schedule == nil ? [] : [chips] }
 
-    override var preferredFocusEnvironments: [any UIFocusEnvironment] { days.isEmpty ? entrance : [list] + entrance }
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { leaving ?? (days.isEmpty ? entrance : [list] + entrance) }
 
     var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, chips.preferredFocusEnvironments) }
 

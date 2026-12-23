@@ -395,6 +395,7 @@ final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
     var entrance: [any UIFocusEnvironment] { [chips] }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        if let leaving { return leaving }
         if let wanted { return wanted }
         if let grid { return grid.isEmpty ? [filtersButton] : [grid] }
         if rows.indices.contains(current) { return [rows[current]] }

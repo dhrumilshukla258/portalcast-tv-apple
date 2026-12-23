@@ -215,7 +215,7 @@ final class MyListPage: UIViewController, ShellPage, ListUnderChips {
 
     var entrance: [any UIFocusEnvironment] { pickedChip }
 
-    override var preferredFocusEnvironments: [any UIFocusEnvironment] { model.state.isEmpty ? pickedChip : [list] + pickedChip }
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] { leaving ?? (model.state.isEmpty ? pickedChip : [list] + pickedChip) }
 
     var wayUp: (list: UIView, target: [any UIFocusEnvironment])? { (list, pickedChip) }
 
