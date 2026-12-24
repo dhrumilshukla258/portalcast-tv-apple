@@ -128,7 +128,7 @@ State: **core** = the rule is in PortalCastCore, no screen uses it yet · **done
 | My List: My List, Watched, Not interested, Favourite channels; 6 columns; undo in the title menu | ui/mylist/MyListScreen.kt:70, 143-242 | done |
 | Categories and My library: list left, 5 columns, 14 a page, Latest or A–Z; no title menu | ui/movies/CatalogScreen.kt; CatalogViewModel.kt; MoviesScreen.kt:22 | done |
 | Settings: server, account, theme, direct live streams, player, subtitle accounts, sign out, version | ui/settings/SettingsScreen.kt:73-221 | done, without the player (3. below) |
-| Themes Classic, Minimal, Console, kept with the account; colours only | ui/theme/Theme.kt; ThemeSync.kt | done |
+| Themes Classic, Minimal, Console, kept with the account: colours; Minimal and Console also their own tabs, hero, posters, Continue Watching (a poster, the time left on its own line), headings, chips and sports schedule. Looks only: same focus order, Back and labels. Classic is as before | ui/theme/Theme.kt, Style.kt (of `001f9e8`); ThemeSync.kt | done; `ThemeStyle`. Posters are drawn one way, with Android's `poster` values; "More Like This" takes only the corners; grid captions are not semibold with focus |
 | Answers kept 10 min per viewer; a 1-year address per catalog version | data/repo/KeyedSessionCache.kt (10 since 2026-12-22); data/net/AnswerVersions.kt | done (nothing of it is on screen) |
 
 ## Not possible, or different, on tvOS

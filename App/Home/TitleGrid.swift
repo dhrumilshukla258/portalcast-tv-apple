@@ -19,7 +19,7 @@ final class TitleGrid: UIView {
     init(title text: String, server: String?) {
         let layout = UICollectionViewFlowLayout()
         let (side, width) = (Layout.points(Design.sidePadding), Self.posterWidth)
-        let under = 8 + width * 1.5 * (Design.posterFocusScale - 1) / 2 + TextSize.bodyMedium.lineHeight
+        let under = 8 + width * 1.5 * Theme.current.style.cards.posterOverhang + TextSize.bodyMedium.lineHeight
         layout.itemSize = CGSize(width: Layout.points(width), height: Layout.points(width * 1.5 + under))
         layout.minimumInteritemSpacing = Layout.points(16)
         layout.minimumLineSpacing = Layout.points(20)

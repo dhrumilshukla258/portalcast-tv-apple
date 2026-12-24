@@ -522,3 +522,12 @@ Append only: what, why, how it was checked.
 
 - `stream.portalcast.tv` instead of `com.portalcast.tv`: from the domain portalcast.stream. Nothing had been uploaded. The Top Shelf's id and the
   shared group follow from the one setting in `Config/Shared.xcconfig`. A simulator with the old id keeps that as an app of its own.
+
+## 2026-12-24: themes draw their own parts
+
+- From Android's 425281f and 001f9e8: `ThemeStyle` in PortalCastCore with Style.kt's fields and values, read where the Android
+  composables read it. Classic keeps every value it had here, also where it differs from Android (heading sizes, Sports text).
+- The pages are made anew after a theme change, as for the colours, so no view changes its theme while it is on screen.
+- Console's glow is a layer shadow with a path under the card; focus only changes its opacity and size.
+- Tests: the style cases of Android in the package; the tabs and the focus on Settings in every theme (`ShellTests`).
+  **Not compiled, no test has run**: written on Windows.

@@ -159,8 +159,8 @@ public enum Design {
 
     /// The widest poster whose row (title, cards, the line under them) fits the rows' height
     /// (Android: ui/components/PosterFit.kt, ui/discover/DiscoverScreen.kt homePosterWidth).
-    public static func homePosterWidth(rowsHeight: Double) -> Double {
+    public static func homePosterWidth(rowsHeight: Double, overhang: Double = ThemeStyle.of(.classic).cards.posterOverhang) -> Double {
         let chrome = rowTitleHeight + 2 * rowInset + 8 + TextSize.bodyMedium.lineHeight + 8
-        return min(max((rowsHeight - chrome) / (1.5 * 1.04), 96), 150)
+        return min(max((rowsHeight - chrome) / (1.5 * (1 + overhang)), 96), 150)
     }
 }

@@ -187,7 +187,9 @@ public enum SportsRules {
     }
 
     /// "12 games in the next 30 days".
-    public static func countLabel(_ count: Int) -> String { "\(count) \(count == 1 ? "game" : "games") in the next \(days) days" }
+    public static func countLabel(_ count: Int) -> String { "\(gameCount(count)) in the next \(days) days" }
+
+    public static func gameCount(_ count: Int) -> String { "\(count) \(count == 1 ? "game" : "games")" }
 
     public static func message(for error: ApiError) -> String {
         if case .http(let status, _, _) = error, status == 404 {

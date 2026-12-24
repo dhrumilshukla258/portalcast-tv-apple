@@ -64,12 +64,16 @@ final class ShellViewController: UIViewController {
         view.backgroundColor = UIColor(palette.background)
         let side = Layout.points(Design.sidePadding)
 
-        let logo = UIImageView(image: UIImage(named: "Logo"))
+        let header = Theme.current.style.header
+        let mark = UIImage(named: "Logo")
+        let logo = UIImageView(image: header.logoTint == nil ? mark : mark?.withRenderingMode(.alwaysTemplate))
+        if let tint = header.logoTint { logo.tintColor = UIColor(tint) }
         logo.contentMode = .scaleAspectFit
-        let row = UIStackView(arrangedSubviews: [logo])
+        // Centred tabs stand by themselves, on their tray; else the logo leads their row.
+        let row = UIStackView(arrangedSubviews: header.centred ? [] : [logo])
         row.alignment = .center
         row.spacing = Layout.points(6)
-        row.setCustomSpacing(Layout.points(28), after: logo)
+        if !header.centred { row.setCustomSpacing(Layout.points(28), after: logo) }
         for tab in HomeTab.top {
             let button = TabButton(title: tab.title)
             button.onSelect = { [weak self] in self?.select(tab) }
@@ -101,6 +105,33 @@ final class ShellViewController: UIViewController {
         for v in [content, bar, offline, notice] { view.addSubview(v) }
         for v in [row, settings, bar, content, offline, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
         let page: UIView = view
+        if header.centred {
+            let tray = PillView()
+            tray.backgroundColor = UIColor(header.tray)
+            for v in [logo, tray] { v.translatesAutoresizingMaskIntoConstraints = false }
+            bar.addSubview(logo)
+            bar.insertSubview(tray, belowSubview: row)
+            let room = Layout.points(header.trayPadding)
+            NSLayoutConstraint.activate([
+                logo.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: side),
+                logo.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+                row.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
+                tray.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: -room),
+                tray.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: room),
+                tray.topAnchor.constraint(equalTo: row.topAnchor, constant: -room),
+                tray.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: room),
+            ])
+        } else {
+            row.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: side).isActive = true
+        }
+        if let edge = EdgeLine.themed() {
+            bar.addSubview(edge)
+            NSLayoutConstraint.activate([
+                edge.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+                edge.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+                edge.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+            ])
+        }
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: page.topAnchor),
             bar.leadingAnchor.constraint(equalTo: page.leadingAnchor),
@@ -108,7 +139,6 @@ final class ShellViewController: UIViewController {
             bar.heightAnchor.constraint(equalToConstant: Layout.points(Design.tabBarHeight)),
             logo.heightAnchor.constraint(equalToConstant: Layout.points(26)),
             logo.widthAnchor.constraint(equalTo: logo.heightAnchor, multiplier: 1592.0 / 384),
-            row.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: side),
             row.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             settings.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -side),
             settings.centerYAnchor.constraint(equalTo: bar.centerYAnchor),

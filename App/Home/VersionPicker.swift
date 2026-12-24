@@ -149,6 +149,8 @@ private struct VersionButtonStyle: ButtonStyle {
 struct PosterPicture: View {
     let url: String?
     let width: CGFloat
+    /// The corners in dp.
+    var radius = Design.cardRadius
     @State private var image: UIImage?
     @Environment(\.displayScale) private var scale
 
@@ -158,7 +160,7 @@ struct PosterPicture: View {
             if let image { Image(uiImage: image).resizable().scaledToFill() }
         }
         .frame(width: width, height: width * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: Layout.points(Design.cardRadius)))
+        .clipShape(RoundedRectangle(cornerRadius: Layout.points(radius)))
         .task(id: url) {
             guard let url else { return }
             image = await ImageStore.shared.image(url, pixels: CGSize(width: width * scale, height: width * 1.5 * scale))

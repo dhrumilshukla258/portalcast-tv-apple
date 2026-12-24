@@ -271,8 +271,9 @@ extension MyListPage: UICollectionViewDelegate {
 
 /// One of several; the picked one is filled.
 final class PickChip: FocusControl {
-    /// Of the picked one: white with dark text, or the theme's main colour.
-    enum Look { case white, main }
+    /// Of the picked one: white with dark text, or the theme's main colour. `sport`: the Sports tab's, drawn as the
+    /// theme says (ThemeStyle.sportOn).
+    enum Look { case white, main, sport }
 
     let title: String
     private let look: Look
@@ -326,10 +327,17 @@ final class PickChip: FocusControl {
 
     override func updateLook() {
         let palette = Theme.current.palette
-        let filled: (ground: UIColor, text: ARGB) = look == .white ? (.white, palette.background) : (UIColor(palette.primary), palette.onPrimary)
-        label.textColor = UIColor(isPicked ? filled.text : palette.text)
+        if look == .sport {
+            let style = Theme.current.style
+            let fill = isPicked ? style.sportOn : style.sportOff
+            label.textColor = UIColor(isFocused ? fill.focusedContent : fill.content)
+            backgroundColor = UIColor(isFocused ? fill.focused : fill.container)
+        } else {
+            let filled: (ground: UIColor, text: ARGB) = look == .white ? (.white, palette.background) : (UIColor(palette.primary), palette.onPrimary)
+            label.textColor = UIColor(isPicked ? filled.text : palette.text)
+            backgroundColor = isPicked ? filled.ground : UIColor(isFocused ? FixedColor.glassFillFocused : palette.surfaceVariant)
+        }
         symbol.tintColor = label.textColor
-        backgroundColor = isPicked ? filled.ground : UIColor(isFocused ? FixedColor.glassFillFocused : palette.surfaceVariant)
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0
         transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity

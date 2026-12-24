@@ -29,18 +29,20 @@ final class HeroBackdrop: UIView {
         super.init(frame: frame)
         art.contentMode = .scaleAspectFill
         art.clipsToBounds = true
-        art.alpha = 0.85
+        let look = Theme.current.style.hero
+        art.alpha = look.artAlpha
         art.frame = bounds
         art.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(art)
         let ground = UIColor(Theme.current.palette.background)
-        func colors(_ alphas: [CGFloat]) -> [CGColor] { alphas.map { ground.withAlphaComponent($0).cgColor } }
-        across.colors = colors([1, 0.7, 0.1, 0])
-        across.locations = [0, 0.3, 0.65, 1]
+        func colors(_ stops: [ShadeStop]) -> [CGColor] { stops.map { ground.withAlphaComponent($0.alpha).cgColor } }
+        func places(_ stops: [ShadeStop]) -> [NSNumber] { stops.map { NSNumber(value: $0.at) } }
+        across.colors = colors(look.shadeAcross)
+        across.locations = places(look.shadeAcross)
         across.startPoint = CGPoint(x: 0, y: 0.5)
         across.endPoint = CGPoint(x: 1, y: 0.5)
-        down.colors = colors([0.35, 0, 0.3, 1])
-        down.locations = [0, 0.25, 0.6, 1]
+        down.colors = colors(look.shadeDown)
+        down.locations = places(look.shadeDown)
         layer.addSublayer(across)
         layer.addSublayer(down)
     }
@@ -74,7 +76,9 @@ final class HeroBackdrop: UIView {
 
 /// Title, facts, how far in, and the overview, at the bottom left of the hero.
 final class HeroInfo: UIView {
-    private let title = LineLabel(.headlineLarge, .bold)
+    /// "Continue Watching" over a resumed title, in the themes that have it.
+    private let kicker = LineLabel(.labelLarge)
+    private let title = LineLabel(.headlineLarge)
     private let meta = LineLabel(.titleSmall, .medium)
     private let channel = ChannelBadge(height: 26)
     private let facts = UIStackView()
@@ -88,14 +92,18 @@ final class HeroInfo: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         let palette = Theme.current.palette
+        let style = Theme.current.style
+        kicker.text = Copy.Home.continueWatching
+        kicker.textColor = UIColor(palette.textMuted)
+        title.font = .app(.headlineLarge, UIFont.Weight(style.hero.titleWeight))
         title.textColor = UIColor(palette.text)
         meta.textColor = UIColor(palette.textMuted)
         detail.textColor = UIColor(palette.text)
         overview.textColor = UIColor(palette.text).withAlphaComponent(0.85)
-        track.backgroundColor = UIColor(white: 1, alpha: 0.2)
+        track.backgroundColor = UIColor(style.hero.barTrack)
         track.layer.cornerRadius = Layout.points(2)
         track.clipsToBounds = true
-        bar.backgroundColor = UIColor(palette.primary)
+        bar.backgroundColor = UIColor(style.cards.progress)
         bar.translatesAutoresizingMaskIntoConstraints = false
         track.addSubview(bar)
         progress.spacing = Layout.points(12)
@@ -108,7 +116,7 @@ final class HeroInfo: UIView {
         facts.addArrangedSubview(channel)
         facts.addArrangedSubview(meta)
 
-        let column = UIStackView(arrangedSubviews: [title, facts, progress, overview])
+        let column = UIStackView(arrangedSubviews: [kicker, title, facts, progress, overview])
         column.axis = .vertical
         column.alignment = .leading
         column.setCustomSpacing(Layout.points(6), after: title)
@@ -136,7 +144,11 @@ final class HeroInfo: UIView {
     func show(_ hero: Hero?, server: String?) {
         isHidden = hero == nil
         guard let hero else { return }
-        title.text = hero.item.displayTitle.isEmpty ? Copy.untitled : hero.item.displayTitle
+        let look = Theme.current.style.hero
+        // The kicker takes one of the overview's lines, so the hero keeps its height.
+        let isResumed = look.kicker && hero.percent != nil
+        kicker.isHidden = !isResumed
+        title.setText(hero.item.displayTitle.isEmpty ? Copy.untitled : hero.item.displayTitle, tracking: look.titleTracking ?? 0)
         let line = Formatting.metaLine(hero.item)
         meta.text = line
         meta.isHidden = line.isEmpty
@@ -148,6 +160,6 @@ final class HeroInfo: UIView {
         barWidth = bar.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: max(CGFloat(hero.percent ?? 0) / 100, 0.0001))
         barWidth?.isActive = true
         // Always the same number of lines, so that nothing above moves with the length.
-        overview.show(hero.item.overview ?? "", lines: hero.percent == nil ? 3 : 2)
+        overview.show(hero.item.overview ?? "", lines: isResumed ? 1 : hero.percent == nil ? 3 : 2)
     }
 }

@@ -259,7 +259,8 @@ struct PosterTile: View {
         let width = Layout.points(118)
         VStack(alignment: .leading, spacing: Layout.points(8)) {
             PosterPicture(
-                url: ImageAddress.downsized(ImageAddress.resolved(item.screenshotUri, server: server), to: ImageAddress.cardPoster), width: width
+                url: ImageAddress.downsized(ImageAddress.resolved(item.screenshotUri, server: server), to: ImageAddress.cardPoster), width: width,
+                radius: Theme.current.style.cards.posterCorner
             )
             Text(item.displayTitle).font(.app(.bodyMedium)).lineLimit(1)
         }

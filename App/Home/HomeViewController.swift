@@ -30,6 +30,8 @@ final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
     private let window = UIView()
     private let column = UIStackView()
     private var columnTop: NSLayoutConstraint?
+    /// Under the hero, in the themes that have it.
+    private let edge = EdgeLine.themed()
     private let status = UIStackView()
     private let statusText = UILabel()
     private lazy var retry = ActionButton(title: Copy.retry) { [weak self] in self?.model.reload() }
@@ -107,6 +109,14 @@ final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
         window.addSubview(column)
         for v in [backdrop, chips, filtersButton, info, window, status, notice] { view.addSubview(v) }
         for v in [backdrop, chips, filtersButton, info, window, column, status, notice] { v.translatesAutoresizingMaskIntoConstraints = false }
+        if let edge {
+            view.insertSubview(edge, belowSubview: notice)
+            NSLayoutConstraint.activate([
+                edge.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                edge.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                edge.bottomAnchor.constraint(equalTo: window.topAnchor),
+            ])
+        }
         let top = column.topAnchor.constraint(equalTo: window.topAnchor)
         columnTop = top
         let page: UIView = view
@@ -244,7 +254,9 @@ final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
         // only a row the viewer chose stays in use when others come in above it.
         let inUse = hasBeenInRows && rows.indices.contains(current) ? rows[current].content.id : nil
         var old = Dictionary(rows.map { ($0.content.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let width = Design.homePosterWidth(rowsHeight: Double(rowsHeight) / Design.pointsPerDp)
+        let width = Design.homePosterWidth(
+            rowsHeight: Double(rowsHeight) / Design.pointsPerDp, overhang: Theme.current.style.cards.posterOverhang
+        )
         rows = contents.map { content in
             if let row = old.removeValue(forKey: content.id), row.content.kind == content.kind {
                 if row.content != content { row.show(content) }
@@ -447,6 +459,7 @@ final class HomeViewController: UIViewController, ShellPage, ListUnderChips {
         rowGrid?.isHidden = filterGrid != nil
         info.alpha = grid == nil ? 1 : 0
         window.isHidden = grid != nil
+        edge?.isHidden = grid != nil
     }
 
     func handleBack() -> Bool {

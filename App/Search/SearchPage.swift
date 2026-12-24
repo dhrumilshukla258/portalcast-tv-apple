@@ -248,7 +248,7 @@ final class SearchPage: UIViewController, ShellPage, ListUnderChips {
         }
         let header = UICollectionView.SupplementaryRegistration<RowHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] view, _, path in
             guard let self, self.parts.indices.contains(path.section) else { return }
-            view.label.text = self.titles[self.parts[path.section].rawValue]
+            view.show(self.titles[self.parts[path.section].rawValue])
         }
         source?.supplementaryViewProvider = { list, _, path in list.dequeueConfiguredReusableSupplementary(using: header, for: path) }
     }
@@ -372,7 +372,7 @@ final class SearchPage: UIViewController, ShellPage, ListUnderChips {
         shownFor = (state.searched, state.filter)
         for path in list.indexPathsForVisibleSupplementaryElements(ofKind: UICollectionView.elementKindSectionHeader) {
             let header = list.supplementaryView(forElementKind: UICollectionView.elementKindSectionHeader, at: path) as? RowHeader
-            if parts.indices.contains(path.section) { header?.label.text = titles[parts[path.section].rawValue] }
+            if parts.indices.contains(path.section) { header?.show(titles[parts[path.section].rawValue]) }
         }
         for case let cell as ChannelCell in list.visibleCells {
             if let path = list.indexPath(for: cell), case .channel(let channel)? = source?.itemIdentifier(for: path) {
@@ -514,10 +514,14 @@ final class RowHeader: UICollectionReusableView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        label.font = .app(.titleMedium, .medium)
+        // A theme with headings of its own draws them as large as Android's.
+        let style = Theme.current.style
+        label.font = .app(style.headingWeight == nil ? .titleMedium : .titleLarge, UIFont.Weight(style.heading(.medium).weight))
         label.textColor = UIColor(Theme.current.palette.text)
         addSubview(label)
     }
+
+    func show(_ title: String?) { label.setText(title, tracking: Theme.current.style.heading(.medium).tracking) }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }

@@ -48,7 +48,7 @@ final class TabButton: FocusControl {
             symbol.image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: Layout.points(20)))
         }
         let content: UIView = symbolName == nil ? label : symbol
-        layer.cornerRadius = Layout.points(10)
+        let header = Theme.current.style.header
         for v in [content, line] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
@@ -56,12 +56,12 @@ final class TabButton: FocusControl {
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Layout.points(14)),
             content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Layout.points(14)),
-            content.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(8)),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: Layout.points(header.tabTop)),
             line.topAnchor.constraint(equalTo: content.bottomAnchor, constant: Layout.points(4)),
             line.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             line.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             line.heightAnchor.constraint(equalToConstant: Layout.points(2)),
-            line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(8)),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Layout.points(header.tabBottom)),
         ])
         updateLook()
     }
@@ -69,21 +69,28 @@ final class TabButton: FocusControl {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = Theme.current.style.header.tabRadius.map { Layout.points($0) } ?? bounds.height / 2
+    }
+
     override func updateLook() {
         let palette = Theme.current.palette
-        let color = UIColor(isCurrent || isFocused ? palette.text : palette.textMuted)
+        let header = Theme.current.style.header
+        let fill = isCurrent ? header.selected : header.other
+        let color = UIColor(isFocused ? fill.focusedContent : fill.content)
         label.font = .app(.titleMedium, isCurrent ? .semibold : .medium)
         label.textColor = color
         symbol.tintColor = color
-        line.backgroundColor = isCurrent ? UIColor(palette.primary) : .clear
-        backgroundColor = isFocused ? UIColor(white: 1, alpha: 0.12) : .clear
+        line.backgroundColor = isCurrent ? UIColor(header.underline) : .clear
+        backgroundColor = UIColor(isFocused ? fill.focused : fill.container)
         layer.borderColor = UIColor(palette.focus).cgColor
         layer.borderWidth = isFocused ? Layout.points(2) : 0
         transform = isFocused ? CGAffineTransform(scaleX: 1.04, y: 1.04) : .identity
     }
 }
 
-/// A round-ended chip, lightly filled when it is on.
+/// A round-ended chip of Home's sections row, filled when it is on (ThemeStyle.sectionOn).
 final class Chip: FocusControl {
     private let label = LineLabel(.titleSmall, .semibold)
     private let isOn: Bool
@@ -117,9 +124,12 @@ final class Chip: FocusControl {
 
     override func updateLook() {
         let palette = Theme.current.palette
-        label.textColor = UIColor(palette.text)
-        backgroundColor = UIColor(white: 1, alpha: isFocused ? (isOn ? 0.24 : 0.12) : (isOn ? 0.15 : 0))
-        layer.borderColor = (isFocused ? UIColor(palette.focus) : UIColor(white: 1, alpha: isOn ? 0.4 : 0.25)).cgColor
+        let style = Theme.current.style
+        let fill = isOn ? style.sectionOn : style.sectionOff
+        label.textColor = UIColor(isFocused ? fill.focusedContent : fill.content)
+        backgroundColor = UIColor(isFocused ? fill.focused : fill.container)
+        let outline = isOn ? style.sectionOutlineOn : style.sectionOutlineOff
+        layer.borderColor = (isFocused ? UIColor(palette.focus) : UIColor(outline)).cgColor
         layer.borderWidth = Layout.points(isFocused ? 2 : 1)
         transform = isFocused ? CGAffineTransform(scaleX: 1.05, y: 1.05) : .identity
     }

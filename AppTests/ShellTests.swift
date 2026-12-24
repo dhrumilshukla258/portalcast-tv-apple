@@ -29,6 +29,27 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(root.signIn?.screen, .server)
     }
 
+    /// Another theme draws the same tabs, and Home made anew from Settings has focus on its button.
+    func testAThemeSwitchKeepsFocus() async throws {
+        defer { Theme.current.use(.classic) }
+        for theme in ThemeId.allCases {
+            Theme.current.use(theme)
+            let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
+            let app = AppEnvironment(storage: storage, transport: Silent(), defaults: CannedServer.freshDefaults())
+            let shell = ShellViewController(app: app, server: "http://tv.example.com", fromSettings: true)
+            let navigation = UINavigationController(rootViewController: shell)
+            navigation.isNavigationBarHidden = true
+            let window = try makeWindow(showing: navigation)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1))
+            let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
+            XCTAssertEqual((focused as? TabButton)?.accessibilityLabel, "Settings", theme.rawValue)
+            func tabs(_ view: UIView) -> [String] { (view as? TabButton).map { [$0.accessibilityLabel ?? ""] } ?? view.subviews.flatMap(tabs) }
+            XCTAssertEqual(tabs(shell.view), HomeTab.top.map(\.title) + ["Settings"], theme.rawValue)
+            try keepPicture(of: window, "tabs-\(theme.rawValue)")
+        }
+    }
+
     func testTheSessionSurvivesInTheKeychain() throws {
         let storage = KeychainSessionStorage(service: "test-\(UUID().uuidString)", suite: "test-\(UUID().uuidString)")
         storage.writeSession(session)

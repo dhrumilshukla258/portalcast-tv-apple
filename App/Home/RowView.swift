@@ -41,12 +41,15 @@ final class RowView: UIView {
         let inset: Double
         switch content.kind {
         case .wide:
-            let text = 10 + TextSize.bodyMedium.lineHeight + TextSize.bodySmall.lineHeight
-            layout.itemSize = Self.size(Design.wideCardWidth, Design.wideCardWidth * 9 / 16 + text)
+            // A poster in a theme: narrower, and the time left on a second line.
+            let share = Theme.current.style.cards.continuePosterShare
+            let width = share.map { posterWidth * $0 } ?? Design.wideCardWidth
+            let text = 10 + TextSize.bodyMedium.lineHeight + TextSize.bodySmall.lineHeight * (share == nil ? 1 : 2)
+            layout.itemSize = Self.size(width, (share == nil ? width * 9 / 16 : width * 1.5) + text)
             layout.minimumLineSpacing = Layout.points(Design.cardSpacing)
             inset = Design.wideRowInset
         case .posters:
-            let text = 8 + posterWidth * 1.5 * (Design.posterFocusScale - 1) / 2 + TextSize.bodyMedium.lineHeight
+            let text = 8 + posterWidth * 1.5 * Theme.current.style.cards.posterOverhang + TextSize.bodyMedium.lineHeight
             layout.itemSize = Self.size(posterWidth, posterWidth * 1.5 + text)
             layout.minimumLineSpacing = Layout.points(Design.cardSpacing)
             inset = Design.rowInset
@@ -58,7 +61,8 @@ final class RowView: UIView {
         let (side, edge) = (Layout.points(Design.sidePadding), Layout.points(inset))
         layout.sectionInset = UIEdgeInsets(top: edge, left: side, bottom: edge, right: side)
 
-        title.font = .app(.titleMedium, .medium)
+        let style = Theme.current.style
+        title.font = .app(style.headingLarge ? .titleLarge : .titleMedium, UIFont.Weight(style.heading(.medium).weight))
         title.textColor = UIColor(Theme.current.palette.text)
         list.backgroundColor = .clear
         list.clipsToBounds = false
@@ -129,7 +133,7 @@ final class RowView: UIView {
 
     func show(_ content: Content) {
         self.content = content
-        title.text = content.title
+        title.setText(content.title, tracking: Theme.current.style.heading(.medium).tracking)
         var snapshot = NSDiffableDataSourceSnapshot<Int, Card>()
         snapshot.appendSections([0])
         snapshot.appendItems(content.cards)

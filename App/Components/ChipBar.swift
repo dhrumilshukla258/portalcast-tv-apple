@@ -19,6 +19,8 @@ final class ChipBar: UIView {
     private let scroller = UIScrollView()
     private let row = UIStackView()
     private var chips: [PickChip] = []
+    /// Set before the first `show`.
+    var look = PickChip.Look.main
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -50,7 +52,7 @@ final class ChipBar: UIView {
     func show(_ entries: [Entry]) {
         if entries.map(\.title) != chips.map(\.title) {
             row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            chips = entries.map { PickChip(title: $0.title, symbolName: $0.symbolName, look: .main, onSelect: $0.onSelect) }
+            chips = entries.map { PickChip(title: $0.title, symbolName: $0.symbolName, look: look, onSelect: $0.onSelect) }
             chips.forEach(row.addArrangedSubview)
         }
         for (chip, entry) in zip(chips, entries) {

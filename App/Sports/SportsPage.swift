@@ -37,9 +37,12 @@ final class SportsPage: UIViewController, ShellPage, ListUnderChips {
     override func viewDidLoad() {
         super.viewDidLoad()
         let palette = Theme.current.palette
-        heading.text = HomeTab.sports.title
-        heading.font = .app(.headlineSmall)
+        let style = Theme.current.style
+        let type = style.heading(.regular)
+        heading.font = .app(style.headingLarge ? .headlineMedium : .headlineSmall, UIFont.Weight(type.weight))
         heading.textColor = UIColor(palette.text)
+        heading.setText(HomeTab.sports.title, tracking: type.tracking)
+        chips.look = .sport
         count.font = .app(.bodyMedium)
         count.textColor = UIColor(palette.textMuted)
         credit.font = .app(.bodySmall)
@@ -116,10 +119,9 @@ final class SportsPage: UIViewController, ShellPage, ListUnderChips {
         source = ListSource<Date, SportsGame>(collectionView: list) { list, path, game in
             list.dequeueConfiguredReusableCell(using: row, for: path, item: game)
         }
-        let header = UICollectionView.SupplementaryRegistration<RowHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] view, _, path in
+        let header = UICollectionView.SupplementaryRegistration<DayHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] view, _, path in
             guard let self, self.days.indices.contains(path.section) else { return }
-            view.label.font = .app(.titleLarge, .semibold)
-            view.label.text = self.days[path.section].label
+            view.show(self.days[path.section])
         }
         source?.supplementaryViewProvider = { list, _, path in list.dequeueConfiguredReusableSupplementary(using: header, for: path) }
     }
@@ -263,6 +265,47 @@ extension SportsPage: UICollectionViewDelegate {
     }
 }
 
+/// A day over its games; a theme may add how many there are and a hairline under it.
+private final class DayHeader: UICollectionReusableView {
+    private let day = UILabel()
+    private let count = UILabel()
+    private let rule = UIView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let palette = Theme.current.palette
+        let style = Theme.current.style
+        day.font = .app(.titleLarge, UIFont.Weight(style.heading(.semibold).weight))
+        day.textColor = UIColor(palette.text)
+        count.font = .app(.bodySmall)
+        count.textColor = UIColor(palette.textMuted)
+        count.isHidden = !style.sports.dayCount
+        rule.backgroundColor = UIColor(style.sports.rule)
+        for v in [day, count, rule] as [UIView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            day.leadingAnchor.constraint(equalTo: leadingAnchor),
+            day.centerYAnchor.constraint(equalTo: centerYAnchor),
+            count.leadingAnchor.constraint(equalTo: day.trailingAnchor, constant: Layout.points(10)),
+            count.lastBaselineAnchor.constraint(equalTo: day.lastBaselineAnchor),
+            rule.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rule.trailingAnchor.constraint(equalTo: trailingAnchor),
+            rule.bottomAnchor.constraint(equalTo: bottomAnchor),
+            rule.heightAnchor.constraint(equalToConstant: Layout.points(1)),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+    func show(_ games: SportsRules.Day) {
+        day.setText(games.label, tracking: Theme.current.style.heading(.semibold).tracking)
+        count.text = SportsRules.gameCount(games.games.count)
+    }
+}
+
 /// One game: its time or LIVE, who plays and where, and the channel, or "Find channel".
 final class GameCell: UICollectionViewCell {
     static let height = Layout.points(68)
@@ -273,25 +316,31 @@ final class GameCell: UICollectionViewCell {
     private let facts = LineLabel(.bodySmall)
     private let channel = LineLabel(.titleSmall, .medium)
     private let broadcast = LineLabel(.bodySmall)
+    /// Under the channel, in the themes that put it on a pill.
+    private let pill = PillView()
+    private let rule = UIView()
+    private var isLive = false
+    private var look: SportsLook { Theme.current.style.sports }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = true
         accessibilityTraits = .button
         let palette = Theme.current.palette
-        contentView.layer.cornerRadius = Layout.points(10)
+        contentView.layer.cornerRadius = Layout.points(look.rowCorner)
         time.font = .app(.titleMedium, .medium)
         live.text = "LIVE"
         live.font = .app(.labelSmall, .bold)
         live.textColor = .white
-        live.backgroundColor = UIColor(FixedColor.live)
-        live.layer.cornerRadius = Layout.points(4)
+        live.backgroundColor = UIColor(look.live)
         live.clipsToBounds = true
         title.textColor = UIColor(palette.text)
         facts.textColor = UIColor(palette.textMuted)
         broadcast.textColor = UIColor(palette.textMuted)
         for label in [channel, broadcast] { label.textAlignment = .right }
-        for v in [time, live, title, facts, channel, broadcast] as [UIView] { contentView.addSubview(v) }
+        pill.isHidden = !look.actionPill
+        rule.backgroundColor = UIColor(look.rule)
+        for v in [time, live, title, facts, pill, channel, broadcast, rule] as [UIView] { contentView.addSubview(v) }
         updateLook()
     }
 
@@ -303,19 +352,23 @@ final class GameCell: UICollectionViewCell {
         time.text = text
         time.textColor = UIColor(game.startMs == nil ? palette.textMuted : palette.text)
         live.isHidden = !game.isLive
+        isLive = game.isLive
         title.text = game.title
         facts.text = SportsRules.facts(of: game)
         if let first = channels.first {
             channel.text = "▶ \(first.displayName)" + (channels.count > 1 ? "  +\(channels.count - 1)" : "")
-            channel.textColor = UIColor(palette.primary)
+            channel.textColor = UIColor(look.actionPill ? palette.background : palette.primary)
+            pill.backgroundColor = UIColor(palette.text)
             broadcast.text = nil
         } else {
             channel.text = "Find channel"
             channel.textColor = UIColor(palette.text)
+            pill.backgroundColor = UIColor(FixedColor.glassFillFocused)
             broadcast.text = game.broadcast.joined(separator: ", ")
         }
         accessibilityLabel = game.title
         accessibilityValue = [game.isLive ? "Live" : text, facts.text ?? "", channel.text ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        updateLook()
         setNeedsLayout()
     }
 
@@ -328,6 +381,7 @@ final class GameCell: UICollectionViewCell {
         let timeTop = (height - line - (live.isHidden ? 0 : Layout.points(2) + size.height)) / 2
         time.frame = CGRect(x: edge, y: timeTop, width: timeWidth, height: line)
         live.frame = CGRect(x: edge, y: time.frame.maxY + Layout.points(2), width: size.width, height: size.height)
+        live.layer.cornerRadius = min(Layout.points(look.liveCorner), size.height / 2)
         let rightWidth = min(Layout.points(360), bounds.width * 0.4)
         let right = bounds.width - edge - rightWidth
         let left = edge + timeWidth
@@ -340,9 +394,20 @@ final class GameCell: UICollectionViewCell {
         pair(title, facts, x: left, width: right - Layout.points(16) - left)
         // The broadcasters stand over "Find channel".
         let hasBroadcast = !(broadcast.text ?? "").isEmpty
-        let top = (height - line - (hasBroadcast ? small : 0)) / 2
+        let slot = look.actionPill ? Layout.points(28) : line
+        let top = (height - slot - (hasBroadcast ? small : 0)) / 2
         broadcast.frame = CGRect(x: right, y: top, width: rightWidth, height: small)
-        channel.frame = CGRect(x: right, y: top + (hasBroadcast ? small : 0), width: rightWidth, height: line)
+        let y = top + (hasBroadcast ? small : 0)
+        if look.actionPill {
+            let pad = Layout.points(12)
+            let width = min(channel.intrinsicContentSize.width, rightWidth - 2 * pad)
+            channel.frame = CGRect(x: bounds.width - edge - pad - width, y: y, width: width, height: slot)
+            pill.frame = channel.frame.insetBy(dx: -pad, dy: 0)
+        } else {
+            channel.frame = CGRect(x: right, y: y, width: rightWidth, height: line)
+        }
+        let hair = Layout.points(1)
+        rule.frame = CGRect(x: 0, y: height - hair, width: bounds.width, height: hair)
     }
 
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
@@ -352,7 +417,8 @@ final class GameCell: UICollectionViewCell {
 
     private func updateLook() {
         let palette = Theme.current.palette
-        contentView.backgroundColor = isFocused ? UIColor(palette.surfaceVariant) : UIColor(palette.surface).withAlphaComponent(0.85)
+        contentView.backgroundColor = UIColor(isFocused ? look.rowFocused : isLive ? look.liveRowFill : look.rowFill)
+        rule.isHidden = isLive
         contentView.layer.borderColor = UIColor(palette.focus).cgColor
         contentView.layer.borderWidth = isFocused ? Layout.points(2) : 0
     }

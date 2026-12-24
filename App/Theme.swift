@@ -15,6 +15,23 @@ extension Color {
     }
 }
 
+extension UIColor {
+    convenience init(_ ink: Ink) {
+        self.init(red: ink.color.red, green: ink.color.green, blue: ink.color.blue, alpha: ink.alpha)
+    }
+}
+
+extension UIFont.Weight {
+    init(_ weight: ThemeWeight) {
+        switch weight {
+        case .regular: self = .regular
+        case .medium: self = .medium
+        case .semibold: self = .semibold
+        case .bold: self = .bold
+        }
+    }
+}
+
 extension UIFont {
     /// A size of the design in points.
     static func app(_ size: TextSize, _ weight: UIFont.Weight = .regular) -> UIFont {
@@ -43,9 +60,11 @@ final class Theme {
 
     private(set) var id = ThemeId.classic
     private(set) var palette = Palette.of(.classic)
+    private(set) var style = ThemeStyle.of(.classic)
 
     func use(_ id: ThemeId) {
         self.id = id
         palette = Palette.of(id)
+        style = ThemeStyle.of(id)
     }
 }

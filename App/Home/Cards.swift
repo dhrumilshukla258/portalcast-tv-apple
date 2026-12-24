@@ -20,15 +20,24 @@ class CardCell: UICollectionViewCell {
     let label = UILabel()
     /// A smaller line under the title, where there is one.
     let detail = UILabel()
+    // What a card looks like; posters and Continue Watching take the theme's (ThemeStyle).
     var focusScale: CGFloat { CGFloat(Design.posterFocusScale) }
+    var corner: Double { Design.cardRadius }
+    var ring: Double { Design.cardRing }
     var restingBorder: UIColor { UIColor(FixedColor.glassBorder) }
+    var restingFill: UIColor { UIColor(FixedColor.glassFill) }
+    var focusedFill: UIColor { UIColor(FixedColor.glassFillFocused) }
+    var restingText: UIColor { UIColor(Theme.current.palette.textMuted) }
+    var glow: Glow? { nil }
+    /// Under the card, as `card` itself clips. Its opacity is all that changes.
+    private var glowView: UIView?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         clipsToBounds = false
         contentView.clipsToBounds = false
         card.clipsToBounds = true
-        card.layer.cornerRadius = Layout.points(Design.cardRadius)
+        card.layer.cornerRadius = Layout.points(corner)
         card.layer.cornerCurve = .continuous
         detail.font = .app(.bodySmall)
         contentView.addSubview(card)
@@ -58,12 +67,41 @@ class CardCell: UICollectionViewCell {
 
     func updateLook() {
         let palette = Theme.current.palette
-        card.backgroundColor = UIColor(isFocused ? FixedColor.glassFillFocused : FixedColor.glassFill)
+        card.backgroundColor = isFocused ? focusedFill : restingFill
         card.layer.borderColor = (isFocused ? UIColor(palette.focus) : restingBorder).cgColor
-        card.layer.borderWidth = Layout.points(isFocused ? Design.cardRing : 1)
+        card.layer.borderWidth = Layout.points(isFocused ? ring : 1)
         card.transform = isFocused ? CGAffineTransform(scaleX: focusScale, y: focusScale) : .identity
-        label.textColor = UIColor(isFocused ? palette.text : palette.textMuted)
+        label.textColor = isFocused ? UIColor(palette.text) : restingText
         detail.textColor = UIColor(palette.textMuted)
+        updateGlow()
+    }
+
+    /// Made at the first `updateLook`, which the card's own `init` asks for, so never inside an animation.
+    private func updateGlow() {
+        guard let glow else {
+            glowView?.alpha = 0
+            return
+        }
+        if glowView == nil {
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            view.layer.shadowColor = UIColor(glow.color).cgColor
+            view.layer.shadowOpacity = 1
+            view.layer.shadowOffset = .zero
+            view.layer.shadowRadius = Layout.points(glow.radius) / 2
+            contentView.insertSubview(view, belowSubview: card)
+            glowView = view
+            shapeGlow()
+        }
+        glowView?.alpha = isFocused ? 1 : 0
+        glowView?.transform = card.transform
+    }
+
+    private func shapeGlow() {
+        guard let glowView else { return }
+        glowView.bounds = card.bounds
+        glowView.center = card.center
+        glowView.layer.shadowPath = UIBezierPath(roundedRect: card.bounds, cornerRadius: card.layer.cornerRadius).cgPath
     }
 
     /// Called after `show`, and when the row comes near or goes far away.
@@ -73,6 +111,7 @@ class CardCell: UICollectionViewCell {
     func placeCard(_ frame: CGRect) {
         card.bounds = CGRect(origin: .zero, size: frame.size)
         card.center = CGPoint(x: frame.midX, y: frame.midY)
+        shapeGlow()
     }
 }
 
@@ -84,6 +123,17 @@ final class PosterCell: CardCell {
     private let channel = ChannelBadge(height: 22)
     private var item: MediaItem?
     private var server: String?
+    /// A person in a poster's place keeps the plain look in every theme, as on Android.
+    private var isPerson = false
+    private var look: CardLook { Theme.current.style.cards }
+    override var focusScale: CGFloat { isPerson ? super.focusScale : CGFloat(look.posterScale) }
+    override var corner: Double { isPerson ? super.corner : look.posterCorner }
+    override var ring: Double { isPerson ? super.ring : look.ring }
+    override var restingBorder: UIColor { isPerson ? super.restingBorder : UIColor(look.posterBorder) }
+    override var restingFill: UIColor { isPerson ? super.restingFill : UIColor(look.posterFill) }
+    override var focusedFill: UIColor { isPerson ? super.focusedFill : UIColor(look.posterFocusedFill) }
+    override var restingText: UIColor { isPerson ? super.restingText : UIColor(look.captionRest) }
+    override var glow: Glow? { isPerson ? nil : look.glow }
     /// The line under the title follows it, however many of these it takes.
     var titleLines = 1 { didSet { label.numberOfLines = titleLines } }
 
@@ -94,12 +144,18 @@ final class PosterCell: CardCell {
         missing.font = .app(.bodyMedium)
         missing.numberOfLines = 4
         missing.textAlignment = .center
-        label.font = .app(.bodyMedium)
         badge.layer.cornerCurve = .continuous
         badge.clipsToBounds = true
         channel.onResize = { [weak self] in self?.setNeedsLayout() }
         NotificationCenter.default.addObserver(self, selector: #selector(updateDimming), name: .iptvChanged, object: nil)
         for v in [missing, art, channel, badge] as [UIView] { card.addSubview(v) }
+        dress(isPerson: false)
+    }
+
+    private func dress(isPerson: Bool) {
+        self.isPerson = isPerson
+        card.layer.cornerRadius = Layout.points(corner)
+        label.font = .app(.bodyMedium, UIFont.Weight(isPerson ? .regular : look.captionWeight ?? .regular))
         updateLook()
     }
 
@@ -111,15 +167,17 @@ final class PosterCell: CardCell {
     /// What a poster of this width takes with its texts.
     static func height(width: CGFloat, hasDetail: Bool, titleLines: Int = 1) -> CGFloat {
         let texts = TextSize.bodyMedium.lineHeight * Double(titleLines) + (hasDetail ? TextSize.bodySmall.lineHeight : 0)
-        return (width * 1.5 + gap(under: width * 1.5) + Layout.points(texts)).rounded(.up)
+        let scale = CGFloat(Theme.current.style.cards.posterScale)
+        return (width * 1.5 + gap(under: width * 1.5, scale: scale) + Layout.points(texts)).rounded(.up)
     }
 
     /// Under the poster as large as it gets, so that it never covers its title.
-    private static func gap(under height: CGFloat) -> CGFloat { Layout.points(8) + height * CGFloat(Design.posterFocusScale - 1) / 2 }
+    private static func gap(under height: CGFloat, scale: CGFloat) -> CGFloat { Layout.points(8) + height * (scale - 1) / 2 }
 
     func show(_ item: MediaItem, server: String?, detail line: String? = nil) {
         self.item = item
         self.server = server
+        dress(isPerson: false)
         detail.text = line
         label.text = item.displayTitle
         missing.text = item.displayTitle
@@ -131,14 +189,14 @@ final class PosterCell: CardCell {
             badge.font = .app(.labelSmall, .bold)
             badge.textColor = .white
             badge.backgroundColor = UIColor(FixedColor.localBadge)
-        } else if let rating = item.badgeRating {
+        } else if look.ratingBadge, let rating = item.badgeRating {
             let text = NSMutableAttributedString(string: "★", attributes: [.foregroundColor: UIColor(FixedColor.rating)])
             text.append(NSAttributedString(string: " \(rating)", attributes: [.foregroundColor: UIColor(Theme.current.palette.text)]))
             badge.font = .app(.labelSmall, .semibold)
             badge.attributedText = text
             badge.backgroundColor = UIColor(white: 0, alpha: 0.6)
         }
-        badge.isHidden = item.localBadge == nil && item.badgeRating == nil
+        badge.isHidden = item.localBadge == nil && (item.badgeRating == nil || !look.ratingBadge)
         updateDimming()
         setNeedsLayout()
     }
@@ -146,6 +204,7 @@ final class PosterCell: CardCell {
     /// A person in a poster's place: photo, name, "Actor · 112".
     func show(person: PersonHit, server: String?) {
         item = nil
+        dress(isPerson: true)
         updateDimming()
         label.text = person.name
         missing.text = person.initials
@@ -185,28 +244,44 @@ final class PosterCell: CardCell {
         let line = Layout.points(TextSize.bodyMedium.lineHeight)
         let room = CGSize(width: width, height: line * CGFloat(titleLines))
         let title = titleLines == 1 ? line : min(max(label.sizeThatFits(room).height, line), room.height)
-        label.frame = CGRect(x: 0, y: height + Self.gap(under: height), width: width, height: title)
+        label.frame = CGRect(x: 0, y: height + Self.gap(under: height, scale: focusScale), width: width, height: title)
         detail.frame = CGRect(x: 0, y: label.frame.maxY, width: width, height: Layout.points(TextSize.bodySmall.lineHeight))
     }
 }
 
-/// Continue Watching: a wide picture with a bar, the title and "S1·Pilot · 23 min left".
+/// Continue Watching: a wide picture with a bar, the title and "S1·Pilot · 23 min left". A theme may draw it as a
+/// poster instead, the bar inside the art and the time left on a line of its own (CardLook.continuePosterShare).
 final class WideCell: CardCell {
     private let art = RemoteImageView(frame: .zero)
     private let track = UIView()
     private let bar = UIView()
+    /// The second line under a poster.
+    private let left = UILabel()
     private var entry: ContinueEntry?
     private var server: String?
 
-    override var focusScale: CGFloat { CGFloat(Design.wideFocusScale) }
+    private var look: CardLook { Theme.current.style.cards }
+    private var isPoster: Bool { look.continuePosterShare != nil }
+    override var focusScale: CGFloat { CGFloat(look.wideScale) }
+    override var corner: Double { look.posterCorner }
+    override var ring: Double { look.ring }
+    override var restingBorder: UIColor { UIColor(look.posterBorder) }
+    override var restingFill: UIColor { UIColor(look.posterFill) }
+    override var focusedFill: UIColor { UIColor(look.posterFocusedFill) }
+    override var glow: Glow? { look.glow }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         art.contentMode = .scaleAspectFill
         art.clipsToBounds = true
-        track.backgroundColor = UIColor(white: 1, alpha: 0.2)
+        track.backgroundColor = UIColor(look.continueBarTrack)
+        track.layer.cornerRadius = Layout.points(look.barInset > 0 ? 2 : 0)
+        track.clipsToBounds = true
         label.font = .app(.bodyMedium, .medium)
-        for v in [art, track, bar] as [UIView] { card.addSubview(v) }
+        left.font = .app(.bodySmall)
+        track.addSubview(bar)
+        for v in [art, track] as [UIView] { card.addSubview(v) }
+        contentView.addSubview(left)
         updateLook()
     }
 
@@ -214,38 +289,46 @@ final class WideCell: CardCell {
         self.entry = entry
         self.server = server
         label.text = entry.title
-        detail.text = entry.detail
+        let lines = entry.detail.map { isPoster ? HomeRules.detailLines($0) : [$0] } ?? []
+        detail.text = lines.first
+        left.text = lines.count > 1 ? lines[1] : nil
         accessibilityLabel = [entry.title, entry.detail].compactMap { $0 }.joined(separator: ", ")
         setNeedsLayout()
     }
+
+    /// The art's height for its width.
+    private func artHeight(_ width: CGFloat) -> CGFloat { isPoster ? width * 3 / 2 : width * 9 / 16 }
 
     override func setPictures(shown: Bool) {
         guard let entry else { return }
         let wide = ImageAddress.downsized(ImageAddress.resolved(entry.widePath, server: server), to: ImageAddress.wideCard)
         let poster = ImageAddress.downsized(ImageAddress.resolved(entry.target.screenshotUri, server: server), to: ImageAddress.cardPoster)
-        let width = Layout.points(Design.wideCardWidth)
-        art.show(shown ? wide ?? poster : nil, size: CGSize(width: width, height: width * 9 / 16))
+        let width = isPoster ? contentView.bounds.width : Layout.points(Design.wideCardWidth)
+        art.show(shown ? (isPoster ? poster ?? wide : wide ?? poster) : nil, size: CGSize(width: width, height: artHeight(width)))
     }
 
     override func updateLook() {
         super.updateLook()
         let palette = Theme.current.palette
-        bar.backgroundColor = UIColor(palette.primary)
+        bar.backgroundColor = UIColor(look.progress)
         label.textColor = UIColor(palette.text).withAlphaComponent(isFocused ? 1 : 0.9)
+        left.textColor = UIColor(palette.textMuted)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = contentView.bounds.width
-        let height = width * 9 / 16
+        let height = artHeight(width)
         placeCard(CGRect(x: 0, y: 0, width: width, height: height))
         art.frame = card.bounds
-        let thick = Layout.points(4)
-        track.frame = CGRect(x: 0, y: height - thick, width: width, height: thick)
-        bar.frame = CGRect(x: 0, y: height - thick, width: width * CGFloat(entry?.progressPercent ?? 0) / 100, height: thick)
+        let (thick, inset) = (Layout.points(4), Layout.points(look.barInset))
+        track.frame = CGRect(x: inset, y: height - inset - thick, width: width - 2 * inset, height: thick)
+        bar.frame = CGRect(x: 0, y: 0, width: track.bounds.width * CGFloat(entry?.progressPercent ?? 0) / 100, height: thick)
         let line = Layout.points(TextSize.bodyMedium.lineHeight)
+        let small = Layout.points(TextSize.bodySmall.lineHeight)
         label.frame = CGRect(x: 0, y: height + Layout.points(10), width: width, height: line)
-        detail.frame = CGRect(x: 0, y: label.frame.maxY, width: width, height: Layout.points(TextSize.bodySmall.lineHeight))
+        detail.frame = CGRect(x: 0, y: label.frame.maxY, width: width, height: small)
+        left.frame = detail.frame.offsetBy(dx: 0, dy: small)
     }
 }
 
@@ -309,6 +392,7 @@ final class SeeAllCell: CardCell {
     private let text = UILabel()
 
     override var focusScale: CGFloat { 1.06 }
+    override var corner: Double { Theme.current.style.cards.posterCorner }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
