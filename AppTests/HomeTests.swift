@@ -271,4 +271,21 @@ final class HomeTests: XCTestCase {
         try keepPicture(of: window, "movies")
         XCTAssertEqual(defaults.string(forKey: "lastTab"), "movies")
     }
+
+    /// The same page in the themes with a layout of their own: the same rows, nothing cut or over another.
+    func testThePageInTheOtherThemes() async throws {
+        defer { Theme.current.use(.classic) }
+        for theme in [ThemeId.minimal, .console] {
+            Theme.current.use(theme)
+            let app = makeApp(Server(Self.picturedAnswers), defaults: CannedServer.freshDefaults())
+            let navigation = UINavigationController(rootViewController: ShellViewController(app: app, server: "http://tv.example.com"))
+            navigation.isNavigationBarHidden = true
+            let window = try makeWindow(showing: navigation)
+            defer { window.isHidden = true }
+            func cards(_ view: UIView) -> [String] { ((view as? UICollectionViewCell)?.accessibilityLabel).map { [$0] } ?? view.subviews.flatMap(cards) }
+            try await wait { cards(window).contains { $0.hasPrefix("The Show") } && cards(window).contains { $0.hasPrefix("The Film") } }
+            try await settle(window, within: .seconds(3))
+            try keepPicture(of: window, "home-\(theme.rawValue)")
+        }
+    }
 }

@@ -46,6 +46,7 @@ final class ShellTests: XCTestCase {
             XCTAssertEqual(focused(), "Settings", theme.rawValue)
             func tabs(_ view: UIView) -> [String] { (view as? TabButton).map { [$0.accessibilityLabel ?? ""] } ?? view.subviews.flatMap(tabs) }
             XCTAssertEqual(tabs(shell.view), HomeTab.top.map(\.title) + ["Settings"], theme.rawValue)
+            try await settle(window, within: .seconds(3))
             try keepPicture(of: window, "tabs-\(theme.rawValue)")
         }
     }
