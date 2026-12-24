@@ -167,7 +167,8 @@ final class PosterCell: CardCell {
     /// What a poster of this width takes with its texts.
     static func height(width: CGFloat, hasDetail: Bool, titleLines: Int = 1) -> CGFloat {
         let texts = TextSize.bodyMedium.lineHeight * Double(titleLines) + (hasDetail ? TextSize.bodySmall.lineHeight : 0)
-        let scale = CGFloat(Theme.current.style.cards.posterScale)
+        // A person among them grows as in Classic.
+        let scale = CGFloat(max(Theme.current.style.cards.posterScale, Design.posterFocusScale))
         return (width * 1.5 + gap(under: width * 1.5, scale: scale) + Layout.points(texts)).rounded(.up)
     }
 

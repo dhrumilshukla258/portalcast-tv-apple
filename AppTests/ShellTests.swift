@@ -41,9 +41,9 @@ final class ShellTests: XCTestCase {
             navigation.isNavigationBarHidden = true
             let window = try makeWindow(showing: navigation)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .seconds(1))
-            let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
-            XCTAssertEqual((focused as? TabButton)?.accessibilityLabel, "Settings", theme.rawValue)
+            func focused() -> String? { (UIFocusSystem.focusSystem(for: window)?.focusedItem as? TabButton)?.accessibilityLabel }
+            for _ in 0..<250 where focused() != "Settings" { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertEqual(focused(), "Settings", theme.rawValue)
             func tabs(_ view: UIView) -> [String] { (view as? TabButton).map { [$0.accessibilityLabel ?? ""] } ?? view.subviews.flatMap(tabs) }
             XCTAssertEqual(tabs(shell.view), HomeTab.top.map(\.title) + ["Settings"], theme.rawValue)
             try keepPicture(of: window, "tabs-\(theme.rawValue)")

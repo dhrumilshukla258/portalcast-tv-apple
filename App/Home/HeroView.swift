@@ -77,7 +77,7 @@ final class HeroBackdrop: UIView {
 /// Title, facts, how far in, and the overview, at the bottom left of the hero.
 final class HeroInfo: UIView {
     /// "Continue Watching" over a resumed title, in the themes that have it.
-    private let kicker = LineLabel(.labelLarge)
+    private let kicker = LineLabel(.labelLarge, .medium)
     private let title = LineLabel(.headlineLarge)
     private let meta = LineLabel(.titleSmall, .medium)
     private let channel = ChannelBadge(height: 26)

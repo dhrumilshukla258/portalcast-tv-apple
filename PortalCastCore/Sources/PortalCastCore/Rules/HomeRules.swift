@@ -68,12 +68,6 @@ public struct ContinueEntry: Equatable, Hashable, Sendable, Identifiable {
     /// The progress row it stands for.
     public let id: String
     public let title: String
-    /// "S1·Pilot · 23 min left" as the episode and the time left; anything else as it is.
-    public static func detailLines(_ detail: String) -> [String] {
-        guard detail.hasSuffix(" left"), let at = detail.range(of: " · ", options: .backwards) else { return [detail] }
-        return [String(detail[..<at.lowerBound]), String(detail[at.upperBound...])]
-    }
-
     /// "S1·Pilot · 23 min left".
     public let detail: String?
     public let progressPercent: Int
@@ -85,6 +79,12 @@ public struct ContinueEntry: Equatable, Hashable, Sendable, Identifiable {
 
 /// What Home shows and in which order (Android: ui/discover/DiscoverViewModel.kt).
 public enum HomeRules {
+    /// "S1·Pilot · 23 min left" as the episode and the time left; anything else as it is.
+    public static func detailLines(_ detail: String) -> [String] {
+        guard detail.hasSuffix(" left"), let at = detail.range(of: " · ", options: .backwards) else { return [detail] }
+        return [String(detail[..<at.lowerBound]), String(detail[at.upperBound...])]
+    }
+
     public static let maxGenreRows = 10
     /// Rows fetched at one time.
     public static let maxRowFetches = 2
